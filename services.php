@@ -103,12 +103,12 @@ include __DIR__ . '/includes/header.php';
 <!-- Filters -->
 <form method="get" action="<?= e(base_url('services.php')) ?>" class="filter-bar mb-3">
   <div class="row g-2 align-items-end">
-    <div class="col-12 col-lg-5">
+    <div class="col-12 col-lg-4">
       <label class="form-label" for="q">Search</label>
       <input id="q" name="q" class="form-control" value="<?= e($q) ?>"
              placeholder="e.g. drain cleaning, AC gas, rewiring">
     </div>
-    <div class="col-6 col-lg-3">
+    <div class="col-6 col-lg-2">
       <label class="form-label" for="category">Category</label>
       <select id="category" name="category" class="form-select">
         <option value="">All categories</option>
@@ -135,7 +135,7 @@ include __DIR__ . '/includes/header.php';
         <?php endforeach; ?>
       </select>
     </div>
-    <div class="col-12 col-lg-0 d-flex gap-2">
+    <div class="col-12 col-lg-2 d-flex gap-2">
       <button class="btn btn-primary flex-grow-1" type="submit">Apply</button>
       <?php if ($q !== '' || $cat > 0 || $maxP !== null): ?>
         <a class="btn btn-outline-secondary" href="<?= e(base_url('services.php')) ?>">Reset</a>

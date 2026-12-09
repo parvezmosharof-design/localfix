@@ -24,7 +24,8 @@ if (is_post()) {
     if ($action === 'status') {
         $status = post('status');
         if (!in_array($status, ['open', 'investigating', 'resolved'], true)) {
-            $error = 'Invalid status.';
+            flash('danger', 'Invalid status.');
+            redirect('admin/complaints.php');
         } else {
             $pdo->prepare(
                 "UPDATE complaints SET status = ?, handled_by = ?, resolved_at = ? WHERE id = ?"
@@ -47,9 +48,9 @@ if (is_post()) {
     if ($action === 'respond') {
         $response = trim(post('admin_response'));
         if ($response === '') {
-            $error = 'Write a reply before sending it to the customer.';
+            flash('danger', 'Write a reply before sending it to the customer.');
         } elseif (mb_strlen($response) > 2000) {
-            $error = 'Replies are limited to 2000 characters.';
+            flash('danger', 'Replies are limited to 2000 characters.');
         } else {
             $pdo->prepare(
                 "UPDATE complaints

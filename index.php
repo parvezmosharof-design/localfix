@@ -125,108 +125,103 @@ $faqs = [
 include __DIR__ . '/includes/header.php';
 ?>
 
-<!-- LocalFix premium visual layer: presentation only; PHP data and routes remain unchanged. -->
+<!-- LocalFix cohesive 2026 palette: Deep Midnight Navy (#0B1120), Royal Blue->Indigo (#2563EB -> #4F46E5), Emerald/Teal (#10B981), Slate (#F8FAFC). -->
 <style>
 :root {
-  --lf-ink: #101b2b;
-  --lf-ink-soft: #1b2c42;
-  --lf-teal: #18c6ad;
-  --lf-teal-deep: #0e9d8b;
-  --lf-gold: #e8c88a;
-  --lf-paper: #f6f8fb;
-  --lf-line: rgba(22, 42, 65, .09);
-  --lf-shadow: 0 18px 50px rgba(17, 34, 54, .09), 0 3px 10px rgba(17, 34, 54, .04);
-  --lf-shadow-hover: 0 28px 70px rgba(17, 34, 54, .16), 0 8px 20px rgba(18, 184, 161, .1);
+  --lf-ink: #0F172A;
+  --lf-ink-soft: #1E293B;
+  --lf-teal: #10B981;
+  --lf-teal-deep: #059669;
+  --lf-gold: #F59E0B;
+  --lf-paper: #F8FAFC;
+  --lf-line: rgba(15, 23, 42, .08);
+  --lf-shadow: 0 14px 40px rgba(11, 17, 32, .07), 0 3px 10px rgba(11, 17, 32, .03);
+  --lf-shadow-hover: 0 24px 60px rgba(11, 17, 32, .14), 0 8px 20px rgba(37, 99, 235, .12);
 }
 .lf-landing { color: var(--lf-ink); background: #fff; }
 .lf-hero {
   isolation: isolate; position: relative; overflow: hidden; color: #fff;
-  padding: clamp(4.5rem, 8vw, 7.5rem) 0 clamp(3.5rem, 6vw, 5.5rem);
-  background: radial-gradient(ellipse at 78% 20%, rgba(31, 126, 133, .34), transparent 35%),
-              radial-gradient(ellipse at 16% 95%, rgba(22, 198, 173, .13), transparent 38%),
-              linear-gradient(128deg, #0b1422 0%, #13263a 54%, #102d3b 100%);
+  padding: clamp(4.25rem, 8vw, 7rem) 0 clamp(3.25rem, 6vw, 5rem);
+  background: radial-gradient(ellipse at 78% 18%, rgba(79, 70, 229, .38), transparent 40%),
+              radial-gradient(ellipse at 14% 90%, rgba(16, 185, 129, .18), transparent 42%),
+              linear-gradient(132deg, #0B1120 0%, #111C38 56%, #132248 100%);
 }
 .lf-hero::before, .lf-hero::after { content:""; position:absolute; z-index:-1; pointer-events:none; }
 .lf-hero::before {
   width: min(55vw, 720px); aspect-ratio:1; right:-12%; top:-36%; border-radius:50%;
-  border:1px solid rgba(255,255,255,.09); box-shadow:0 0 0 42px rgba(255,255,255,.018),0 0 0 90px rgba(255,255,255,.014);
+  border:1px solid rgba(255,255,255,.08); box-shadow:0 0 0 42px rgba(255,255,255,.018),0 0 0 90px rgba(255,255,255,.014);
 }
-.lf-hero::after { width:42rem; height:42rem; right:8%; bottom:-34rem; border-radius:50%; background:rgba(20,190,172,.2); filter:blur(90px); }
-.lf-blob { position:absolute; z-index:-1; border-radius:50%; filter:blur(70px); opacity:.28; pointer-events:none; animation:lf-drift 18s ease-in-out infinite alternate; }
-.lf-blob-1 { width:22rem;height:22rem;background:#18bca9;top:-9rem;left:-10rem; }
-.lf-blob-2 { width:20rem;height:20rem;background:#5673b5;bottom:-11rem;right:-7rem;animation-delay:-8s; }
+.lf-hero::after { width:42rem; height:42rem; right:8%; bottom:-34rem; border-radius:50%; background:rgba(37,99,235,.26); filter:blur(90px); }
+.lf-blob { position:absolute; z-index:-1; border-radius:50%; filter:blur(75px); opacity:.34; pointer-events:none; animation:lf-drift 18s ease-in-out infinite alternate; }
+.lf-blob-1 { width:22rem;height:22rem;background:#2563EB;top:-9rem;left:-10rem; }
+.lf-blob-2 { width:20rem;height:20rem;background:#10B981;bottom:-11rem;right:-7rem;animation-delay:-8s; }
 @keyframes lf-drift { to { transform:translate3d(18px,-22px,0) scale(1.06); } }
 .lf-hero .container { z-index:1!important; }
-.lf-hero .trust-pill { color:#e8f5f4!important; border-color:rgba(255,255,255,.15)!important; background:rgba(255,255,255,.075)!important; backdrop-filter:blur(14px); letter-spacing:.025em; }
-.lf-pulse { display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:#55e0b7;box-shadow:0 0 0 5px rgba(85,224,183,.13); }
-.lf-hero .lf-h1 { max-width:13ch; letter-spacing:-.045em; text-wrap:balance; text-shadow:0 5px 28px rgba(0,0,0,.2); }
-.lf-hero .lf-lead { max-width:38rem;color:rgba(239,247,250,.72)!important;line-height:1.75; }
-.lf-search-group { padding:6px;background:rgba(255,255,255,.97);border:1px solid rgba(255,255,255,.6);border-radius:17px;box-shadow:0 22px 54px rgba(0,0,0,.26),inset 0 1px 0 #fff; }
+.lf-hero .trust-pill { color:#ecfdf5!important; border-color:rgba(16,185,129,.28)!important; background:rgba(16,185,129,.12)!important; backdrop-filter:blur(14px); letter-spacing:.02em; }
+.lf-pulse { display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:#10B981;box-shadow:0 0 0 5px rgba(16,185,129,.18); }
+.lf-hero .lf-h1 { max-width:13ch; letter-spacing:-.045em; text-wrap:balance; text-shadow:0 5px 28px rgba(0,0,0,.22); }
+.lf-hero .lf-lead { max-width:38rem;color:rgba(226,232,240,.82)!important;line-height:1.75; }
+.lf-search-group { padding:6px;background:rgba(255,255,255,.97);border:1px solid rgba(255,255,255,.65);border-radius:17px;box-shadow:0 22px 54px rgba(2,6,23,.32),inset 0 1px 0 #fff; }
 .lf-search-group .form-control { min-height:56px;font-size:1rem; }
-.btn-glow { border:0;background:linear-gradient(135deg,#20cbb3,#0ca48f);box-shadow:0 10px 28px rgba(12,164,143,.28),inset 0 1px 0 rgba(255,255,255,.24);transition:transform .25s ease,box-shadow .25s ease,filter .25s ease; }
-.btn-glow:hover { transform:translateY(-2px);filter:saturate(1.08);box-shadow:0 16px 34px rgba(12,164,143,.38),inset 0 1px 0 rgba(255,255,255,.24); }
-.lf-hero .btn-primary { --bs-btn-bg:#13ae9a;--bs-btn-border-color:#13ae9a;--bs-btn-hover-bg:#0f9685;--bs-btn-hover-border-color:#0f9685; }
-.lf-hero .btn-light { color:#102234;background:linear-gradient(145deg,#fff,#e8f0f3);border:1px solid rgba(255,255,255,.72);box-shadow:0 10px 26px rgba(0,0,0,.14); }
-.lf-hero .btn-outline-light { border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.035);backdrop-filter:blur(8px); }
-.lf-hero .lf-chips a { padding:.6rem .9rem!important;background:rgba(255,255,255,.075)!important;border-color:rgba(255,255,255,.13)!important;transition:background .2s ease,transform .2s ease; }
-.lf-hero .lf-chips a:hover { background:rgba(255,255,255,.15)!important;transform:translateY(-2px); }
+.btn-glow { border:0;background:linear-gradient(135deg,#2563EB,#4F46E5);box-shadow:0 10px 28px rgba(37,99,235,.32),inset 0 1px 0 rgba(255,255,255,.22);transition:transform .25s ease,box-shadow .25s ease,filter .25s ease; }
+.btn-glow:hover { transform:translateY(-2px);filter:brightness(1.06);box-shadow:0 16px 34px rgba(79,70,229,.42),inset 0 1px 0 rgba(255,255,255,.22); }
+.lf-hero .btn-primary { --bs-btn-bg:#2563EB;--bs-btn-border-color:#2563EB;--bs-btn-hover-bg:#1D4ED8;--bs-btn-hover-border-color:#1D4ED8; }
+.lf-hero .btn-light { color:#0B1120;background:linear-gradient(145deg,#fff,#f1f5f9);border:1px solid rgba(255,255,255,.78);box-shadow:0 10px 26px rgba(0,0,0,.16); }
+.lf-hero .btn-outline-light { border-color:rgba(255,255,255,.32);background:rgba(255,255,255,.04);backdrop-filter:blur(8px); }
+.lf-hero .lf-chips a { padding:.55rem .9rem!important;background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.15)!important;transition:background .2s ease,transform .2s ease; }
+.lf-hero .lf-chips a:hover { background:rgba(37,99,235,.26)!important;transform:translateY(-2px); }
 .lf-panel-3d {
   position:relative;overflow:hidden;padding:clamp(1.5rem,3vw,2.15rem);border-radius:26px;
-  background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.055));
-  border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
-  box-shadow:0 34px 80px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.17);
+  background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.045));
+  border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  box-shadow:0 34px 80px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.16);
   transform:perspective(1200px) rotateY(-4deg) rotateX(2deg);transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s ease;
 }
 .lf-panel-3d::before { content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent); }
-.lf-panel-3d:hover { transform:perspective(1200px) rotateY(0) rotateX(0) translateY(-5px);box-shadow:0 42px 95px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.2); }
+.lf-panel-3d:hover { transform:perspective(1200px) rotateY(0) rotateX(0) translateY(-5px);box-shadow:0 42px 95px rgba(0,0,0,.44),inset 0 1px 0 rgba(255,255,255,.2); }
 .lf-panel-3d .rounded-circle { width:46px;height:46px;display:grid;place-items:center;flex:none;border:1px solid rgba(255,255,255,.12); }
 .lf-panel-3d .lf-panel-head { letter-spacing:.16em; }
 .lf-panel-3d .lf-panel-list li { padding:.15rem 0; }
 .lf-panel-3d .lf-panel-list li>div { line-height:1.55; }
-/* Live database metrics get a compact inset glass panel inside the hero. */
-.lf-hero .hero-stats { position:relative;margin-top:3rem!important;padding:1.3rem .5rem;border:1px solid rgba(255,255,255,.11)!important;border-radius:20px;background:linear-gradient(110deg,rgba(255,255,255,.09),rgba(255,255,255,.035));box-shadow:0 16px 40px rgba(0,0,0,.13),inset 0 1px 0 rgba(255,255,255,.08); }
+.lf-hero .hero-stats { position:relative;margin-top:3rem!important;padding:1.3rem .5rem;border:1px solid rgba(255,255,255,.12)!important;border-radius:20px;background:linear-gradient(110deg,rgba(255,255,255,.08),rgba(255,255,255,.03));box-shadow:0 16px 40px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.08); }
 .lf-hero .hero-stats .display-6 { letter-spacing:-.035em; }
-.lf-landing section.bg-light { background:linear-gradient(180deg,#f7f9fb,#f2f6f8)!important; }
+.lf-landing section.bg-light { background:linear-gradient(180deg,#F8FAFC,#F1F5F9)!important; }
 .lf-landing section.py-5 { position:relative; }
 .lf-landing h2 { letter-spacing:-.035em; }
 .lf-cat-3d,.card-3d,.lf-step-3d {
-  position:relative;overflow:hidden;border:1px solid var(--lf-line);border-radius:20px;background:linear-gradient(150deg,#fff 0%,#fbfcfd 100%);
-  box-shadow:var(--lf-shadow);transition:transform .32s cubic-bezier(.2,.75,.25,1),box-shadow .32s ease,border-color .32s ease;
-  transform-style:preserve-3d;
+  position:relative;overflow:hidden;border:1px solid var(--lf-line);border-radius:20px;background:linear-gradient(155deg,#fff 0%,#F8FAFC 100%);
+  box-shadow:var(--lf-shadow);transition:transform .32s cubic-bezier(.16,1,.3,1),box-shadow .32s ease,border-color .32s ease;
 }
 .lf-cat-3d::before,.card-3d::before,.lf-step-3d::before { content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent);pointer-events:none; }
-.lf-cat-3d:hover,.card-3d:hover,.lf-step-3d:hover { transform:translateY(-7px) perspective(900px) rotateX(1deg);box-shadow:var(--lf-shadow-hover);border-color:rgba(18,184,161,.24); }
+.lf-cat-3d:hover,.card-3d:hover,.lf-step-3d:hover { transform:translateY(-6px);box-shadow:var(--lf-shadow-hover);border-color:rgba(37,99,235,.26); }
 .lf-cat-3d { display:block;padding:1.45rem;text-decoration:none;color:inherit; }
 .lf-cat-3d:hover { color:inherit; }
-.lf-cat-3d .lf-cat-icon { display:inline-grid;place-items:center;width:58px;height:58px;border-radius:17px;color:#087f76;font-size:1.85rem;background:linear-gradient(145deg,#e3faf5,#f1fbf9);box-shadow:inset 0 1px 0 #fff,0 8px 18px rgba(24,198,173,.1);transition:transform .3s ease; }
+.lf-cat-3d .lf-cat-icon { display:inline-grid;place-items:center;width:58px;height:58px;border-radius:17px;color:#2563EB;font-size:1.85rem;background:linear-gradient(145deg,#EFF6FF,#EEF2FF);box-shadow:inset 0 1px 0 #fff,0 8px 18px rgba(37,99,235,.1);transition:transform .3s ease; }
 .lf-cat-3d:hover .lf-cat-icon { transform:translateY(-3px) rotate(-4deg); }
 .lf-step-3d { min-height:220px;padding:2rem 1.5rem 1.5rem; }
-.lf-step-3d .bi { display:inline-grid;place-items:center;width:54px;height:54px;border-radius:16px;color:#087f76;background:linear-gradient(145deg,#e3faf5,#f4fbfa);box-shadow:inset 0 1px 0 #fff,0 8px 18px rgba(24,198,173,.1); }
-.lf-step-num-3d { position:absolute;top:1rem;right:1.1rem;width:35px;height:35px;display:grid;place-items:center;border-radius:12px;color:#087f76;background:linear-gradient(145deg,#e3faf5,#fff);font-size:.82rem;font-weight:800;box-shadow:0 6px 14px rgba(24,198,173,.14); }
+.lf-step-3d .bi { display:inline-grid;place-items:center;width:54px;height:54px;border-radius:16px;color:#2563EB;background:linear-gradient(145deg,#EFF6FF,#EEF2FF);box-shadow:inset 0 1px 0 #fff,0 8px 18px rgba(37,99,235,.1); }
+.lf-step-num-3d { position:absolute;top:1rem;right:1.1rem;width:35px;height:35px;display:grid;place-items:center;border-radius:12px;color:#4F46E5;background:linear-gradient(145deg,#EEF2FF,#fff);font-size:.82rem;font-weight:800;box-shadow:0 6px 14px rgba(79,70,229,.14); }
 .card-3d { border-radius:20px; }
-.card-3d .btn-outline-primary,.lf-landing .btn-outline-primary { --bs-btn-color:#087f76;--bs-btn-border-color:rgba(8,127,118,.28);--bs-btn-hover-bg:#087f76;--bs-btn-hover-border-color:#087f76; }
-.lf-landing .badge.bg-primary.bg-opacity-10 { color:#087f76!important;background:#e4f7f3!important; }
-.lf-landing .text-primary { color:#0d9d8b!important; }
-.lf-landing .accordion-button:not(.collapsed) { color:#087f76;background:#f0faf8; }
-.lf-landing .accordion-button:focus { box-shadow:0 0 0 .2rem rgba(24,198,173,.16); }
+.card-3d .btn-outline-primary,.lf-landing .btn-outline-primary { --bs-btn-color:#2563EB;--bs-btn-border-color:rgba(37,99,235,.32);--bs-btn-hover-bg:#2563EB;--bs-btn-hover-border-color:#2563EB; }
+.lf-landing .badge.bg-primary.bg-opacity-10 { color:#2563EB!important;background:#EFF6FF!important; }
+.lf-landing .text-primary { color:#2563EB!important; }
+.lf-landing .accordion-button:not(.collapsed) { color:#1D4ED8;background:#EFF6FF; }
+.lf-landing .accordion-button:focus { box-shadow:0 0 0 .2rem rgba(37,99,235,.16); }
 .lf-landing .accordion-item { border-radius:16px!important; }
-.lf-landing #about .card { box-shadow:0 24px 60px rgba(17,34,54,.16)!important; }
-.lf-landing #about .bg-primary { background:radial-gradient(ellipse at 90% 0%,rgba(74,232,207,.42),transparent 42%),linear-gradient(135deg,#087f76,#0b645f)!important; }
-.lf-landing #about .bg-dark { background:radial-gradient(ellipse at 100% 100%,rgba(77,112,167,.3),transparent 45%),linear-gradient(135deg,#111d2c,#1c2c40)!important; }
-.lf-landing :focus-visible { outline:3px solid rgba(24,198,173,.75);outline-offset:3px; }
+.lf-landing #about .card { box-shadow:0 24px 60px rgba(11,17,32,.18)!important; }
+.lf-landing #about .bg-primary { background:radial-gradient(ellipse at 90% 0%,rgba(16,185,129,.34),transparent 45%),linear-gradient(135deg,#2563EB,#4F46E5)!important; }
+.lf-landing #about .bg-dark { background:radial-gradient(ellipse at 100% 100%,rgba(37,99,235,.3),transparent 48%),linear-gradient(135deg,#0B1120,#1E293B)!important; }
+.lf-landing :focus-visible { outline:3px solid rgba(37,99,235,.7);outline-offset:3px; }
 @media (max-width: 991.98px) {
   .lf-panel-3d { transform:none; }
-  .lf-hero { padding-top:4rem; }
+  .lf-hero { padding-top:3.5rem; }
 }
 @media (max-width: 575.98px) {
-  .lf-hero .lf-h1 { font-size:clamp(2.25rem,11vw,3.4rem); }
+  .lf-hero .lf-h1 { font-size:clamp(2.15rem,10vw,3.2rem); }
   .lf-search-group { padding:4px;border-radius:14px; }
   .lf-search-group .form-control { min-height:50px;font-size:.93rem; }
   .lf-hero + section .container { margin-inline:12px;width:auto; }
   .lf-step-3d { min-height:0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  *,*::before,*::after { scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important; }
 }
 </style>
 
@@ -368,8 +363,8 @@ include __DIR__ . '/includes/header.php';
 
     <?php if ($cats): ?>
       <div class="row g-3 g-lg-4 mt-2">
-        <?php foreach ($cats as $c): $count = (int)$c['service_count']; ?>
-          <div class="col-6 col-md-4 col-lg-3">
+        <?php $catIdx = 0; foreach ($cats as $c): $count = (int)$c['service_count']; $catIdx++; ?>
+          <div class="col-6 col-md-4 col-lg-3" data-reveal style="--lf-delay:<?= min($catIdx * 45, 280) ?>ms">
             <a class="lf-cat-3d" href="<?= e(base_url('services.php?category=' . $c['id'])) ?>">
               <span class="lf-cat-icon mb-3" aria-hidden="true"><?= e($c['icon']) ?></span>
               <h3 class="h6 fw-bold text-dark mb-1"><?= e($c['name']) ?></h3>
@@ -404,7 +399,7 @@ include __DIR__ . '/includes/header.php';
 
     <div class="row g-4">
       <?php foreach ($steps as $i => [$icon, $title, $body]): ?>
-        <div class="col-12 col-sm-6 col-lg-3">
+        <div class="col-12 col-sm-6 col-lg-3" data-reveal style="--lf-delay:<?= $i * 75 ?>ms">
           <div class="lf-step-3d h-100">
             <span class="lf-step-num-3d"><?= $i + 1 ?></span>
             <div class="fs-2 text-primary mb-3" aria-hidden="true"><i class="bi <?= e($icon) ?>"></i></div>
@@ -437,11 +432,12 @@ include __DIR__ . '/includes/header.php';
     ?>
 
     <div class="row g-4 mt-1">
-      <?php foreach ($featured as $s):
+      <?php $svcIdx = 0; foreach ($featured as $s):
+          $svcIdx++;
           $from = $s['from_price'] !== null ? (float)$s['from_price'] : (float)$s['base_price'];
           $pros = (int)$s['pro_count'];
       ?>
-        <div class="col-12 col-sm-6 col-lg-3">
+        <div class="col-12 col-sm-6 col-lg-3" data-reveal style="--lf-delay:<?= min($svcIdx * 50, 300) ?>ms">
           <div class="card card-3d h-100 p-3 d-flex flex-column justify-content-between">
             <div>
               <div class="d-flex justify-content-between align-items-center mb-3">
@@ -481,8 +477,8 @@ include __DIR__ . '/includes/header.php';
     ?>
 
     <div class="row g-4 mt-1">
-      <?php foreach ($topProviders as $p): ?>
-        <div class="col-12 col-md-6 col-lg-4">
+      <?php $proIdx = 0; foreach ($topProviders as $p): $proIdx++; ?>
+        <div class="col-12 col-md-6 col-lg-4" data-reveal style="--lf-delay:<?= min($proIdx * 60, 300) ?>ms">
           <div class="card card-3d h-100 p-4">
             <div class="d-flex gap-3 align-items-start">
               <div class="position-relative">
@@ -533,8 +529,8 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <div class="row g-4">
-      <?php foreach ($reviews as $r): ?>
-        <div class="col-12 col-md-6 col-lg-4">
+      <?php $revIdx = 0; foreach ($reviews as $r): $revIdx++; ?>
+        <div class="col-12 col-md-6 col-lg-4" data-reveal style="--lf-delay:<?= min($revIdx * 60, 300) ?>ms">
           <figure class="card card-3d h-100 p-4 mb-0 d-flex flex-column justify-content-between position-relative overflow-hidden">
             <i class="bi bi-quote position-absolute top-0 end-0 text-light fs-1 opacity-50 me-3 mt-2" aria-hidden="true"></i>
             <div>

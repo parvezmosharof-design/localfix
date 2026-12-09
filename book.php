@@ -56,6 +56,8 @@ if (is_post()) {
         $error = 'Providers work between 8:00 AM and 8:00 PM. Please pick a time in that window.';
     } elseif ($address === '' || mb_strlen($address) < 8) {
         $error = 'Enter the full service address, including area or landmark.';
+    } elseif ($phone !== '' && !preg_match('/^[0-9+\-\s]{6,20}$/', $phone)) {
+        $error = 'Enter a valid contact phone number.';
     } elseif (mb_strlen($phone) > 30) {
         $error = 'Phone number must be 30 characters or fewer.';
     } elseif (($latitudeInput !== '' || $longitudeInput !== '') && !$location) {

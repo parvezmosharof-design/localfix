@@ -29,7 +29,7 @@
       <div class="col-6 col-lg-2">
         <h6>For providers</h6>
         <ul class="list-unstyled d-grid gap-2 mb-0">
-          <li><a href="<?= e(base_url('register.php')) ?>">Join as a pro</a></li>
+          <li><a href="<?= e(base_url('register.php?role=provider')) ?>">Join as a pro</a></li>
           <li><a href="<?= e(base_url('provider/index.php')) ?>">Provider dashboard</a></li>
           <li><a href="<?= e(base_url('provider/services.php')) ?>">Set your prices</a></li>
           <li><a href="<?= e(base_url('index.php#how')) ?>">How it works</a></li>

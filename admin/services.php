@@ -36,8 +36,8 @@ if (is_post()) {
     if ($action === 'update' || $action === 'create') {
         $name     = trim(post('name'));
         $category = (int)post('category_id');
-        $price    = (float)str_replace(',', '', post('base_price'));
-        $duration = (int)post('duration_minutes');
+        $priceRaw = post('base_price');
+        $durRaw   = post('duration_minutes');
         $desc     = trim(post('description'));
 
         $bad = $pdo->prepare("SELECT id FROM service_categories WHERE id = ?");
@@ -48,18 +48,24 @@ if (is_post()) {
             $error = 'Enter a service name of 120 characters or fewer.';
         } elseif (!$hasCategory) {
             $error = 'Choose a valid category.';
-        } elseif ($price < 0 || $price > 1000000) {
+        } elseif (!preg_match('/\A(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?\z/', $priceRaw)
+            || (float)str_replace(',', '', $priceRaw) > 1000000) {
             $error = 'Enter a base price between 0 and 1,000,000.';
-        } elseif ($duration < 15 || $duration > 1440) {
+        } elseif (!ctype_digit($durRaw) || (int)$durRaw < 15 || (int)$durRaw > 1440) {
             $error = 'Enter a duration between 15 and 1440 minutes.';
-        } elseif ($action === 'create') {
-            $pdo->prepare(
-                "INSERT INTO services (category_id, name, description, base_price, duration_minutes, status)
-                 VALUES (?,?,?,?,?,'active')"
-            )->execute([$category, $name, $desc, $price, $duration]);
-            flash('success', '“' . $name . '” was added to the catalogue.');
-            redirect('admin/services.php');
+        } elseif (mb_strlen($desc) > 200) {
+            $error = 'Description must be 200 characters or fewer.';
         } else {
+            $price    = (float)str_replace(',', '', $priceRaw);
+            $duration = (int)$durRaw;
+            if ($action === 'create') {
+                $pdo->prepare(
+                    "INSERT INTO services (category_id, name, description, base_price, duration_minutes, status)
+                     VALUES (?,?,?,?,?,'active')"
+                )->execute([$category, $name, $desc, $price, $duration]);
+                flash('success', '“' . $name . '” was added to the catalogue.');
+                redirect('admin/services.php');
+            }
             $pdo->prepare(
                 "UPDATE services SET category_id = ?, name = ?, description = ?, base_price = ?, duration_minutes = ?
                   WHERE id = ?"
@@ -194,7 +200,7 @@ include __DIR__ . '/../includes/header.php';
                         <?= $s['status'] === 'active' ? 'Hide' : 'Show' ?>
                       </button>
                     <button class="btn btn-sm btn-outline-danger" form="<?= e($fid) ?>" name="action" value="delete"
-                            <?= $inUse ? 'disabled title="Used by bookings, so hide it instead"' : '' ?>>Delete</button>
+                            <?= $inUse ? 'disabled title="Used by bookings, so hide it instead"' : 'data-confirm="Delete ' . e($s['name']) . '? This cannot be undone."' ?>>Delete</button>
                   </div>
                 </td>
               </tr>
@@ -216,9 +222,9 @@ include __DIR__ . '/../includes/header.php';
         </div>
         <div class="mb-2">
           <label class="form-label" for="description">Description</label>
-          <textarea id="description" name="description" class="form-control" rows="2" data-counter="200"
-                    maxlength="200" data-counter-for="descCount"><?= e(old('description')) ?></textarea>
-          <div class="form-hint"><span id="descCount">0</span>/200 characters</div>
+          <textarea id="description" name="description" class="form-control" rows="2" data-counter="#descCount"
+                    maxlength="200"><?= e(old('description')) ?></textarea>
+          <div class="form-hint"><span id="descCount">0 / 200</span> characters</div>
         </div>
         <div class="mb-2">
           <label class="form-label" for="category_id">Category</label>

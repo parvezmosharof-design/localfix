@@ -318,7 +318,7 @@ include __DIR__ . '/../includes/header.php';
                        placeholder="Optional note for the customer" style="max-width:100%">
                 <?php foreach ($actions as [$to, $label, $color, $confirm]): ?>
                   <button class="btn btn-sm btn-<?= e($color) ?>" name="to_status" value="<?= e($to) ?>"
-                          <?= $confirm ? 'formdata-confirm="' . e($confirm) . '"' : '' ?>><?= e($label) ?></button>
+                          <?= $confirm ? 'data-confirm="' . e($confirm) . '"' : '' ?>><?= e($label) ?></button>
                 <?php endforeach; ?>
               </form>
             <?php endif; ?>
@@ -344,18 +344,5 @@ include __DIR__ . '/../includes/header.php';
     <?php endforeach; ?>
   </div>
 <?php endif; ?>
-
-<script>
-/* Destructive status changes confirm first, without needing per-button wiring. */
-document.addEventListener('DOMContentLoaded', function () {
-  document.querySelectorAll('[formdata-confirm]').forEach(function (btn) {
-    btn.addEventListener('click', function (evt) {
-      if (!window.confirm(btn.getAttribute('formdata-confirm'))) {
-        evt.preventDefault();
-      }
-    });
-  });
-});
-</script>
 
 <?php include __DIR__ . '/../includes/footer.php'; ?>

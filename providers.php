@@ -402,7 +402,7 @@ include __DIR__ . '/includes/header.php';
       <label class="form-label" for="nearby-radius">Within</label>
       <select class="form-select" id="nearby-radius" name="radius">
         <?php foreach ([5, 10, 20, 50] as $radiusOption): ?>
-          <option value="<?= $radiusOption ?>"<?= $nearbyRadius === (float)$radiusOption ? ' selected' : ($nearbyRadius === 0 && $radiusOption === 10 ? ' selected' : '') ?>>
+          <option value="<?= $radiusOption ?>"<?= $nearbyRadius === (float)$radiusOption ? ' selected' : ($nearbyRadius === 0.0 && $radiusOption === 10 ? ' selected' : '') ?>>
             <?= $radiusOption ?> km
           </option>
         <?php endforeach; ?>

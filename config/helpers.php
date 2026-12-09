@@ -39,7 +39,7 @@ function nice_time(?string $time): string {
     if (!$ts) {
         return '-';
     }
-    $h = (int)date('g', $ts);
+    $h = (int)date('G', $ts);
     $m = date('i', $ts);
     $suffix = $h >= 12 ? 'PM' : 'AM';
     $h12 = $h % 12 ?: 12;

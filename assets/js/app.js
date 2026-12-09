@@ -74,7 +74,8 @@
 
     /* -- Destructive actions ask first ---------------------------------- */
     document.querySelectorAll('[data-confirm]').forEach(function (el) {
-      el.addEventListener('click', function (evt) {
+      var eventName = el.tagName === 'FORM' ? 'submit' : 'click';
+      el.addEventListener(eventName, function (evt) {
         if (!window.confirm(el.dataset.confirm)) {
           evt.preventDefault();
         }
@@ -136,7 +137,14 @@
 
     /* -- Character counter ---------------------------------------------- */
     document.querySelectorAll('[data-counter]').forEach(function (field) {
-      var out = document.querySelector(field.dataset.counter);
+      var selector = field.dataset.counter || '';
+      if (!selector) { return; }
+      var out = null;
+      try {
+        out = document.querySelector(selector);
+      } catch (_err) {
+        return;
+      }
       if (!out) { return; }
       var max = field.getAttribute('maxlength');
       var update = function () {
@@ -144,6 +152,79 @@
       };
       field.addEventListener('input', update);
       update();
+    });
+
+    /* -- Password strength indicator & match hint ---------------------- */
+    document.querySelectorAll('[data-password-strength]').forEach(function (field) {
+      var meter = document.querySelector(field.dataset.passwordStrength);
+      if (!meter) { return; }
+      var segs = meter.querySelectorAll('[data-strength-seg]');
+      var label = meter.querySelector('[data-strength-label]');
+      var levels = [
+        { cls: '', text: 'Use 8+ characters with letters & numbers' },
+        { cls: 'is-weak', text: 'Weak — add more characters or numbers' },
+        { cls: 'is-fair', text: 'Fair — mix uppercase, numbers or symbols' },
+        { cls: 'is-good', text: 'Good — add a symbol for stronger security' },
+        { cls: 'is-strong', text: 'Strong password' }
+      ];
+      var evaluate = function () {
+        var val = field.value || '';
+        if (!val) {
+          segs.forEach(function (s) { s.className = 'lf-strength-seg'; });
+          if (label) { label.textContent = levels[0].text; label.className = 'form-hint'; }
+          return;
+        }
+        var score = 0;
+        if (val.length >= 8) { score += 1; }
+        if (val.length >= 12) { score += 1; }
+        if (/[a-z]/.test(val) && /[A-Z]/.test(val)) { score += 1; }
+        if (/\d/.test(val)) { score += 1; }
+        if (/[^A-Za-z0-9]/.test(val)) { score += 1; }
+        var level = val.length < 8 ? 1 : Math.min(4, Math.max(1, Math.ceil((score / 5) * 4)));
+        var cfg = levels[level];
+        segs.forEach(function (s, idx) {
+          s.className = 'lf-strength-seg' + (idx < level ? ' ' + cfg.cls : '');
+        });
+        if (label) {
+          label.textContent = cfg.text;
+          label.className = 'form-hint ' + (level === 4 ? 'text-success fw-semibold' : (level === 1 ? 'text-danger' : ''));
+        }
+      };
+      field.addEventListener('input', evaluate);
+      evaluate();
+    });
+
+    document.querySelectorAll('[data-password-match]').forEach(function (confirmField) {
+      var source = document.querySelector(confirmField.dataset.passwordMatch);
+      var hint = document.querySelector(confirmField.dataset.matchHint || '');
+      if (!source || !hint) { return; }
+      var syncMatch = function () {
+        if (!confirmField.value) { hint.textContent = ''; return; }
+        if (confirmField.value === source.value) {
+          hint.textContent = 'Passwords match';
+          hint.className = 'form-hint text-success fw-semibold';
+        } else {
+          hint.textContent = 'Passwords do not match yet';
+          hint.className = 'form-hint text-danger';
+        }
+      };
+      confirmField.addEventListener('input', syncMatch);
+      source.addEventListener('input', syncMatch);
+    });
+
+    /* -- Demo account quick-fill (login.php) --------------------------- */
+    document.querySelectorAll('[data-demo-fill]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var emailInput = document.querySelector('#email');
+        var passInput = document.querySelector('#password');
+        if (emailInput) { emailInput.value = btn.dataset.demoEmail || ''; }
+        if (passInput) { passInput.value = btn.dataset.demoPass || ''; }
+        document.querySelectorAll('[data-demo-fill]').forEach(function (item) {
+          item.classList.remove('is-filled');
+        });
+        btn.classList.add('is-filled');
+        if (emailInput) { emailInput.focus(); }
+      });
     });
 
     /* -- Booking date: keep the time picker sensible --------------------- */
@@ -168,21 +249,57 @@
       dateField.addEventListener('change', setDayBounds);
     }
 
-    /* -- Reject double submits ------------------------------------------ */
+    /* -- Reject double submits with animated spinner -------------------- */
     document.querySelectorAll('form[data-once]').forEach(function (form) {
-      form.addEventListener('submit', function () {
+      var resetButton = function (btn) {
+        if (!btn) { return; }
+        btn.disabled = false;
+        btn.classList.remove('is-loading');
+        if (btn.dataset.originalHtml !== undefined) {
+          btn.innerHTML = btn.dataset.originalHtml;
+        }
+      };
+      form.addEventListener('submit', function (evt) {
+        if (evt.defaultPrevented) { return; }
         var btn = form.querySelector('[type="submit"]');
         if (btn) {
+          if (btn.dataset.originalHtml === undefined) {
+            btn.dataset.originalHtml = btn.innerHTML;
+          }
+          var busyText = btn.dataset.busyText || 'Working...';
           btn.disabled = true;
-          btn.dataset.originalText = btn.textContent;
-          btn.textContent = btn.dataset.busyText || 'Working...';
-          setTimeout(function () {
-            btn.disabled = false;
-            btn.textContent = btn.dataset.originalText;
-          }, 6000);
+          btn.classList.add('is-loading');
+          btn.textContent = '';
+          var spinner = document.createElement('span');
+          spinner.className = 'lf-spinner';
+          spinner.setAttribute('aria-hidden', 'true');
+          btn.appendChild(spinner);
+          btn.appendChild(document.createTextNode(busyText));
+          setTimeout(function () { resetButton(btn); }, 8000);
         }
       });
+      window.addEventListener('pageshow', function () {
+        resetButton(form.querySelector('[type="submit"]'));
+      });
     });
+
+    /* -- Lightweight scroll-reveal micro-animations --------------------- */
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var revealEls = document.querySelectorAll('[data-reveal]');
+    if (revealEls.length && !reduceMotion && 'IntersectionObserver' in window) {
+      document.documentElement.classList.add('lf-reveal-ready');
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });
+      revealEls.forEach(function (el) { observer.observe(el); });
+    } else {
+      revealEls.forEach(function (el) { el.classList.add('is-visible'); });
+    }
 
     /* -- Filter chips: submit on change --------------------------------- */
     document.querySelectorAll('[data-auto-submit]').forEach(function (el) {

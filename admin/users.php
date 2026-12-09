@@ -21,11 +21,11 @@ if (is_post()) {
     if ($action === 'status') {
         $status = post('status');
         if (!in_array($status, ['active', 'blocked'], true)) {
-            $error = 'Invalid status.';
+            flash('danger', 'Invalid status.');
         } elseif ($u['role'] === 'admin' && $status === 'blocked') {
-            $error = 'Admin accounts cannot be blocked.';
+            flash('danger', 'Admin accounts cannot be blocked.');
         } elseif ((int)$u['id'] === (int)current_user()['id'] && $status === 'blocked') {
-            $error = 'You cannot block your own account.';
+            flash('danger', 'You cannot block your own account.');
         } else {
             $pdo->prepare("UPDATE users SET status = ? WHERE id = ?")->execute([$status, $id]);
             notify($id, $status === 'blocked' ? 'Account blocked' : 'Account reactivated',
@@ -42,11 +42,11 @@ if (is_post()) {
     if ($action === 'role') {
         $role = post('role');
         if (!in_array($role, ['customer', 'provider', 'admin'], true)) {
-            $error = 'Invalid role.';
+            flash('danger', 'Invalid role.');
         } elseif ($u['role'] === $role) {
-            $error = $u['name'] . ' is already a ' . $role . '.';
+            flash('danger', $u['name'] . ' is already a ' . $role . '.');
         } elseif ((int)$u['id'] === (int)current_user()['id']) {
-            $error = 'You cannot change your own role.';
+            flash('danger', 'You cannot change your own role.');
         } else {
             try {
                 $pdo->beginTransaction();
@@ -252,7 +252,6 @@ include __DIR__ . '/../includes/header.php';
                       </button>
                       <input type="hidden" name="status" value="<?= $r['status'] === 'active' ? 'blocked' : 'active' ?>">
                     </form>
-                  <?php elseif ($r['role'] === 'admin' && !$isSelf): ?>
                     <form method="post" class="d-inline" data-confirm="Change <?= e($r['name']) ?>'s role?">
                       <?= csrf_field() ?>
                       <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
@@ -263,6 +262,8 @@ include __DIR__ . '/../includes/header.php';
                     </form>
                   <?php elseif ($isSelf): ?>
                     <span class="small text-muted-2">—</span>
+                  <?php else: ?>
+                    <span class="small text-muted-2">Protected</span>
                   <?php endif; ?>
                 </div>
               </td>

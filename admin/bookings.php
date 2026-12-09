@@ -28,9 +28,9 @@ if (is_post()) {
 
     if ($action === 'status') {
         if (!in_array($to, BOOKING_STATUSES, true)) {
-            $error = 'Invalid status.';
+            flash('danger', 'Invalid status.');
         } elseif (!can_transition($b['status'], $to)) {
-            $error = 'A booking that is ' . label($b['status']) . ' cannot be moved to ' . label($to) . '.';
+            flash('danger', 'A booking that is ' . label($b['status']) . ' cannot be moved to ' . label($to) . '.');
         } else {
             $sets = ['status = ?'];
             $vals = [$to];

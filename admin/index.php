@@ -83,7 +83,7 @@ include __DIR__ . '/../includes/header.php';
         if ($n <= 0) { continue; } ?>
       <div class="col-md-4">
         <a class="text-decoration-none" href="<?= e(base_url($url)) ?>">
-          <div class="card p-3 h-100 d-flex gap-3 align-items-start card-hover border-<?= e($color) ?>-subtle">
+          <div class="card flex-row p-3 h-100 d-flex gap-3 align-items-start card-hover border-<?= e($color) ?>-subtle">
             <span class="stat-icon bg-<?= e($color) ?>-subtle">🔔</span>
             <div>
               <div class="fw-bold"><?= (int)$n ?></div>

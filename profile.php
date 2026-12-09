@@ -532,26 +532,35 @@ include __DIR__ . '/includes/header.php';
         <div class="row g-3 mb-3">
           <div class="col-12">
             <label class="form-label" for="current_password">Current password</label>
-            <input id="current_password" name="current_password" type="password" required autocomplete="current-password"
-                   class="form-control<?= isset($errors['current_password']) ? ' is-invalid' : '' ?>">
+            <div class="input-group">
+              <input id="current_password" name="current_password" type="password" required autocomplete="current-password"
+                     class="form-control<?= isset($errors['current_password']) ? ' is-invalid' : '' ?>">
+              <button class="btn btn-outline-secondary" type="button" data-toggle-password="#current_password" aria-label="Show password">Show</button>
+            </div>
             <?php if (isset($errors['current_password'])): ?>
-              <div class="invalid-feedback"><?= e($errors['current_password']) ?></div>
+              <div class="invalid-feedback d-block"><?= e($errors['current_password']) ?></div>
             <?php endif; ?>
           </div>
           <div class="col-md-6">
             <label class="form-label" for="new_password">New password</label>
-            <input id="new_password" name="new_password" type="password" required autocomplete="new-password"
-                   class="form-control<?= isset($errors['new_password']) ? ' is-invalid' : '' ?>">
+            <div class="input-group">
+              <input id="new_password" name="new_password" type="password" required autocomplete="new-password"
+                     class="form-control<?= isset($errors['new_password']) ? ' is-invalid' : '' ?>">
+              <button class="btn btn-outline-secondary" type="button" data-toggle-password="#new_password" aria-label="Show password">Show</button>
+            </div>
             <?php if (isset($errors['new_password'])): ?>
-              <div class="invalid-feedback"><?= e($errors['new_password']) ?></div>
+              <div class="invalid-feedback d-block"><?= e($errors['new_password']) ?></div>
             <?php endif; ?>
           </div>
           <div class="col-md-6">
             <label class="form-label" for="new_password_confirm">Confirm new password</label>
-            <input id="new_password_confirm" name="new_password_confirm" type="password" required autocomplete="new-password"
-                   class="form-control<?= isset($errors['new_password_confirm']) ? ' is-invalid' : '' ?>">
+            <div class="input-group">
+              <input id="new_password_confirm" name="new_password_confirm" type="password" required autocomplete="new-password"
+                     class="form-control<?= isset($errors['new_password_confirm']) ? ' is-invalid' : '' ?>">
+              <button class="btn btn-outline-secondary" type="button" data-toggle-password="#new_password_confirm" aria-label="Show password">Show</button>
+            </div>
             <?php if (isset($errors['new_password_confirm'])): ?>
-              <div class="invalid-feedback"><?= e($errors['new_password_confirm']) ?></div>
+              <div class="invalid-feedback d-block"><?= e($errors['new_password_confirm']) ?></div>
             <?php endif; ?>
           </div>
         </div>

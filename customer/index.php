@@ -128,7 +128,7 @@ include __DIR__ . '/../includes/header.php';
   <div class="row g-3 mb-4">
     <?php if ($unpaid > 0): ?>
       <div class="col-md-6">
-        <div class="card p-3 h-100 d-flex gap-3 align-items-start">
+        <div class="card flex-row p-3 h-100 d-flex gap-3 align-items-start">
           <span class="stat-icon bg-danger-subtle">💳</span>
           <div>
             <h2 class="h6 fw-semibold mb-1"><?= $unpaid ?> booking<?= $unpaid === 1 ? '' : 's' ?> awaiting payment</h2>
@@ -140,7 +140,7 @@ include __DIR__ . '/../includes/header.php';
     <?php endif; ?>
     <?php if ($toReview > 0): ?>
       <div class="col-md-6">
-        <div class="card p-3 h-100 d-flex gap-3 align-items-start">
+        <div class="card flex-row p-3 h-100 d-flex gap-3 align-items-start">
           <span class="stat-icon bg-warning-subtle">⭐</span>
           <div>
             <h2 class="h6 fw-semibold mb-1"><?= $toReview ?> job<?= $toReview === 1 ? '' : 's' ?> waiting for your review</h2>
