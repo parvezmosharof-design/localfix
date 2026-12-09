@@ -1,0 +1,71 @@
+<?php if (empty($hide_footer)): ?>
+</main>
+
+<footer class="footer-lf pt-5">
+  <div class="container">
+    <div class="row g-4 pb-4">
+      <div class="col-lg-4">
+        <div class="footer-brand d-flex align-items-center gap-2 mb-2">
+          <span class="brand-mark">🔧</span> LocalFix
+        </div>
+        <p class="mb-3" style="max-width:38ch">
+          Connecting households with verified local technicians since 2025.
+          Upfront pricing, background-checked pros and support at every step.
+        </p>
+        <div class="d-flex gap-2 flex-wrap">
+          <span class="trust-pill" style="background:rgba(255,255,255,.08)">🔒 Secure payments</span>
+          <span class="trust-pill" style="background:rgba(255,255,255,.08)">✅ Verified pros</span>
+        </div>
+      </div>
+      <div class="col-6 col-lg-2">
+        <h6>For customers</h6>
+        <ul class="list-unstyled d-grid gap-2 mb-0">
+          <li><a href="<?= e(base_url('services.php')) ?>">Browse services</a></li>
+          <li><a href="<?= e(base_url('providers.php')) ?>">Find a pro</a></li>
+          <li><a href="<?= e(base_url('register.php')) ?>">Create account</a></li>
+          <li><a href="<?= e(base_url('complaint.php')) ?>">Raise a complaint</a></li>
+        </ul>
+      </div>
+      <div class="col-6 col-lg-2">
+        <h6>For providers</h6>
+        <ul class="list-unstyled d-grid gap-2 mb-0">
+          <li><a href="<?= e(base_url('register.php')) ?>">Join as a pro</a></li>
+          <li><a href="<?= e(base_url('provider/index.php')) ?>">Provider dashboard</a></li>
+          <li><a href="<?= e(base_url('provider/services.php')) ?>">Set your prices</a></li>
+          <li><a href="<?= e(base_url('index.php#how')) ?>">How it works</a></li>
+        </ul>
+      </div>
+      <div class="col-6 col-lg-2">
+        <h6>Company</h6>
+        <ul class="list-unstyled d-grid gap-2 mb-0">
+          <li><a href="<?= e(base_url('index.php#about')) ?>">About us</a></li>
+          <li><a href="<?= e(base_url('index.php#how')) ?>">How it works</a></li>
+          <li><a href="<?= e(base_url('index.php#faq')) ?>">FAQ</a></li>
+          <li><a href="<?= e(base_url('contact.php')) ?>">Contact</a></li>
+        </ul>
+      </div>
+      <div class="col-6 col-lg-2">
+        <h6>Support</h6>
+        <ul class="list-unstyled d-grid gap-2 mb-0">
+          <li><a href="<?= e(base_url('complaint.php')) ?>">Complaints</a></li>
+          <li><a href="<?= e(base_url('notifications.php')) ?>">Notifications</a></li>
+          <li><a href="<?= e(base_url('login.php')) ?>">Sign in</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom d-flex flex-wrap justify-content-between gap-2 py-3">
+      <span>&copy; <?= date('Y') ?> LocalFix. A local service provider platform.</span>
+      <span>Built with PHP, MySQL and Bootstrap.</span>
+    </div>
+  </div>
+</footer>
+<?php endif; ?>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<?php if (!empty($include_location_map)): ?>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<?php endif; ?>
+<script src="<?= e(asset('js/app.js') . '?v=' . filemtime(__DIR__ . '/../assets/js/app.js')) ?>"></script>
+</body>
+</html>

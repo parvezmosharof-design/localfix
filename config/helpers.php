@@ -1,0 +1,368 @@
+<?php
+/**
+ * LocalFix - presentation and domain helpers.
+ * Formatting, badges, star ratings, pagination and notification fan-out.
+ */
+
+const LOCALFIX_CURRENCY = '৳';
+
+/* ------------------------------------------------------------ Formatting -- */
+
+function money($amount): string {
+    return LOCALFIX_CURRENCY . number_format((float)$amount, 2);
+}
+
+function money_short($amount): string {
+    $amount = (float)$amount;
+    if ($amount >= 100000) {
+        return LOCALFIX_CURRENCY . number_format($amount / 100000, 1) . 'L';
+    }
+    if ($amount >= 1000) {
+        return LOCALFIX_CURRENCY . number_format($amount / 1000, 1) . 'k';
+    }
+    return LOCALFIX_CURRENCY . number_format($amount, 0);
+}
+
+function nice_date(?string $date, string $format = 'd M Y'): string {
+    if (!$date) {
+        return '-';
+    }
+    $ts = strtotime($date);
+    return $ts ? date($format, $ts) : '-';
+}
+
+function nice_time(?string $time): string {
+    if (!$time) {
+        return '-';
+    }
+    $ts = strtotime($time);
+    if (!$ts) {
+        return '-';
+    }
+    $h = (int)date('g', $ts);
+    $m = date('i', $ts);
+    $suffix = $h >= 12 ? 'PM' : 'AM';
+    $h12 = $h % 12 ?: 12;
+    return $h12 . ':' . $m . ' ' . $suffix;
+}
+
+function nice_datetime(?string $value): string {
+    if (!$value) {
+        return '-';
+    }
+    $ts = strtotime($value);
+    return $ts ? date('d M Y, g:i A', $ts) : '-';
+}
+
+function time_ago(?string $value): string {
+    if (!$value) {
+        return '-';
+    }
+    $ts = strtotime($value);
+    if (!$ts) {
+        return '-';
+    }
+    $diff = time() - $ts;
+    if ($diff < 60)     return 'just now';
+    if ($diff < 3600)   return floor($diff / 60) . 'm ago';
+    if ($diff < 86400)  return floor($diff / 3600) . 'h ago';
+    if ($diff < 604800) return floor($diff / 86400) . 'd ago';
+    return date('d M Y', $ts);
+}
+
+/** Human label for a booking status, e.g. "in_progress" -> "In Progress". */
+function label(string $value): string {
+    return ucwords(str_replace('_', ' ', $value));
+}
+
+/* ---------------------------------------------------------------- Badges -- */
+
+function booking_status_meta(string $status): array {
+    $map = [
+        'pending'     => ['Waiting for provider', 'warning'],
+        'confirmed'   => ['Confirmed', 'info'],
+        'in_progress' => ['In Progress', 'primary'],
+        'completed'   => ['Completed', 'success'],
+        'rejected'    => ['Declined', 'danger'],
+        'cancelled'   => ['Cancelled', 'secondary'],
+    ];
+    return $map[$status] ?? [label($status), 'secondary'];
+}
+
+function booking_status_badge(string $status): string {
+    [$text, $color] = booking_status_meta($status);
+    return '<span class="badge status-badge bg-' . $color . '">' . e($text) . '</span>';
+}
+
+function payment_status_badge(string $status): string {
+    $map = ['unpaid' => ['Unpaid', 'warning'], 'paid' => ['Paid', 'success'], 'refunded' => ['Refunded', 'secondary']];
+    [$text, $color] = $map[$status] ?? [label($status), 'secondary'];
+    return '<span class="badge status-badge bg-' . $color . '">' . e($text) . '</span>';
+}
+
+function role_badge(string $role): string {
+    $map = ['admin' => ['Admin', 'dark'], 'provider' => ['Provider', 'primary'], 'customer' => ['Customer', 'success']];
+    [$text, $color] = $map[$role] ?? [label($role), 'secondary'];
+    return '<span class="badge status-badge bg-' . $color . '">' . e($text) . '</span>';
+}
+
+function user_status_badge(string $status): string {
+    return $status === 'active'
+        ? '<span class="badge status-badge bg-success">Active</span>'
+        : '<span class="badge status-badge bg-secondary">Blocked</span>';
+}
+
+function verification_badge(string $status): string {
+    $map = [
+        'verified' => ['Verified', 'success'],
+        'pending'  => ['Pending review', 'warning'],
+        'rejected' => ['Rejected', 'danger'],
+    ];
+    [$text, $color] = $map[$status] ?? [label($status), 'secondary'];
+    return '<span class="badge status-badge bg-' . $color . '">' . e($text) . '</span>';
+}
+
+function complaint_status_badge(string $status): string {
+    $map = ['open' => ['Open', 'danger'], 'investigating' => ['Investigating', 'warning'], 'resolved' => ['Resolved', 'success']];
+    [$text, $color] = $map[$status] ?? [label($status), 'secondary'];
+    return '<span class="badge status-badge bg-' . $color . '">' . e($text) . '</span>';
+}
+
+/* ----------------------------------------------------------------- Stars -- */
+
+/**
+ * Renders a 5-star display. $rating is a float; optional $count shows "12 reviews".
+ */
+function stars($rating, ?int $count = null, string $size = ''): string {
+    $rating = max(0.0, min(5.0, (float)$rating));
+    $full   = (int)floor($rating);
+    $half   = ($rating - $full) >= 0.25 && ($rating - $full) < 0.75;
+    $out    = '<span class="stars' . ($size ? ' stars-' . e($size) : '') . '" aria-label="'
+              . e(number_format($rating, 1)) . ' out of 5">';
+    for ($i = 1; $i <= 5; $i++) {
+        $out .= $i <= $full ? '★' : (($i === $full + 1 && $half) ? '⯨' : '☆');
+    }
+    $out .= '</span>';
+    if ($count !== null) {
+        $out .= ' <span class="text-muted small">' . (int)$count . ' review' . ($count === 1 ? '' : 's') . '</span>';
+    }
+    return $out;
+}
+
+function rating_summary($rating, int $count): string {
+    if ($count === 0) {
+        return '<span class="text-muted small">No reviews yet</span>';
+    }
+    return stars($rating) . ' <b>' . e(number_format((float)$rating, 1)) . '</b>'
+         . ' <span class="text-muted small">(' . $count . ')</span>';
+}
+
+/* --------------------------------------------------------------- Avatar --- */
+
+function initials(string $name): string {
+    $parts = preg_split('/\s+/', trim($name)) ?: [];
+    $first = mb_substr($parts[0] ?? '', 0, 1);
+    $last  = count($parts) > 1 ? mb_substr((string)end($parts), 0, 1) : '';
+    return mb_strtoupper($first . $last) ?: '?';
+}
+
+function avatar(string $name, string $size = ''): string {
+    $style = $size ? ' avatar-' . e($size) : '';
+    return '<span class="avatar' . $style . '" aria-hidden="true">' . e(initials($name)) . '</span>';
+}
+
+/* ------------------------------------------------------------ Pagination -- */
+
+/**
+ * @return array{offset:int,per_page:int,page:int,pages:int,total:int}
+ */
+function paginate(int $total, int $perPage = 12, ?int $page = null): array {
+    $perPage = max(1, $perPage);
+    $pages   = max(1, (int)ceil($total / $perPage));
+    $page    = $page ?? (int)(query('page', '1'));
+    if ($page < 1) {
+        $page = 1;
+    }
+    if ($page > $pages) {
+        $page = $pages;
+    }
+    return ['offset' => ($page - 1) * $perPage, 'per_page' => $perPage, 'page' => $page, 'pages' => $pages, 'total' => $total];
+}
+
+/** Renders Bootstrap pagination for the current query string. */
+function render_pagination(array $p, string $baseFile): string {
+    if ($p['pages'] < 2) {
+        return '';
+    }
+    $qs = static function (int $n) use ($baseFile) {
+        $params = $_GET;
+        $params['page'] = $n;
+        return e($baseFile . '?' . http_build_query($params));
+    };
+    $out = '<nav aria-label="Pagination"><ul class="pagination pagination-sm justify-content-center mt-4">';
+    $out .= '<li class="page-item' . ($p['page'] <= 1 ? ' disabled' : '') . '">'
+          . '<a class="page-link" href="' . $qs(max(1, $p['page'] - 1)) . '">Previous</a></li>';
+    $from = max(1, $p['page'] - 2);
+    $to   = min($p['pages'], $p['page'] + 2);
+    if ($from > 1) {
+        $out .= '<li class="page-item"><a class="page-link" href="' . $qs(1) . '">1</a></li>';
+        if ($from > 2) {
+            $out .= '<li class="page-item disabled"><span class="page-link">…</span></li>';
+        }
+    }
+    for ($i = $from; $i <= $to; $i++) {
+        $out .= '<li class="page-item' . ($i === $p['page'] ? ' active' : '') . '">'
+              . '<a class="page-link" href="' . $qs($i) . '">' . $i . '</a></li>';
+    }
+    if ($to < $p['pages']) {
+        if ($to < $p['pages'] - 1) {
+            $out .= '<li class="page-item disabled"><span class="page-link">…</span></li>';
+        }
+        $out .= '<li class="page-item"><a class="page-link" href="' . $qs($p['pages']) . '">' . $p['pages'] . '</a></li>';
+    }
+    $out .= '<li class="page-item' . ($p['page'] >= $p['pages'] ? ' disabled' : '') . '">'
+          . '<a class="page-link" href="' . $qs(min($p['pages'], $p['page'] + 1)) . '">Next</a></li>';
+    return $out . '</ul></nav>';
+}
+
+/* ------------------------------------------------------- Notifications --- */
+
+/**
+ * Queues an in-app notification. Never throws, so it is safe to call inside a
+ * request that is already inside a transaction.
+ */
+function notify(int $userId, string $title, string $message, string $link = '', string $kind = 'general'): bool {
+    if ($userId <= 0) {
+        return false;
+    }
+    $pdo = $GLOBALS['pdo'] ?? null;
+    if (!$pdo instanceof PDO) {
+        return false;
+    }
+    try {
+        return $pdo->prepare("INSERT INTO notifications(user_id,title,message,link,kind) VALUES(?,?,?,?,?)")
+                    ->execute([$userId, mb_substr($title, 0, 200), $message, $link, $kind]);
+    } catch (Throwable $e) {
+        error_log('[LocalFix] notify failed: ' . $e->getMessage());
+        return false;
+    }
+}
+
+function notify_admins(string $title, string $message, string $link = '', string $kind = 'admin'): int {
+    $pdo = $GLOBALS['pdo'] ?? null;
+    if (!$pdo instanceof PDO) {
+        error_log('[LocalFix] admin notification skipped: database unavailable');
+        return 0;
+    }
+
+    try {
+        $adminIds = $pdo->query("SELECT id FROM users WHERE role = 'admin' AND status = 'active'")
+            ->fetchAll(PDO::FETCH_COLUMN);
+        $sent = 0;
+        foreach ($adminIds as $adminId) {
+            $sent += notify((int)$adminId, $title, $message, $link, $kind) ? 1 : 0;
+        }
+        if (!$adminIds) {
+            error_log('[LocalFix] admin notification skipped: no active admin accounts');
+        }
+        return $sent;
+    } catch (Throwable $e) {
+        error_log('[LocalFix] admin notification failed: ' . $e->getMessage());
+        return 0;
+    }
+}
+
+function unread_notification_count(int $userId): int {
+    $pdo = $GLOBALS['pdo'] ?? null;
+    if (!$pdo instanceof PDO || $userId <= 0) {
+        return 0;
+    }
+    $st = $pdo->prepare("SELECT COUNT(*) FROM notifications WHERE user_id=? AND is_read=0");
+    $st->execute([$userId]);
+    return (int)$st->fetchColumn();
+}
+
+/* ------------------------------------------------------ Booking statuses -- */
+
+/** Which statuses a provider may move a booking to, keyed by current status. */
+function provider_transitions(): array {
+    return [
+        'pending'     => ['confirmed', 'rejected', 'cancelled'],
+        'confirmed'   => ['in_progress', 'cancelled'],
+        'in_progress' => ['completed'],
+        'completed'   => [],
+        'rejected'    => [],
+        'cancelled'   => [],
+    ];
+}
+
+function can_transition(string $from, string $to): bool {
+    return in_array($to, provider_transitions()[$from] ?? [], true);
+}
+
+/** A customer may cancel while the job has not started or finished. */
+function customer_can_cancel(string $status): bool {
+    return in_array($status, ['pending', 'confirmed'], true);
+}
+
+function payment_open_statuses(): array {
+    return ['confirmed', 'in_progress', 'completed'];
+}
+
+function is_payable(array $booking): bool {
+    return in_array($booking['status'], payment_open_statuses(), true)
+        && $booking['payment_status'] === 'unpaid';
+}
+
+const BOOKING_STATUSES = ['pending', 'confirmed', 'rejected', 'in_progress', 'completed', 'cancelled'];
+
+/* ------------------------------------------------------------ Misc utils -- */
+
+function excerpt(?string $text, int $len = 120): string {
+    $text = trim((string)$text);
+    if ($text === '') {
+        return '';
+    }
+    if (mb_strlen($text) <= $len) {
+        return $text;
+    }
+    return rtrim(mb_substr($text, 0, $len - 1)) . '…';
+}
+
+function is_valid_date(string $date): bool {
+    $d = DateTime::createFromFormat('Y-m-d', $date);
+    return $d !== false && $d->format('Y-m-d') === $date;
+}
+
+function is_valid_time(string $time): bool {
+    $t = DateTime::createFromFormat('H:i', $time);
+    return $t !== false && $t->format('H:i') === $time;
+}
+
+/** Escapes LIKE wildcards so a user's "%" is searched for literally. */
+function like_escape(string $value): string {
+    return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
+}
+
+/** Where should "My Bookings" live for the current role? */
+function bookings_url_for(?string $role = null): string {
+    $role = $role ?? user_role();
+    if ($role === 'provider') {
+        return 'provider/bookings.php';
+    }
+    if ($role === 'admin') {
+        return 'admin/bookings.php';
+    }
+    return 'customer/bookings.php';
+}
+
+function dashboard_url_for(?string $role = null): string {
+    $role = $role ?? user_role();
+    if ($role === 'admin') {
+        return 'admin/index.php';
+    }
+    if ($role === 'provider') {
+        return 'provider/index.php';
+    }
+    return 'customer/index.php';
+}

@@ -1,0 +1,41 @@
+# Local environment and secrets
+/.env
+/.env.*
+!/.env.example
+/config/*-local.php
+/config/*.local.php
+/config/local.*
+/config/secrets.*
+/DEMO_CREDENTIALS.local.md
+*.local.md
+
+# PHP and application logs
+*.log
+*.log.*
+error_log
+php_errorlog
+logs/
+storage/logs/
+
+# Temporary and cache files
+*.tmp
+*.temp
+*.swp
+*.swo
+*.bak
+*.cache
+tmp/
+cache/
+.cache/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE and editor files
+.idea/
+.vscode/
+*.code-workspace
+*.sublime-project
+*.sublime-workspace

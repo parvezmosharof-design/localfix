@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+DEMO_CREDENTIALS.local.md
+PROJECT_HANDOFF.md
+LANDING_PAGE_PROMPT.md
+README.md
+database/
+*.log
+*.tmp
+.vscode/
+.idea/
+tmp/
+cache/
