@@ -47,20 +47,18 @@ $rvSt = $pdo->prepare(
 $rvSt->execute([$pid]);
 $reviews = $rvSt->fetchAll();
 
-// Rating is an aggregate over every review, not a profile column and not
-// just the 20 most recent ones displayed below.
-$aggSt = $pdo->prepare("SELECT AVG(rating), COUNT(*) FROM reviews WHERE provider_id = ?");
-$aggSt->execute([$pid]);
-$ratingStats = $aggSt->fetch(PDO::FETCH_NUM);
-$rating = round((float)$ratingStats[0], 1);
-$reviewCount = (int)$ratingStats[1];
-$stats  = $pdo->prepare(
-    "SELECT COUNT(*) AS jobs,
-            COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0) AS completed
-       FROM bookings WHERE provider_id = ?"
+$aggSt = $pdo->prepare(
+    "SELECT
+        COALESCE((SELECT AVG(rating) FROM reviews WHERE provider_id = ?), 0) AS avg_rating,
+        (SELECT COUNT(*) FROM reviews WHERE provider_id = ?) AS review_count,
+        (SELECT COUNT(*) FROM bookings WHERE provider_id = ?) AS jobs,
+        (SELECT COUNT(*) FROM bookings WHERE provider_id = ? AND status = 'completed') AS completed"
 );
-$stats->execute([$pid]);
-$stats = $stats->fetch();
+$aggSt->execute([$pid, $pid, $pid, $pid]);
+$agg = $aggSt->fetch() ?: [];
+$rating      = round((float)($agg['avg_rating'] ?? 0), 1);
+$reviewCount = (int)($agg['review_count'] ?? 0);
+$stats       = ['jobs' => (int)($agg['jobs'] ?? 0), 'completed' => (int)($agg['completed'] ?? 0)];
 
 $me         = current_user();
 $isCustomer = $me && $me['role'] === 'customer';

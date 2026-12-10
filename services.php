@@ -68,8 +68,7 @@ $offersJoin = "
            SELECT ps.service_id,
                   MIN(ps.price) AS from_price,
                   COUNT(DISTINCT pp.id) AS provider_count,
-                  AVG(pr.avg_rating) AS avg_rating,
-                  COALESCE(SUM(pb.completed_jobs), 0) AS completed_jobs
+                  AVG(pr.avg_rating) AS avg_rating
              FROM provider_services ps
              JOIN provider_profiles pp ON pp.id = ps.provider_id
              JOIN users pu ON pu.id = pp.user_id
@@ -78,12 +77,6 @@ $offersJoin = "
                    FROM reviews
                   GROUP BY provider_id
              ) pr ON pr.provider_id = pp.id
-             LEFT JOIN (
-                 SELECT provider_id, service_id, COUNT(*) AS completed_jobs
-                   FROM bookings
-                  WHERE status = 'completed'
-                  GROUP BY provider_id, service_id
-             ) pb ON pb.provider_id = pp.id AND pb.service_id = ps.service_id
             WHERE pp.verification_status = 'verified'
               AND pu.status = 'active'
               AND pu.role = 'provider'
@@ -99,21 +92,20 @@ $countSt = $pdo->prepare(
 $countSt->execute($params);
 $p = paginate((int)$countSt->fetchColumn(), 9);
 
-// "Popular first" favours services that real providers actually offer.
 $orderSql = [
-    'popular'     => 'COALESCE(offers.provider_count, 0) DESC, COALESCE(offers.completed_jobs, 0) DESC, s.name ASC',
-    'rating'      => 'COALESCE(offers.avg_rating, 0) DESC, COALESCE(offers.completed_jobs, 0) DESC, s.name ASC',
+    'popular'     => 'COALESCE(offers.provider_count, 0) DESC, s.name ASC',
+    'rating'      => 'COALESCE(offers.avg_rating, 0) DESC, COALESCE(offers.provider_count, 0) DESC, s.name ASC',
     'price_asc'   => 'COALESCE(offers.from_price, s.base_price) ASC, s.name ASC',
     'price_desc'  => 'COALESCE(offers.from_price, s.base_price) DESC, s.name ASC',
     'name'        => 's.name ASC',
 ][$sort];
 
 $st = $pdo->prepare(
-    "SELECT s.*, c.name AS category_name, c.icon,
+    "SELECT s.id, s.name, s.base_price, s.duration_minutes, s.category_id,
+            c.name AS category_name, c.icon,
             COALESCE(offers.from_price, s.base_price) AS display_price,
             COALESCE(offers.provider_count, 0) AS provider_count,
-            ROUND(CAST(COALESCE(offers.avg_rating, 0) AS NUMERIC), 1) AS avg_rating,
-            COALESCE(offers.completed_jobs, 0) AS completed_jobs
+            ROUND(CAST(COALESCE(offers.avg_rating, 0) AS NUMERIC), 1) AS avg_rating
        FROM services s
        JOIN service_categories c ON c.id = s.category_id
        $offersJoin
@@ -124,17 +116,17 @@ $st = $pdo->prepare(
 $st->execute($params);
 $services = $st->fetchAll();
 
-$cats = $pdo->query(
-    "SELECT c.*, (SELECT COUNT(*) FROM services s WHERE s.category_id = c.id AND s.status='active') AS service_count
-       FROM service_categories c ORDER BY c.sort_order, c.name"
-)->fetchAll();
+$cats = $pdo->query("SELECT id, name, icon FROM service_categories ORDER BY sort_order, name")->fetchAll();
 
 $activeCat = null;
 foreach ($cats as $c) {
     if ((int)$c['id'] === $cat) {
         $activeCat = $c;
+        break;
     }
 }
+
+$advCount = ($minP !== null ? 1 : 0) + ($maxP !== null ? 1 : 0) + ($sort !== 'popular' ? 1 : 0) + ($area !== '' ? 1 : 0);
 
 $page_title = $activeCat ? $activeCat['name'] . ' Services' : 'Services';
 $breadcrumbs = [['label' => 'Home', 'url' => base_url()], ['label' => 'Services']];
@@ -143,74 +135,81 @@ include __DIR__ . '/includes/header.php';
 
 <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
   <div>
-    <h1 class="h3 page-title mb-1"><?= $activeCat ? e($activeCat['icon'] . ' ' . $activeCat['name']) : 'All services' ?></h1>
+    <h1 class="h3 page-title mb-1"><?= $activeCat ? e($activeCat['icon'] . ' ' . $activeCat['name']) : 'Browse services' ?></h1>
     <p class="text-muted-2 mb-0">
-      <?= e($p['total']) ?> service<?= $p['total'] === 1 ? '' : 's' ?> available
+      <?= e($p['total']) ?> service<?= $p['total'] === 1 ? '' : 's' ?>
       <?= $q !== '' ? 'matching “' . e($q) . '”' : '' ?>
-      <?= $area !== '' ? 'serving ' . e($area) : '' ?>
-      <?= $activeCat ? 'in ' . e($activeCat['name']) : '' ?>
+      <?= $area !== '' ? 'in ' . e($area) : '' ?>
     </p>
   </div>
 </div>
 
-<!-- Filters -->
+<!-- Main search bar + collapsible advanced filters -->
 <form method="get" action="<?= e(base_url('services.php')) ?>" class="filter-bar mb-3">
-  <div class="row g-2 align-items-end">
-    <div class="col-12 col-md-6 col-lg-3">
-      <label class="form-label" for="q">Search</label>
+  <div class="row g-2 align-items-center">
+    <div class="col-12 col-md-8">
+      <label class="visually-hidden" for="q">Search services</label>
       <input id="q" name="q" class="form-control" value="<?= e($q) ?>"
-             placeholder="e.g. drain cleaning, AC gas">
+             placeholder="Search services... e.g. AC servicing, drain, rewiring">
     </div>
-    <div class="col-6 col-md-3 col-lg-2">
-      <label class="form-label" for="category">Category</label>
-      <select id="category" name="category" class="form-select">
-        <option value="">All categories</option>
-        <?php foreach ($cats as $c): ?>
-          <option value="<?= (int)$c['id'] ?>"<?= $cat === (int)$c['id'] ? ' selected' : '' ?>>
-            <?= e($c['icon'] . ' ' . $c['name']) ?> (<?= (int)$c['service_count'] ?>)
-          </option>
-        <?php endforeach; ?>
-      </select>
-    </div>
-    <div class="col-6 col-md-3 col-lg-2">
-      <label class="form-label" for="area">Area / City</label>
-      <input id="area" name="area" class="form-control" value="<?= e($area) ?>" placeholder="e.g. Dhanmondi">
-    </div>
-    <div class="col-6 col-md-4 col-lg-2">
-      <label class="form-label" for="min_price">Price range (৳)</label>
-      <div class="input-group">
-        <input id="min_price" name="min_price" type="number" min="0" step="100" class="form-control"
-               value="<?= $minP !== null ? e((string)(int)$minP) : '' ?>" placeholder="Min" aria-label="Minimum price">
-        <input id="max_price" name="max_price" type="number" min="0" step="100" class="form-control"
-               value="<?= $maxP !== null ? e((string)(int)$maxP) : '' ?>" placeholder="Max" aria-label="Maximum price">
-      </div>
-    </div>
-    <div class="col-6 col-md-4 col-lg-2">
-      <label class="form-label" for="sort">Sort by</label>
-      <select id="sort" name="sort" class="form-select">
-        <?php foreach ($allowedSorts as $k => $label): ?>
-          <option value="<?= e($k) ?>"<?= $sort === $k ? ' selected' : '' ?>><?= e($label) ?></option>
-        <?php endforeach; ?>
-      </select>
-    </div>
-    <div class="col-12 col-md-4 col-lg-1 d-flex gap-2">
-      <button class="btn btn-primary flex-grow-1" type="submit">Go</button>
-      <?php if ($q !== '' || $cat > 0 || $area !== '' || $minP !== null || $maxP !== null): ?>
-        <a class="btn btn-outline-secondary" href="<?= e(base_url('services.php')) ?>" title="Reset filters">✕</a>
+    <div class="col-12 col-md-4 d-flex gap-2">
+      <button class="btn btn-primary flex-grow-1" type="submit">Search</button>
+      <button class="btn btn-outline-secondary" type="button"
+              data-bs-toggle="collapse" data-bs-target="#serviceFilters"
+              aria-expanded="<?= $advCount > 0 ? 'true' : 'false' ?>" aria-controls="serviceFilters">
+        Filters<?= $advCount > 0 ? ' (' . $advCount . ')' : '' ?>
+      </button>
+      <?php if ($q !== '' || $cat > 0 || $advCount > 0): ?>
+        <a class="btn btn-outline-secondary" href="<?= e(base_url('services.php')) ?>" title="Clear all filters">Reset</a>
       <?php endif; ?>
+    </div>
+  </div>
+
+  <div class="collapse<?= $advCount > 0 ? ' show' : '' ?> mt-3 pt-3 border-top" id="serviceFilters">
+    <div class="row g-2 align-items-end">
+      <div class="col-6 col-md-3">
+        <label class="form-label" for="category">Category</label>
+        <select id="category" name="category" class="form-select">
+          <option value="">All categories</option>
+          <?php foreach ($cats as $c): ?>
+            <option value="<?= (int)$c['id'] ?>"<?= $cat === (int)$c['id'] ? ' selected' : '' ?>>
+              <?= e($c['icon'] . ' ' . $c['name']) ?>
+            </option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label" for="area">Area / City</label>
+        <input id="area" name="area" class="form-control" value="<?= e($area) ?>" placeholder="e.g. Dhanmondi">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label" for="min_price">Price range (৳)</label>
+        <div class="input-group">
+          <input id="min_price" name="min_price" type="number" min="0" step="100" class="form-control"
+                 value="<?= $minP !== null ? e((string)(int)$minP) : '' ?>" placeholder="Min">
+          <input id="max_price" name="max_price" type="number" min="0" step="100" class="form-control"
+                 value="<?= $maxP !== null ? e((string)(int)$maxP) : '' ?>" placeholder="Max">
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label" for="sort">Sort by</label>
+        <select id="sort" name="sort" class="form-select">
+          <?php foreach ($allowedSorts as $k => $label): ?>
+            <option value="<?= e($k) ?>"<?= $sort === $k ? ' selected' : '' ?>><?= e($label) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
     </div>
   </div>
 </form>
 
-<!-- Category chips -->
+<!-- Quick category & area chips -->
 <div class="chip-row mb-4">
-  <a class="badge-filter<?= $cat === 0 ? ' active' : '' ?>" href="<?= e(base_url(url_with(['category' => '', 'page' => '']))) ?>">
-    All
-  </a>
+  <a class="badge-filter<?= $cat === 0 ? ' active' : '' ?>" href="<?= e(base_url(url_with(['category' => '', 'page' => '']))) ?>">All categories</a>
   <?php foreach ($cats as $c): ?>
     <a class="badge-filter<?= $cat === (int)$c['id'] ? ' active' : '' ?>"
        href="<?= e(base_url(url_with(['category' => $c['id'], 'page' => '']))) ?>">
-      <?= e($c['icon']) ?> <?= e($c['name']) ?>
+      <?= e($c['icon'] . ' ' . $c['name']) ?>
     </a>
   <?php endforeach; ?>
 </div>
@@ -219,17 +218,9 @@ include __DIR__ . '/includes/header.php';
   <div class="card">
     <div class="empty-state">
       <div class="empty-icon">🔍</div>
-      <h5>No services matched your filters</h5>
-      <p>
-        <?php if ($area !== '' && ($minP !== null || $maxP !== null)): ?>
-          No active service in “<?= e($area) ?>” fits that price range. Try widening your budget or clearing the area filter.
-        <?php elseif ($area !== ''): ?>
-          No verified provider currently lists a service in “<?= e($area) ?>”. Try a neighbouring area or browse all locations.
-        <?php else: ?>
-          Try a broader keyword, clear the price range, or browse every category to see what is on offer.
-        <?php endif; ?>
-      </p>
-      <a class="btn btn-primary" href="<?= e(base_url('services.php')) ?>">Reset all filters</a>
+      <h5>No services matched your search</h5>
+      <p>Try clearing your keyword, area, or price filters.</p>
+      <a class="btn btn-primary" href="<?= e(base_url('services.php')) ?>">Show all services</a>
     </div>
   </div>
 <?php else: ?>
@@ -243,27 +234,16 @@ include __DIR__ . '/includes/header.php';
       ?>
       <div class="col-md-6 col-lg-4">
         <div class="card card-hover h-100 p-4 d-flex flex-column">
-          <div class="d-flex justify-content-between align-items-start mb-2 gap-2">
-            <span class="badge badge-soft"><?= e($s['icon'] . ' ' . $s['category_name']) ?></span>
-            <?php if ((int)$s['provider_count'] > 0): ?>
-              <span class="small text-muted-2"><?= (int)$s['provider_count'] ?> pro<?= (int)$s['provider_count'] === 1 ? '' : 's' ?></span>
-            <?php endif; ?>
-          </div>
           <h2 class="h6 fw-semibold mb-1"><?= e($s['name']) ?></h2>
-          <p class="small text-muted-2 mb-2"><?= e(excerpt($s['description'], 110)) ?></p>
-          <div class="d-flex flex-wrap gap-2 small text-muted-2 mb-3">
-            <span>⏱ About <?= (int)$s['duration_minutes'] ?> min</span>
-            <?php if ((float)$s['avg_rating'] > 0): ?>
-              <span class="text-warning-emphasis">· ★ <?= e(number_format((float)$s['avg_rating'], 1)) ?></span>
-            <?php endif; ?>
-            <?php if ((int)$s['completed_jobs'] > 0): ?>
-              <span>· <?= (int)$s['completed_jobs'] ?> done</span>
-            <?php endif; ?>
+          <div class="small text-muted-2 mb-3">
+            <?= e($s['icon'] . ' ' . $s['category_name']) ?>
+            <?php if ((float)$s['avg_rating'] > 0): ?> · ★ <?= e(number_format((float)$s['avg_rating'], 1)) ?><?php endif; ?>
+            <?php if ((int)$s['provider_count'] > 0): ?> · <?= (int)$s['provider_count'] ?> pro<?= (int)$s['provider_count'] === 1 ? '' : 's' ?><?php endif; ?>
           </div>
-          <div class="mt-auto d-flex justify-content-between align-items-center gap-2">
-            <span class="fw-bold">From <?= e(money($s['display_price'])) ?></span>
+          <div class="mt-auto d-flex justify-content-between align-items-center gap-2 pt-3 border-top">
+            <span class="fw-bold text-brand">From <?= e(money($s['display_price'])) ?></span>
             <?php if ((int)$s['provider_count'] > 0): ?>
-              <a class="btn btn-sm btn-primary" href="<?= e(base_url('providers.php?' . http_build_query($proLinkParams))) ?>">Find pros</a>
+              <a class="btn btn-sm btn-primary" href="<?= e(base_url('providers.php?' . http_build_query($proLinkParams))) ?>">Book now</a>
             <?php else: ?>
               <span class="badge bg-light text-muted border">Coming soon</span>
             <?php endif; ?>

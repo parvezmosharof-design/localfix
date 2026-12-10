@@ -2,6 +2,13 @@
 require_once __DIR__ . '/auth.php';
 $canRenderAbort = function_exists('abort') && function_exists('e') && defined('BASE_PATH');
 
+if (($GLOBALS['pdo'] ?? null) instanceof PDO) {
+    $pdo = $GLOBALS['pdo'];
+    localfix_start_session($pdo);
+    require_once __DIR__ . '/helpers.php';
+    return;
+}
+
 if (!function_exists('localfix_load_dotenv')) {
     /**
      * Loads environment variables from a local .env file if present,
@@ -150,7 +157,8 @@ try {
         [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES   => false,
+            // Required for Supabase PgBouncer Transaction Pooler compatibility and 1-RTT query execution.
+            PDO::ATTR_EMULATE_PREPARES   => true,
         ]
     );
     $GLOBALS['pdo'] = $pdo;

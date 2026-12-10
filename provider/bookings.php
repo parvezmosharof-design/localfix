@@ -185,16 +185,26 @@ if ($extraSql !== '') {
 }
 $whereSql = implode(' AND ', $where);
 
-$counts = [];
-foreach ($groups as $key => [$label, $st, $ex]) {
-    $w = ['b.provider_id = ?'];
-    $p = [$pid];
-    if ($st !== '') { $w[] = $st; }
-    if ($ex !== '') { $w[] = $ex; }
-    $c = $pdo->prepare("SELECT COUNT(*) FROM bookings b WHERE " . implode(' AND ', $w));
-    $c->execute($p);
-    $counts[$key] = (int)$c->fetchColumn();
-}
+$cntSt = $pdo->prepare(
+    "SELECT COUNT(*) AS all_cnt,
+            COALESCE(SUM(CASE WHEN b.status = 'pending' THEN 1 ELSE 0 END), 0) AS pending_cnt,
+            COALESCE(SUM(CASE WHEN b.status IN ('confirmed','in_progress') THEN 1 ELSE 0 END), 0) AS active_cnt,
+            COALESCE(SUM(CASE WHEN b.status IN ('pending','confirmed') AND b.booking_date >= CURRENT_DATE THEN 1 ELSE 0 END), 0) AS upcoming_cnt,
+            COALESCE(SUM(CASE WHEN b.status = 'completed' THEN 1 ELSE 0 END), 0) AS completed_cnt,
+            COALESCE(SUM(CASE WHEN b.payment_status = 'unpaid' AND b.status IN ('confirmed','in_progress','completed') THEN 1 ELSE 0 END), 0) AS unpaid_cnt
+       FROM bookings b
+      WHERE b.provider_id = ?"
+);
+$cntSt->execute([$pid]);
+$cRow = $cntSt->fetch() ?: [];
+$counts = [
+    'all'       => (int)($cRow['all_cnt'] ?? 0),
+    'pending'   => (int)($cRow['pending_cnt'] ?? 0),
+    'active'    => (int)($cRow['active_cnt'] ?? 0),
+    'upcoming'  => (int)($cRow['upcoming_cnt'] ?? 0),
+    'completed' => (int)($cRow['completed_cnt'] ?? 0),
+    'unpaid'    => (int)($cRow['unpaid_cnt'] ?? 0),
+];
 
 $st = $pdo->prepare(
     "SELECT b.*, s.name AS service_name, s.duration_minutes,

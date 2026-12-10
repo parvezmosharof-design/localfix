@@ -826,6 +826,12 @@
       }
 
       setTimeout(function () { map.invalidateSize(); }, 0);
+      var collapseEl = widget.closest('.collapse');
+      if (collapseEl) {
+        collapseEl.addEventListener('shown.bs.collapse', function () {
+          map.invalidateSize();
+        });
+      }
     });
 
     /* -- Favorite provider quick toggle --------------------------------- */
@@ -894,6 +900,127 @@
         }).finally(function () {
           if (btn) { btn.disabled = false; }
         });
+      });
+    });
+
+    /* -- Lazy notification bell dropdown -------------------------------- */
+    document.querySelectorAll('[data-notif-dropdown]').forEach(function (dropdownEl) {
+      var listEl = dropdownEl.querySelector('[data-notif-list]');
+      var headingEl = dropdownEl.querySelector('[data-notif-heading]');
+      var feedUrl = dropdownEl.dataset.feedUrl || '';
+      var actionUrl = dropdownEl.dataset.actionUrl || 'notifications.php';
+      if (!listEl || !feedUrl || !window.fetch) { return; }
+
+      var loaded = false;
+      var loading = false;
+
+      var renderEmpty = function (msg) {
+        listEl.textContent = '';
+        var box = document.createElement('div');
+        box.className = 'px-3 py-4 text-center small text-muted-2';
+        box.textContent = msg;
+        listEl.appendChild(box);
+      };
+
+      var renderItems = function (data) {
+        if (!data || !data.ok) {
+          renderEmpty('Open notifications page to view updates.');
+          return;
+        }
+        if (headingEl) {
+          headingEl.textContent = data.unread > 0
+            ? 'Notifications (' + data.unread + ' unread)'
+            : 'Notifications';
+        }
+        var badge = dropdownEl.querySelector('[data-notif-badge]');
+        if (badge) {
+          if (data.unread > 0) {
+            badge.textContent = data.unread > 99 ? '99+' : String(data.unread);
+          } else {
+            badge.remove();
+          }
+        }
+        if (!Array.isArray(data.items) || !data.items.length) {
+          renderEmpty('You have no notifications yet.');
+          return;
+        }
+
+        listEl.textContent = '';
+        data.items.forEach(function (item) {
+          var form = document.createElement('form');
+          form.method = 'post';
+          form.action = actionUrl;
+          form.className = 'm-0';
+
+          var addHidden = function (name, value) {
+            var input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = name;
+            input.value = value;
+            form.appendChild(input);
+          };
+          addHidden('csrf_token', data.csrf_token || '');
+          addHidden('id', String(item.id));
+          addHidden('action', 'read_one');
+
+          var btn = document.createElement('button');
+          btn.type = 'submit';
+          btn.className = 'w-100 text-start border-0 bg-transparent lf-notif-item' + (!item.is_read ? ' is-unread' : '');
+
+          var row = document.createElement('div');
+          row.className = 'd-flex gap-2 align-items-start';
+
+          var icon = document.createElement('span');
+          icon.setAttribute('aria-hidden', 'true');
+          icon.textContent = item.icon || '🔔';
+
+          var body = document.createElement('div');
+          body.className = 'flex-grow-1 min-w-0';
+
+          var top = document.createElement('div');
+          top.className = 'd-flex justify-content-between align-items-baseline gap-2';
+
+          var title = document.createElement('span');
+          title.className = 'small fw-semibold text-truncate';
+          title.textContent = item.title || 'Update';
+
+          var ago = document.createElement('span');
+          ago.className = 'small text-muted-2 text-nowrap';
+          ago.style.fontSize = '.72rem';
+          ago.textContent = item.ago || '';
+
+          top.appendChild(title);
+          top.appendChild(ago);
+          body.appendChild(top);
+
+          if (item.message) {
+            var msg = document.createElement('div');
+            msg.className = 'small text-muted-2 text-truncate';
+            msg.textContent = item.message;
+            body.appendChild(msg);
+          }
+
+          row.appendChild(icon);
+          row.appendChild(body);
+          btn.appendChild(row);
+          form.appendChild(btn);
+          listEl.appendChild(form);
+        });
+      };
+
+      dropdownEl.addEventListener('show.bs.dropdown', function () {
+        if (loaded || loading) { return; }
+        loading = true;
+        fetch(feedUrl, { credentials: 'same-origin' })
+          .then(function (resp) { return resp.ok ? resp.json() : null; })
+          .then(function (data) {
+            loaded = !!data && !!data.ok;
+            renderItems(data);
+          })
+          .catch(function () {
+            renderEmpty('Open notifications page to view updates.');
+          })
+          .finally(function () { loading = false; });
       });
     });
 

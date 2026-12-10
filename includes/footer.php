@@ -54,18 +54,18 @@
       </div>
     </div>
     <div class="footer-bottom d-flex flex-wrap justify-content-between gap-2 py-3">
-      <span>&copy; <?= date('Y') ?> LocalFix. A local service provider platform.</span>
-      <span>Built with PHP, MySQL and Bootstrap.</span>
+      <span>&copy; <?= date('Y') ?> LocalFix. Verified local home services.</span>
+      <span>Dhaka, Bangladesh</span>
     </div>
   </div>
 </footer>
 <?php endif; ?>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <?php if (!empty($include_location_map)): ?>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <?php endif; ?>
-<script src="<?= e(asset('js/app.js') . '?v=' . filemtime(__DIR__ . '/../assets/js/app.js')) ?>"></script>
+<script defer src="<?= e(asset('js/app.js') . '?v=' . filemtime(__DIR__ . '/../assets/js/app.js')) ?>"></script>
 </body>
 </html>

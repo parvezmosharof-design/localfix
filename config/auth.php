@@ -16,10 +16,18 @@ function localfix_is_https(): bool {
 class LocalFixSessionHandler implements SessionHandlerInterface {
     private PDO $pdo;
     private int $ttl;
+    private string $cookieName;
+    /** @var array<string, string> */
+    private array $initialData = [];
+    /** @var array<string, int> */
+    private array $initialExpires = [];
+    /** @var array<string, bool> */
+    private array $initialExists = [];
 
-    public function __construct(PDO $pdo, int $ttl = 7200) {
+    public function __construct(PDO $pdo, int $ttl = 7200, string $cookieName = 'LOCALFIX_SESSID') {
         $this->pdo = $pdo;
         $this->ttl = max(300, $ttl);
+        $this->cookieName = $cookieName;
     }
 
     public function open(string $path, string $name): bool {
@@ -31,11 +39,27 @@ class LocalFixSessionHandler implements SessionHandlerInterface {
     }
 
     public function read(string $id): string|false {
+        // First-time visitors without a session cookie cannot have a stored session row.
+        $cookieId = $_COOKIE[$this->cookieName] ?? '';
+        if (!is_string($cookieId) || $cookieId === '' || !hash_equals($cookieId, $id)) {
+            $this->initialData[$id] = '';
+            $this->initialExists[$id] = false;
+            return '';
+        }
         try {
-            $st = $this->pdo->prepare('SELECT payload FROM public.php_sessions WHERE id = ? AND expires_at >= ?');
+            $st = $this->pdo->prepare('SELECT payload, expires_at FROM public.php_sessions WHERE id = ? AND expires_at >= ?');
             $st->execute([$id, time()]);
-            $payload = $st->fetchColumn();
-            return $payload === false ? '' : (string)$payload;
+            $row = $st->fetch(PDO::FETCH_ASSOC);
+            if ($row === false) {
+                $this->initialData[$id] = '';
+                $this->initialExists[$id] = false;
+                return '';
+            }
+            $payload = (string)$row['payload'];
+            $this->initialData[$id] = $payload;
+            $this->initialExpires[$id] = (int)$row['expires_at'];
+            $this->initialExists[$id] = true;
+            return $payload;
         } catch (Throwable $e) {
             error_log('[LocalFix] session read failed: ' . $e->getMessage());
             return '';
@@ -43,6 +67,20 @@ class LocalFixSessionHandler implements SessionHandlerInterface {
     }
 
     public function write(string $id, string $data): bool {
+        $now = time();
+        // Skip writing empty sessions for anonymous visitors with no stored row.
+        if ($data === '' && empty($this->initialExists[$id])) {
+            return true;
+        }
+        // Skip redundant DB writes on read-only page views when payload hasn't changed and >50% TTL remains.
+        if (!empty($this->initialExists[$id])
+            && array_key_exists($id, $this->initialData)
+            && $this->initialData[$id] === $data
+            && (($this->initialExpires[$id] ?? 0) - $now) > intdiv($this->ttl, 2)) {
+            return true;
+        }
+
+        $newExpires = $now + $this->ttl;
         try {
             $st = $this->pdo->prepare(
                 'INSERT INTO public.php_sessions (id, payload, expires_at)
@@ -51,7 +89,13 @@ class LocalFixSessionHandler implements SessionHandlerInterface {
                    SET payload = EXCLUDED.payload,
                        expires_at = EXCLUDED.expires_at'
             );
-            return $st->execute([$id, $data, time() + $this->ttl]);
+            $ok = $st->execute([$id, $data, $newExpires]);
+            if ($ok) {
+                $this->initialData[$id] = $data;
+                $this->initialExpires[$id] = $newExpires;
+                $this->initialExists[$id] = true;
+            }
+            return $ok;
         } catch (Throwable $e) {
             error_log('[LocalFix] session write failed: ' . $e->getMessage());
             return false;
@@ -59,6 +103,7 @@ class LocalFixSessionHandler implements SessionHandlerInterface {
     }
 
     public function destroy(string $id): bool {
+        unset($this->initialData[$id], $this->initialExpires[$id], $this->initialExists[$id]);
         try {
             return $this->pdo->prepare('DELETE FROM public.php_sessions WHERE id = ?')->execute([$id]);
         } catch (Throwable $e) {
@@ -84,9 +129,12 @@ function localfix_start_session(?PDO $pdo = null): void {
         return;
     }
 
+    $cookieName = 'LOCALFIX_SESSID';
     if ($pdo instanceof PDO) {
         $ttl = max((int)ini_get('session.gc_maxlifetime'), 7200);
-        session_set_save_handler(new LocalFixSessionHandler($pdo, $ttl), true);
+        @ini_set('session.gc_probability', '1');
+        @ini_set('session.gc_divisor', '250');
+        session_set_save_handler(new LocalFixSessionHandler($pdo, $ttl, $cookieName), true);
     }
 
     session_set_cookie_params([
@@ -97,7 +145,7 @@ function localfix_start_session(?PDO $pdo = null): void {
         'httponly' => true,
         'samesite' => 'Lax',
     ]);
-    session_name('LOCALFIX_SESSID');
+    session_name($cookieName);
     session_start();
     register_shutdown_function('session_write_close');
 }

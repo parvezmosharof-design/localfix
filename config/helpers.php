@@ -315,33 +315,120 @@ function recent_notifications(int $userId, int $limit = 6): array {
 
 /* ----------------------------------------------------- Schema introspection - */
 
+/**
+ * Fetches upgrade table/column presence at most once per session (or per request)
+ * in a single combined query, avoiding repeated information_schema round-trips.
+ *
+ * @return array{tables:array<string,bool>,columns:array<string,bool>}
+ */
+function localfix_schema_flags(): array {
+    static $requestFlags = null;
+    if ($requestFlags !== null) {
+        return $requestFlags;
+    }
+
+    $now = time();
+    if (session_status() === PHP_SESSION_ACTIVE && isset($_SESSION['_lf_schema_flags']) && is_array($_SESSION['_lf_schema_flags'])) {
+        $sess = $_SESSION['_lf_schema_flags'];
+        if (($sess['expires_at'] ?? 0) > $now && isset($sess['tables'], $sess['columns'])) {
+            return $requestFlags = [
+                'tables'  => $sess['tables'],
+                'columns' => $sess['columns'],
+            ];
+        }
+    }
+
+    $default = [
+        'tables'  => ['favorite_providers' => false],
+        'columns' => [
+            'bookings.accepted_at'  => false,
+            'bookings.started_at'   => false,
+            'bookings.cancelled_at' => false,
+        ],
+    ];
+
+    $pdo = $GLOBALS['pdo'] ?? null;
+    if (!$pdo instanceof PDO) {
+        return $requestFlags = $default;
+    }
+
+    try {
+        $row = $pdo->query(
+            "SELECT
+                (to_regclass('public.favorite_providers') IS NOT NULL) AS tbl_fav,
+                EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'bookings' AND column_name = 'accepted_at') AS col_acc,
+                EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'bookings' AND column_name = 'started_at') AS col_str,
+                EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'bookings' AND column_name = 'cancelled_at') AS col_can"
+        )->fetch(PDO::FETCH_ASSOC) ?: [];
+
+        $flags = [
+            'tables'  => ['favorite_providers' => !empty($row['tbl_fav'])],
+            'columns' => [
+                'bookings.accepted_at'  => !empty($row['col_acc']),
+                'bookings.started_at'   => !empty($row['col_str']),
+                'bookings.cancelled_at' => !empty($row['col_can']),
+            ],
+        ];
+        $allReady = $flags['tables']['favorite_providers']
+            && $flags['columns']['bookings.accepted_at']
+            && $flags['columns']['bookings.started_at']
+            && $flags['columns']['bookings.cancelled_at'];
+
+        if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['user'])) {
+            $_SESSION['_lf_schema_flags'] = [
+                'tables'     => $flags['tables'],
+                'columns'    => $flags['columns'],
+                'expires_at' => $now + ($allReady ? 3600 : 60),
+            ];
+        }
+        return $requestFlags = $flags;
+    } catch (Throwable $e) {
+        error_log('[LocalFix] schema probe failed: ' . $e->getMessage());
+        return $requestFlags = $default;
+    }
+}
+
 function localfix_table_exists(string $table): bool {
-    static $cache = [];
-    if (isset($cache[$table])) {
-        return $cache[$table];
+    static $extra = [];
+    if (!preg_match('/\A[a-z0-9_]+\z/', $table)) {
+        return false;
+    }
+    $flags = localfix_schema_flags();
+    if (array_key_exists($table, $flags['tables'])) {
+        return $flags['tables'][$table];
+    }
+    if (isset($extra[$table])) {
+        return $extra[$table];
     }
     $pdo = $GLOBALS['pdo'] ?? null;
-    if (!$pdo instanceof PDO || !preg_match('/\A[a-z0-9_]+\z/', $table)) {
+    if (!$pdo instanceof PDO) {
         return false;
     }
     try {
         $st = $pdo->prepare('SELECT to_regclass(?) IS NOT NULL');
         $st->execute(['public.' . $table]);
-        return $cache[$table] = (bool)$st->fetchColumn();
+        return $extra[$table] = (bool)$st->fetchColumn();
     } catch (Throwable $e) {
         error_log('[LocalFix] table check failed: ' . $e->getMessage());
-        return $cache[$table] = false;
+        return $extra[$table] = false;
     }
 }
 
 function localfix_column_exists(string $table, string $column): bool {
-    static $cache = [];
+    static $extra = [];
+    if (!preg_match('/\A[a-z0-9_]+\z/', $table) || !preg_match('/\A[a-z0-9_]+\z/', $column)) {
+        return false;
+    }
     $key = $table . '.' . $column;
-    if (isset($cache[$key])) {
-        return $cache[$key];
+    $flags = localfix_schema_flags();
+    if (array_key_exists($key, $flags['columns'])) {
+        return $flags['columns'][$key];
+    }
+    if (isset($extra[$key])) {
+        return $extra[$key];
     }
     $pdo = $GLOBALS['pdo'] ?? null;
-    if (!$pdo instanceof PDO || !preg_match('/\A[a-z0-9_]+\z/', $table) || !preg_match('/\A[a-z0-9_]+\z/', $column)) {
+    if (!$pdo instanceof PDO) {
         return false;
     }
     try {
@@ -350,10 +437,10 @@ function localfix_column_exists(string $table, string $column): bool {
               WHERE table_schema = 'public' AND table_name = ? AND column_name = ? LIMIT 1"
         );
         $st->execute([$table, $column]);
-        return $cache[$key] = (bool)$st->fetchColumn();
+        return $extra[$key] = (bool)$st->fetchColumn();
     } catch (Throwable $e) {
         error_log('[LocalFix] column check failed: ' . $e->getMessage());
-        return $cache[$key] = false;
+        return $extra[$key] = false;
     }
 }
 

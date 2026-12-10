@@ -70,10 +70,22 @@ $__localfixTargetScript = (static function (): ?string {
             return null;
         }
 
+        $mtime = filemtime($assetFileRaw) ?: 0;
+        $size = filesize($assetFileRaw);
+        $etag = '"' . md5($assetFileRaw . '|' . $mtime . '|' . (string)$size) . '"';
+
         header('Content-Type: ' . $mimeTypes[$ext]);
         header('X-Content-Type-Options: nosniff');
-        header('Cache-Control: public, max-age=86400');
-        $size = filesize($assetFileRaw);
+        header('Cache-Control: public, max-age=604800, stale-while-revalidate=86400');
+        header('ETag: ' . $etag);
+        if ($mtime > 0) {
+            header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $mtime) . ' GMT');
+        }
+        $ifNoneMatch = trim((string)($_SERVER['HTTP_IF_NONE_MATCH'] ?? ''));
+        if ($ifNoneMatch === $etag) {
+            http_response_code(304);
+            exit;
+        }
         if ($size !== false) {
             header('Content-Length: ' . $size);
         }

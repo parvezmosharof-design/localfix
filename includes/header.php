@@ -36,37 +36,41 @@ $lf_is_active = static function (array $item) use ($lf_here) {
     return $path !== '' && $lf_here !== '' && str_ends_with($lf_here, '/' . $path);
 };
 
-// Navigation is built from the signed-in role, so nobody has to hunt for pages.
+// Minimal role-aware navigation: brand, 3 core top-level items, and clean user menu.
 if ($lf_role === 'admin') {
     $lf_nav = [
         ['label' => 'Overview', 'url' => base_url('admin/index.php')],
-        ['label' => 'Bookings',  'url' => base_url('admin/bookings.php')],
-        ['label' => 'Payments',  'url' => base_url('admin/payments.php')],
-        ['label' => 'Users',     'url' => base_url('admin/users.php')],
-        ['label' => 'Providers', 'url' => base_url('admin/providers.php')],
-        ['label' => 'Complaints','url' => base_url('admin/complaints.php')],
-        ['label' => 'Services',  'url' => base_url('admin/services.php')],
-        ['label' => 'Categories','url' => base_url('admin/categories.php')],
-        ['label' => 'Reviews',   'url' => base_url('admin/reviews.php')],
+        ['label' => 'Bookings', 'url' => base_url('admin/bookings.php')],
+        [
+            'label'    => 'Manage',
+            'url'      => base_url('admin/providers.php'),
+            'children' => [
+                ['label' => 'Providers',  'url' => base_url('admin/providers.php')],
+                ['label' => 'Complaints', 'url' => base_url('admin/complaints.php')],
+                ['label' => 'Payments',   'url' => base_url('admin/payments.php')],
+                ['label' => 'Services',   'url' => base_url('admin/services.php')],
+                ['label' => 'Categories', 'url' => base_url('admin/categories.php')],
+                ['label' => 'Users',      'url' => base_url('admin/users.php')],
+                ['label' => 'Reviews',    'url' => base_url('admin/reviews.php')],
+            ],
+        ],
     ];
 } elseif ($lf_role === 'provider') {
     $lf_nav = [
-        ['label' => 'Dashboard',     'url' => base_url('provider/index.php')],
-        ['label' => 'Bookings',      'url' => base_url('provider/bookings.php')],
-        ['label' => 'My Services',   'url' => base_url('provider/services.php')],
-        ['label' => 'Complaints',    'url' => base_url('complaint.php')],
+        ['label' => 'Dashboard',   'url' => base_url('provider/index.php')],
+        ['label' => 'Bookings',    'url' => base_url('provider/bookings.php')],
+        ['label' => 'My Services', 'url' => base_url('provider/services.php')],
     ];
 } elseif ($lf_role === 'customer') {
     $lf_nav = [
         ['label' => 'Dashboard',   'url' => base_url('customer/index.php')],
+        ['label' => 'Services',    'url' => base_url('services.php')],
         ['label' => 'My Bookings', 'url' => base_url('customer/bookings.php')],
-        ['label' => 'Payments',    'url' => base_url('customer/payments.php')],
-        ['label' => 'Complaints',  'url' => base_url('complaint.php')],
     ];
 } else {
     $lf_nav = [
-        ['label' => 'Services',  'url' => base_url('services.php')],
-        ['label' => 'Providers', 'url' => base_url('providers.php')],
+        ['label' => 'Services',     'url' => base_url('services.php')],
+        ['label' => 'Providers',    'url' => base_url('providers.php')],
         ['label' => 'How it works', 'url' => base_url('index.php#how')],
     ];
 }
@@ -102,26 +106,34 @@ if ($lf_role === 'admin') {
     <div class="collapse navbar-collapse" id="lfNav">
       <ul class="navbar-nav me-auto mb-2 mb-lg-0">
         <?php foreach ($lf_nav as $item): ?>
-          <li class="nav-item">
-            <a class="nav-link<?= $lf_is_active($item) ? ' active' : '' ?>"
-               href="<?= e($item['url']) ?>"
-               <?= $lf_is_active($item) ? 'aria-current="page"' : '' ?>><?= e($item['label']) ?></a>
-          </li>
+          <?php if (!empty($item['children'])): ?>
+            <?php
+            $childActive = false;
+            foreach ($item['children'] as $ch) {
+                if ($lf_is_active($ch)) { $childActive = true; break; }
+            }
+            ?>
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle<?= $childActive ? ' active' : '' ?>" href="<?= e($item['url']) ?>"
+                 data-bs-toggle="dropdown" aria-expanded="false"><?= e($item['label']) ?></a>
+              <ul class="dropdown-menu shadow-sm">
+                <?php foreach ($item['children'] as $ch): ?>
+                  <li><a class="dropdown-item<?= $lf_is_active($ch) ? ' active' : '' ?>" href="<?= e($ch['url']) ?>"><?= e($ch['label']) ?></a></li>
+                <?php endforeach; ?>
+              </ul>
+            </li>
+          <?php else: ?>
+            <li class="nav-item">
+              <a class="nav-link<?= $lf_is_active($item) ? ' active' : '' ?>"
+                 href="<?= e($item['url']) ?>"
+                 <?= $lf_is_active($item) ? 'aria-current="page"' : '' ?>><?= e($item['label']) ?></a>
+            </li>
+          <?php endif; ?>
         <?php endforeach; ?>
       </ul>
       <ul class="navbar-nav align-items-lg-center">
         <?php if ($lf_user): ?>
           <?php
-          $lf_recent_notifs = recent_notifications((int)$lf_user['id'], 6);
-          $lf_notif_icons = [
-              'booking'   => '📅',
-              'payment'   => '💳',
-              'review'    => '⭐',
-              'admin'     => '🛡️',
-              'complaint' => '📣',
-              'account'   => '🔔',
-              'general'   => '🔔',
-          ];
           $lf_req_uri = (string)($_SERVER['REQUEST_URI'] ?? 'notifications.php');
           if (BASE_PATH !== '' && str_starts_with($lf_req_uri, BASE_PATH . '/')) {
               $lf_req_uri = substr($lf_req_uri, strlen(BASE_PATH));
@@ -131,16 +143,19 @@ if ($lf_role === 'admin') {
               $lf_return_to = 'notifications.php';
           }
           ?>
-          <li class="nav-item dropdown">
+          <li class="nav-item dropdown"
+              data-notif-dropdown
+              data-feed-url="<?= e(base_url('notifications_feed.php')) ?>"
+              data-action-url="<?= e(base_url('notifications.php')) ?>">
             <a class="nav-link" href="<?= e(base_url('notifications.php')) ?>"
                data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
                aria-label="Notifications<?= $lf_unread ? ", $lf_unread unread" : '' ?>">
-              <span class="nav-icon-wrap" aria-hidden="true">🔔<?php if ($lf_unread): ?><span class="nav-badge"><?= $lf_unread > 99 ? '99+' : $lf_unread ?></span><?php endif; ?></span>
+              <span class="nav-icon-wrap" aria-hidden="true">🔔<?php if ($lf_unread): ?><span class="nav-badge" data-notif-badge><?= $lf_unread > 99 ? '99+' : $lf_unread ?></span><?php endif; ?></span>
               <span class="d-lg-none ms-1">Notifications<?= $lf_unread ? ' (' . $lf_unread . ')' : '' ?></span>
             </a>
             <div class="dropdown-menu dropdown-menu-end shadow lf-notif-menu">
               <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center gap-2">
-                <span class="fw-semibold small">
+                <span class="fw-semibold small" data-notif-heading>
                   Notifications<?= $lf_unread ? ' (' . $lf_unread . ' unread)' : '' ?>
                 </span>
                 <?php if ($lf_unread > 0): ?>
@@ -151,39 +166,9 @@ if ($lf_role === 'admin') {
                   </form>
                 <?php endif; ?>
               </div>
-              <?php if (!$lf_recent_notifs): ?>
-                <div class="px-3 py-4 text-center small text-muted-2">
-                  You have no notifications yet.
-                </div>
-              <?php else: ?>
-                <div style="max-height:340px;overflow-y:auto">
-                  <?php foreach ($lf_recent_notifs as $nf): ?>
-                    <?php
-                    $nfIcon = $lf_notif_icons[$nf['kind'] ?? 'general'] ?? '🔔';
-                    $isUnread = empty($nf['is_read']);
-                    ?>
-                    <form method="post" action="<?= e(base_url('notifications.php')) ?>" class="m-0">
-                      <?= csrf_field() ?>
-                      <input type="hidden" name="id" value="<?= (int)$nf['id'] ?>">
-                      <input type="hidden" name="action" value="read_one">
-                      <button type="submit" class="w-100 text-start border-0 bg-transparent lf-notif-item<?= $isUnread ? ' is-unread' : '' ?>">
-                        <div class="d-flex gap-2 align-items-start">
-                          <span aria-hidden="true"><?= e($nfIcon) ?></span>
-                          <div class="flex-grow-1 min-w-0">
-                            <div class="d-flex justify-content-between align-items-baseline gap-2">
-                              <span class="small fw-semibold text-truncate"><?= e($nf['title']) ?></span>
-                              <span class="small text-muted-2 text-nowrap" style="font-size:.72rem"><?= e(time_ago($nf['created_at'])) ?></span>
-                            </div>
-                            <?php if (!empty($nf['message'])): ?>
-                              <div class="small text-muted-2 text-truncate"><?= e($nf['message']) ?></div>
-                            <?php endif; ?>
-                          </div>
-                        </div>
-                      </button>
-                    </form>
-                  <?php endforeach; ?>
-                </div>
-              <?php endif; ?>
+              <div data-notif-list style="max-height:320px;overflow-y:auto">
+                <div class="px-3 py-3 text-center small text-muted-2">Loading updates...</div>
+              </div>
               <div class="px-3 py-2 border-top bg-light text-center">
                 <a class="small fw-semibold text-decoration-none" href="<?= e(base_url('notifications.php')) ?>">
                   View all notifications →
@@ -203,8 +188,14 @@ if ($lf_role === 'admin') {
                 <div class="mt-1"><?= role_badge($lf_role) ?></div>
               </li>
               <li><a class="dropdown-item" href="<?= e(base_url('profile.php')) ?>">My profile</a></li>
+              <?php if ($lf_role === 'customer'): ?>
+                <li><a class="dropdown-item" href="<?= e(base_url('providers.php')) ?>">Browse pros</a></li>
+                <li><a class="dropdown-item" href="<?= e(base_url('customer/payments.php')) ?>">Payments</a></li>
+              <?php elseif ($lf_role === 'provider'): ?>
+                <li><a class="dropdown-item" href="<?= e(base_url('provider/services.php')) ?>">Services &amp; pricing</a></li>
+              <?php endif; ?>
               <li><a class="dropdown-item" href="<?= e(base_url('notifications.php')) ?>">Notifications<?= $lf_unread ? ' (' . $lf_unread . ')' : '' ?></a></li>
-              <li><a class="dropdown-item" href="<?= e(base_url('complaint.php')) ?>">Complaints</a></li>
+              <li><a class="dropdown-item" href="<?= e(base_url($lf_role === 'admin' ? 'admin/complaints.php' : 'complaint.php')) ?>">Support &amp; complaints</a></li>
               <li><hr class="dropdown-divider"></li>
               <li>
                 <form method="post" action="<?= e(base_url('logout.php')) ?>">

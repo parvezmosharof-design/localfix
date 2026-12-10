@@ -182,13 +182,16 @@ if ($favEnabled && $onlyFavs) {
     $params[] = (int)$me['id'];
 }
 $eligibleWhereSql = implode(' AND ', $where);
-$eligibleCountSt = $pdo->prepare(
-    "SELECT COUNT(*) FROM provider_profiles pp JOIN users u ON u.id = pp.user_id $join WHERE $eligibleWhereSql"
-);
-$eligibleCountSt->execute($params);
-$eligibleProviderCount = (int)$eligibleCountSt->fetchColumn();
-
+$eligibleProviderCount = 0;
 $nearbyDiagnostics = null;
+if ($hasNearbySearch) {
+    $eligibleCountSt = $pdo->prepare(
+        "SELECT COUNT(*) FROM provider_profiles pp JOIN users u ON u.id = pp.user_id $join WHERE $eligibleWhereSql"
+    );
+    $eligibleCountSt->execute($params);
+    $eligibleProviderCount = (int)$eligibleCountSt->fetchColumn();
+}
+
 if ($hasNearbySearch) {
     $coordinateBounds = static function (string $alias, array $point, float $radius): array {
         $latitudeDelta = $radius / 111.045;
@@ -338,32 +341,8 @@ if ($hasNearbySearch && !$providers) {
     }
 }
 
-// In the "all pros" view each card lists its bookable services, so the Book
-// link always has both a provider and a service to work with.
-$offerings = [];
-$providerCategories = [];
-if ($serviceId === 0 && $providers) {
-    $ids = array_column($providers, 'id');
-    $in  = implode(',', array_map('intval', $ids));
-    $oSt = $pdo->query(
-        "SELECT ps.provider_id, s.id AS service_id, s.name AS service_name, c.name AS category_name, ps.price
-           FROM provider_services ps
-           JOIN services s ON s.id = ps.service_id
-           JOIN service_categories c ON c.id = s.category_id
-           JOIN provider_profiles pp ON pp.id = ps.provider_id
-           JOIN users pu ON pu.id = pp.user_id
-          WHERE ps.provider_id IN ($in) AND s.status = 'active'
-            AND pp.verification_status = 'verified' AND pu.status = 'active' AND pu.role = 'provider'
-          ORDER BY s.name"
-    );
-    foreach ($oSt->fetchAll() as $o) {
-        $providerId = (int)$o['provider_id'];
-        $offerings[$providerId][] = $o;
-        if (!in_array($o['category_name'], $providerCategories[$providerId] ?? [], true)) {
-            $providerCategories[$providerId][] = $o['category_name'];
-        }
-    }
-}
+$advCount = ($minRating > 0 ? 1 : 0) + ($minP !== null ? 1 : 0) + ($maxP !== null ? 1 : 0) + ($sort !== 'rating' ? 1 : 0) + ($onlyFavs ? 1 : 0);
+$quickAreas = ['Dhanmondi', 'Gulshan', 'Banani', 'Uttara', 'Mirpur'];
 
 $page_title = $service ? 'Pros offering ' . $service['name'] : 'Service Providers';
 $include_location_map = true;
@@ -403,58 +382,92 @@ include __DIR__ . '/includes/header.php';
 </div>
 
 <?php $currentReturnUrl = ltrim(url_with([]), '/'); ?>
-<form method="get" action="<?= e(base_url('providers.php')) ?>" class="filter-bar mb-4">
+<form method="get" action="<?= e(base_url('providers.php')) ?>" class="filter-bar mb-3">
   <?php if ($service): ?>
     <input type="hidden" name="service" value="<?= (int)$service['id'] ?>">
   <?php endif; ?>
-  <?php if ($onlyFavs): ?>
-    <input type="hidden" name="favorites" value="1">
-  <?php endif; ?>
-  <div class="row g-2 align-items-end">
-    <div class="col-12 col-md-6 col-lg-3">
-      <label class="form-label" for="q">Search</label>
-      <input id="q" name="q" class="form-control" value="<?= e($q) ?>" placeholder="Name, skill or keyword">
+  <div class="row g-2 align-items-center">
+    <div class="col-12 col-md-7">
+      <label class="visually-hidden" for="q">Search providers</label>
+      <input id="q" name="q" class="form-control" value="<?= e($q) ?>" placeholder="Search by pro name, skill or area...">
     </div>
-    <div class="col-6 col-md-3 col-lg-2">
-      <label class="form-label" for="area">Area / City</label>
-      <input id="area" name="area" class="form-control" value="<?= e($area) ?>" placeholder="e.g. Dhanmondi">
+    <div class="col-12 col-md-5 d-flex flex-wrap gap-2">
+      <button class="btn btn-primary flex-grow-1" type="submit">Search</button>
+      <button class="btn btn-outline-secondary" type="button"
+              data-bs-toggle="collapse" data-bs-target="#providerFilters"
+              aria-expanded="<?= $advCount > 0 ? 'true' : 'false' ?>" aria-controls="providerFilters">
+        Filters<?= $advCount > 0 ? ' (' . $advCount . ')' : '' ?>
+      </button>
+      <button class="btn btn-<?= $hasNearbySearch ? 'info' : 'outline-secondary' ?>" type="button"
+              data-bs-toggle="collapse" data-bs-target="#nearbyFinder"
+              aria-expanded="<?= $hasNearbySearch ? 'true' : 'false' ?>" aria-controls="nearbyFinder">
+        📍 Near me
+      </button>
+      <?php if ($q !== '' || $area !== '' || $advCount > 0): ?>
+        <a class="btn btn-outline-secondary" href="<?= e(base_url($service ? 'providers.php?service=' . (int)$service['id'] : 'providers.php')) ?>" title="Reset filters">Reset</a>
+      <?php endif; ?>
     </div>
-    <div class="col-6 col-md-3 col-lg-2">
-      <label class="form-label" for="min_rating">Min rating</label>
-      <select id="min_rating" name="min_rating" class="form-select" data-auto-submit>
-        <option value="0">Any rating</option>
-        <?php foreach ([3 => '3★ and above', 4 => '4★ and above', 4.5 => '4.5★ and above'] as $v => $label): ?>
-          <option value="<?= e((string)$v) ?>"<?= $minRating === (float)$v ? ' selected' : '' ?>><?= e($label) ?></option>
-        <?php endforeach; ?>
-      </select>
-    </div>
-    <div class="col-6 col-md-4 col-lg-2">
-      <label class="form-label" for="min_price">Price range (৳)</label>
-      <div class="input-group">
-        <input id="min_price" name="min_price" type="number" min="0" step="100" class="form-control"
-               value="<?= $minP !== null ? e((string)(int)$minP) : '' ?>" placeholder="Min" aria-label="Minimum price">
-        <input id="max_price" name="max_price" type="number" min="0" step="100" class="form-control"
-               value="<?= $maxP !== null ? e((string)(int)$maxP) : '' ?>" placeholder="Max" aria-label="Maximum price">
+  </div>
+
+  <div class="collapse<?= $advCount > 0 ? ' show' : '' ?> mt-3 pt-3 border-top" id="providerFilters">
+    <div class="row g-2 align-items-end">
+      <div class="col-6 col-md-3">
+        <label class="form-label" for="area">Area / City</label>
+        <input id="area" name="area" class="form-control" value="<?= e($area) ?>" placeholder="e.g. Dhanmondi">
       </div>
-    </div>
-    <div class="col-6 col-md-4 col-lg-2">
-      <label class="form-label" for="sort">Sort by</label>
-      <select id="sort" name="sort" class="form-select" data-auto-submit>
-        <?php foreach ($allowedSorts as $k => $label): ?>
-          <option value="<?= e($k) ?>"<?= $sort === $k ? ' selected' : '' ?>><?= e($label) ?></option>
-        <?php endforeach; ?>
-      </select>
-    </div>
-    <div class="col-12 col-md-4 col-lg-1 d-flex gap-2">
-      <button class="btn btn-primary flex-grow-1" type="submit">Go</button>
-      <?php if ($q !== '' || $area !== '' || $minRating > 0 || $minP !== null || $maxP !== null || $onlyFavs): ?>
-        <a class="btn btn-outline-secondary" href="<?= e(base_url($service ? 'providers.php?service=' . (int)$service['id'] : 'providers.php')) ?>" title="Reset filters">✕</a>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="min_rating">Min rating</label>
+        <select id="min_rating" name="min_rating" class="form-select">
+          <option value="0">Any rating</option>
+          <?php foreach ([3 => '3★ and above', 4 => '4★ and above', 4.5 => '4.5★ and above'] as $v => $label): ?>
+            <option value="<?= e((string)$v) ?>"<?= $minRating === (float)$v ? ' selected' : '' ?>><?= e($label) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label" for="min_price">Price range (৳)</label>
+        <div class="input-group">
+          <input id="min_price" name="min_price" type="number" min="0" step="100" class="form-control"
+                 value="<?= $minP !== null ? e((string)(int)$minP) : '' ?>" placeholder="Min">
+          <input id="max_price" name="max_price" type="number" min="0" step="100" class="form-control"
+                 value="<?= $maxP !== null ? e((string)(int)$maxP) : '' ?>" placeholder="Max">
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="sort">Sort by</label>
+        <select id="sort" name="sort" class="form-select">
+          <?php foreach ($allowedSorts as $k => $label): ?>
+            <option value="<?= e($k) ?>"<?= $sort === $k ? ' selected' : '' ?>><?= e($label) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <?php if ($favEnabled): ?>
+        <div class="col-12 col-md-2">
+          <div class="form-check mt-2">
+            <input class="form-check-input" type="checkbox" id="filter_favorites" name="favorites" value="1"<?= $onlyFavs ? ' checked' : '' ?>>
+            <label class="form-check-label small" for="filter_favorites">♥ Saved only</label>
+          </div>
+        </div>
       <?php endif; ?>
     </div>
   </div>
 </form>
 
-<div class="card p-3 p-lg-4 mb-4" data-location-map data-map-mode="nearby"
+<div class="chip-row mb-3">
+  <a class="badge-filter<?= $area === '' && !$onlyFavs ? ' active' : '' ?>"
+     href="<?= e(base_url(url_with(['area' => '', 'favorites' => '', 'page' => '']))) ?>">All areas</a>
+  <?php foreach ($quickAreas as $qa): ?>
+    <a class="badge-filter<?= strcasecmp($area, $qa) === 0 ? ' active' : '' ?>"
+       href="<?= e(base_url(url_with(['area' => $qa, 'page' => '']))) ?>"><?= e($qa) ?></a>
+  <?php endforeach; ?>
+  <?php if ($favEnabled): ?>
+    <a class="badge-filter<?= $onlyFavs ? ' active' : '' ?>"
+       href="<?= e(base_url(url_with(['favorites' => $onlyFavs ? '' : '1', 'page' => '']))) ?>">♥ Saved (<?= count($favoriteMap) ?>)</a>
+  <?php endif; ?>
+</div>
+
+<div class="collapse<?= $hasNearbySearch ? ' show' : '' ?> mb-4" id="nearbyFinder">
+<div class="card p-3 p-lg-4" data-location-map data-map-mode="nearby"
      data-tile-url="<?= e(location_tile_url()) ?>"
      data-initial-lat="<?= e((string)($nearbyPoint['latitude'] ?? '23.8103')) ?>"
      data-initial-lng="<?= e((string)($nearbyPoint['longitude'] ?? '90.4125')) ?>"
@@ -507,6 +520,7 @@ include __DIR__ . '/includes/header.php';
     <?php endif; ?>
   </form>
 </div>
+</div>
 
 <?php if (!$providers): ?>
   <div class="card">
@@ -549,15 +563,23 @@ include __DIR__ . '/includes/header.php';
 <?php else: ?>
   <div class="row g-3">
     <?php foreach ($providers as $pr): ?>
-      <?php $isFav = !empty($favoriteMap[(int)$pr['id']]); ?>
+      <?php
+      $isFav = !empty($favoriteMap[(int)$pr['id']]);
+      $proArea = $pr['service_area'] ?: ($pr['city'] ?: 'Dhaka');
+      $cardPrice = ($service && isset($pr['service_price'])) ? money($pr['service_price']) : ($pr['min_service_price'] !== null ? 'From ' . money_short($pr['min_service_price']) : 'Custom quote');
+      ?>
       <div class="col-md-6 col-lg-4">
         <div class="card card-hover h-100 p-4 d-flex flex-column"
              <?= $hasNearbySearch ? 'data-provider-card="' . (int)$pr['id'] . '" tabindex="0"' : '' ?>>
-          <div class="d-flex gap-3 align-items-start">
+          <div class="d-flex gap-3 align-items-start mb-3">
             <?= avatar($pr['name'], 'lg') ?>
             <div class="flex-grow-1 min-w-0">
               <div class="d-flex align-items-center justify-content-between gap-2">
-                <h2 class="h6 fw-semibold mb-1 text-truncate"><?= e($pr['name']) ?></h2>
+                <h2 class="h6 fw-semibold mb-1 text-truncate">
+                  <a class="text-decoration-none text-dark" href="<?= e(base_url('provider.php?id=' . (int)$pr['id'])) ?>">
+                    <?= e($pr['name']) ?>
+                  </a>
+                </h2>
                 <?php if ($favEnabled): ?>
                   <form method="post" action="<?= e(base_url('favorite_provider.php')) ?>" data-favorite-form class="flex-shrink-0">
                     <?= csrf_field() ?>
@@ -566,90 +588,46 @@ include __DIR__ . '/includes/header.php';
                     <button type="submit"
                             class="btn btn-sm btn-outline-secondary py-0 px-2 lf-fav-btn<?= $isFav ? ' is-saved' : '' ?>"
                             data-favorite-btn="<?= (int)$pr['id'] ?>"
-                            data-saved-label="Saved"
-                            data-unsaved-label="Save"
+                            data-saved-label=""
+                            data-unsaved-label=""
                             aria-pressed="<?= $isFav ? 'true' : 'false' ?>"
                             title="<?= $isFav ? 'Remove from saved providers' : 'Save provider' ?>">
                       <span data-fav-icon aria-hidden="true"><?= $isFav ? '♥' : '♡' ?></span>
-                      <span data-fav-label class="small"><?= $isFav ? 'Saved' : 'Save' ?></span>
                     </button>
                   </form>
                 <?php endif; ?>
               </div>
-              <div class="mb-1"><?= rating_summary($pr['rating'], (int)$pr['review_count']) ?></div>
-              <?php if ($service): ?>
-                <span class="badge badge-soft"><?= e($service['category_name']) ?></span>
-              <?php elseif (!empty($providerCategories[(int)$pr['id']])): ?>
-                <div class="d-flex flex-wrap gap-1 mt-1">
-                  <?php foreach (array_slice($providerCategories[(int)$pr['id']], 0, 2) as $categoryName): ?>
-                    <span class="badge badge-soft"><?= e($categoryName) ?></span>
-                  <?php endforeach; ?>
-                </div>
-              <?php endif; ?>
               <div class="small text-muted-2">
-                <?= (int)$pr['experience_years'] ?> yrs exp · <?= (int)$pr['completed_count'] ?> jobs done
-              </div>
-              <?php if (isset($pr['distance_km'])): ?>
-                <span class="badge bg-primary-subtle text-primary-emphasis mt-1">
-                  <?= e(number_format((float)$pr['distance_km'], 1)) ?> km away
-                </span>
-              <?php endif; ?>
-            </div>
-            <?php if ($service && isset($pr['service_price'])): ?>
-              <div class="text-end">
-                <div class="small text-muted-2">from</div>
-                <div class="fw-bold text-brand"><?= e(money($pr['service_price'])) ?></div>
-              </div>
-            <?php elseif ($pr['min_service_price'] !== null): ?>
-              <div class="text-end">
-                <div class="small text-muted-2">from</div>
-                <div class="fw-bold text-brand"><?= e(money_short($pr['min_service_price'])) ?></div>
-              </div>
-            <?php endif; ?>
-          </div>
-
-          <?php if ($pr['bio']): ?>
-            <p class="small text-muted-2 mt-3 mb-2"><?= e(excerpt($pr['bio'], 120)) ?></p>
-          <?php endif; ?>
-
-          <div class="d-flex flex-wrap gap-2 small text-muted-2 mb-3">
-            <?php if (!empty($pr['city'])): ?><span>🏙️ <?= e($pr['city']) ?></span><?php endif; ?>
-            <?php if ($pr['service_area']): ?><span>📍 <?= e($pr['service_area']) ?></span><?php endif; ?>
-            <span>🛠️ <?= (int)$pr['service_count'] ?> service<?= (int)$pr['service_count'] === 1 ? '' : 's' ?></span>
-          </div>
-
-          <?php if (!$service && !empty($offerings[(int)$pr['id']])): ?>
-            <div class="mb-3">
-              <div class="form-section-title mb-2">Can help with</div>
-              <div class="d-flex flex-wrap gap-1">
-                <?php foreach (array_slice($offerings[(int)$pr['id']], 0, 4) as $o): ?>
-                  <span class="badge bg-light text-muted border fw-normal">
-                    <?= e($o['service_name']) ?> · <?= e(money_short($o['price'])) ?>
-                  </span>
-                <?php endforeach; ?>
-                <?php if (count($offerings[(int)$pr['id']]) > 4): ?>
-                  <a class="badge bg-light text-muted border fw-normal text-decoration-none"
-                     href="<?= e(base_url('provider.php?id=' . $pr['id'])) ?>">
-                    +<?= count($offerings[(int)$pr['id']]) - 4 ?> more
-                  </a>
+                📍 <?= e($proArea) ?>
+                · <?= (int)$pr['review_count'] > 0 ? '★ ' . e(number_format((float)$pr['rating'], 1)) . ' (' . (int)$pr['review_count'] . ')' : 'New verified pro' ?>
+                <?php if (isset($pr['distance_km'])): ?>
+                  · <span class="text-primary fw-semibold"><?= e(number_format((float)$pr['distance_km'], 1)) ?> km</span>
                 <?php endif; ?>
               </div>
             </div>
-          <?php endif; ?>
+          </div>
 
-          <div class="mt-auto d-grid gap-2">
+          <div class="mt-auto d-flex justify-content-between align-items-center gap-2 pt-3 border-top">
+            <div>
+              <div class="fw-bold text-brand"><?= e($cardPrice) ?></div>
+              <div class="small text-muted-2"><?= (int)$pr['completed_count'] ?> jobs done</div>
+            </div>
             <?php if ($service && $canBook): ?>
-              <a class="btn btn-primary"
-                 href="<?= e(base_url('book.php?provider=' . $pr['id'] . '&service=' . $service['id'])) ?>">
-                Book <?= e($service['name']) ?> · <?= e(money($pr['service_price'])) ?>
+              <a class="btn btn-sm btn-primary"
+                 href="<?= e(base_url('book.php?provider=' . (int)$pr['id'] . '&service=' . (int)$service['id'])) ?>">
+                Book now
               </a>
             <?php elseif ($service && !$canBook): ?>
-              <a class="btn btn-outline-primary"
-                 href="<?= e(base_url('login.php?' . http_build_query(['return' => 'book.php?provider=' . (int)$pr['id'] . '&service=' . (int)$service['id']]))) ?>">Sign in to book</a>
+              <a class="btn btn-sm btn-outline-primary"
+                 href="<?= e(base_url('login.php?' . http_build_query(['return' => 'book.php?provider=' . (int)$pr['id'] . '&service=' . (int)$service['id']]))) ?>">
+                Sign in to book
+              </a>
+            <?php else: ?>
+              <a class="btn btn-sm btn-primary"
+                 href="<?= e(base_url('provider.php?id=' . (int)$pr['id'])) ?>">
+                View profile
+              </a>
             <?php endif; ?>
-
-            <a class="btn btn-outline-secondary<?= $service ? ' btn-sm' : '' ?>"
-               href="<?= e(base_url('provider.php?id=' . $pr['id'])) ?>">View full profile</a>
           </div>
         </div>
       </div>
