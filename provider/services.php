@@ -230,26 +230,9 @@ include __DIR__ . '/../includes/header.php';
 
   <div class="col-lg-7">
     <div class="card p-4">
-      <h2 class="h6 fw-semibold mb-3">Pricing guidance</h2>
-      <div class="d-grid gap-3">
-        <div class="callout">
-          <b>Stay competitive.</b> Customers compare your price against the platform price and against other
-          pros offering the same service.
-        </div>
-        <div class="callout callout-warning">
-          <b>Travel and call-out.</b> If you charge for a visit, factor it into the price rather than
-          billing extra later. Complaints are easier to resolve when the agreed price is what gets charged.
-        </div>
-        <div class="callout callout-success">
-          <b>You can change a price at any time.</b> Saving a service you already offer updates the price
-          for future bookings. Jobs already accepted keep their agreed amount.
-        </div>
-      </div>
-
       <?php if ($mine): ?>
-        <hr>
-        <h3 class="h6 fw-semibold mb-2">Adjust a price</h3>
-        <form method="post" data-once>
+        <h2 class="h6 fw-semibold mb-3">Quick price update</h2>
+        <form method="post" data-once class="mb-3">
           <?= csrf_field() ?>
           <div class="row g-2 align-items-end">
             <div class="col-7">
@@ -273,6 +256,15 @@ include __DIR__ . '/../includes/header.php';
           </div>
         </form>
       <?php endif; ?>
+
+      <details class="border rounded-3 p-3">
+        <summary class="small fw-semibold">Pricing tips &amp; policies</summary>
+        <div class="d-grid gap-2 small text-muted-2 mt-2">
+          <div><b>Competitive pricing:</b> Compare your rate with platform defaults.</div>
+          <div><b>All-inclusive rate:</b> Include visit or travel fees in your base price.</div>
+          <div><b>Existing bookings:</b> Price updates apply to future requests only.</div>
+        </div>
+      </details>
     </div>
   </div>
 </div>

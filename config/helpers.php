@@ -4,6 +4,8 @@
  * Formatting, badges, star ratings, pagination and notification fan-out.
  */
 
+require_once __DIR__ . '/i18n.php';
+
 const LOCALFIX_CURRENCY = '৳';
 
 /* ------------------------------------------------------------ Formatting -- */
@@ -91,9 +93,9 @@ function booking_status_meta(string $status): array {
 
 function booking_status_badge(string $status, bool $hasDispute = false): string {
     [$text, $color] = booking_status_meta($status);
-    $badge = '<span class="badge status-badge bg-' . $color . '">' . e($text) . '</span>';
+    $badge = '<span class="badge status-badge bg-' . $color . '" data-i18n="' . e($text) . '">' . e(lf_t($text)) . '</span>';
     if ($hasDispute) {
-        $badge .= ' <span class="badge status-badge bg-danger-subtle text-danger-emphasis border border-danger-subtle">Disputed</span>';
+        $badge .= ' <span class="badge status-badge bg-danger-subtle text-danger-emphasis border border-danger-subtle" data-i18n="Disputed">' . e(lf_t('Disputed')) . '</span>';
     }
     return $badge;
 }
@@ -101,7 +103,7 @@ function booking_status_badge(string $status, bool $hasDispute = false): string 
 function payment_status_badge(string $status): string {
     $map = ['unpaid' => ['Unpaid', 'warning'], 'paid' => ['Paid', 'success'], 'refunded' => ['Refunded', 'secondary']];
     [$text, $color] = $map[$status] ?? [label($status), 'secondary'];
-    return '<span class="badge status-badge bg-' . $color . '">' . e($text) . '</span>';
+    return '<span class="badge status-badge bg-' . $color . '" data-i18n="' . e($text) . '">' . e(lf_t($text)) . '</span>';
 }
 
 function role_badge(string $role): string {
@@ -339,11 +341,18 @@ function localfix_schema_flags(): array {
     }
 
     $default = [
-        'tables'  => ['favorite_providers' => false],
+        'tables' => [
+            'favorite_providers' => false,
+            'booking_messages'   => false,
+        ],
         'columns' => [
-            'bookings.accepted_at'  => false,
-            'bookings.started_at'   => false,
-            'bookings.cancelled_at' => false,
+            'bookings.accepted_at'                    => false,
+            'bookings.started_at'                     => false,
+            'bookings.cancelled_at'                   => false,
+            'provider_profiles.is_online'             => false,
+            'provider_profiles.current_lat'           => false,
+            'provider_profiles.current_lng'           => false,
+            'provider_profiles.location_updated_at'   => false,
         ],
     ];
 
@@ -356,23 +365,32 @@ function localfix_schema_flags(): array {
         $row = $pdo->query(
             "SELECT
                 (to_regclass('public.favorite_providers') IS NOT NULL) AS tbl_fav,
+                (to_regclass('public.booking_messages') IS NOT NULL) AS tbl_chat,
                 EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'bookings' AND column_name = 'accepted_at') AS col_acc,
                 EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'bookings' AND column_name = 'started_at') AS col_str,
-                EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'bookings' AND column_name = 'cancelled_at') AS col_can"
+                EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'bookings' AND column_name = 'cancelled_at') AS col_can,
+                EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'provider_profiles' AND column_name = 'is_online') AS col_pp_online,
+                EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'provider_profiles' AND column_name = 'current_lat') AS col_pp_lat,
+                EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'provider_profiles' AND column_name = 'current_lng') AS col_pp_lng,
+                EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'provider_profiles' AND column_name = 'location_updated_at') AS col_pp_loc_at"
         )->fetch(PDO::FETCH_ASSOC) ?: [];
 
         $flags = [
-            'tables'  => ['favorite_providers' => !empty($row['tbl_fav'])],
+            'tables' => [
+                'favorite_providers' => !empty($row['tbl_fav']),
+                'booking_messages'   => !empty($row['tbl_chat']),
+            ],
             'columns' => [
-                'bookings.accepted_at'  => !empty($row['col_acc']),
-                'bookings.started_at'   => !empty($row['col_str']),
-                'bookings.cancelled_at' => !empty($row['col_can']),
+                'bookings.accepted_at'                    => !empty($row['col_acc']),
+                'bookings.started_at'                     => !empty($row['col_str']),
+                'bookings.cancelled_at'                   => !empty($row['col_can']),
+                'provider_profiles.is_online'             => !empty($row['col_pp_online']),
+                'provider_profiles.current_lat'           => !empty($row['col_pp_lat']),
+                'provider_profiles.current_lng'           => !empty($row['col_pp_lng']),
+                'provider_profiles.location_updated_at'   => !empty($row['col_pp_loc_at']),
             ],
         ];
-        $allReady = $flags['tables']['favorite_providers']
-            && $flags['columns']['bookings.accepted_at']
-            && $flags['columns']['bookings.started_at']
-            && $flags['columns']['bookings.cancelled_at'];
+        $allReady = !in_array(false, $flags['tables'], true) && !in_array(false, $flags['columns'], true);
 
         if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['user'])) {
             $_SESSION['_lf_schema_flags'] = [
@@ -481,27 +499,32 @@ function render_booking_stepper(array $booking, bool $hasDispute = false, bool $
                 'label' => 'Pending',
                 'time'  => $createdAt,
                 'state' => $idx > 0 ? 'done' : 'current',
-                'icon'  => $idx > 0 ? '✓' : '1',
+                'icon'  => $idx > 0 ? '✓' : '●',
             ],
             [
                 'label' => 'Confirmed',
                 'time'  => $acceptedAt ?: ($idx >= 1 ? 'Accepted' : null),
                 'state' => $idx > 1 ? 'done' : ($idx === 1 ? 'current' : 'todo'),
-                'icon'  => $idx > 1 ? '✓' : '2',
+                'icon'  => $idx > 1 ? '✓' : ($idx === 1 ? '●' : '○'),
             ],
             [
                 'label' => 'On the way',
                 'time'  => $startedAt ?: ($idx >= 2 ? 'In progress' : null),
                 'state' => $idx > 2 ? 'done' : ($idx === 2 ? 'current' : 'todo'),
-                'icon'  => $idx > 2 ? '✓' : '3',
+                'icon'  => $idx > 2 ? '✓' : ($idx === 2 ? '●' : '○'),
             ],
             [
                 'label' => 'Completed',
                 'time'  => $completedAt,
                 'state' => $idx >= 3 ? 'done' : 'todo',
-                'icon'  => $idx >= 3 ? '✓' : '4',
+                'icon'  => $idx >= 3 ? '✓' : '○',
             ],
         ];
+        $pct = (int)round(($idx / 3) * 100);
+    }
+
+    if ($isTerminalStop) {
+        $pct = 100;
     }
 
     if ($hasDispute) {
@@ -514,18 +537,23 @@ function render_booking_stepper(array $booking, bool $hasDispute = false, bool $
     }
 
     $cls = 'lf-stepper' . ($compact ? ' lf-stepper-compact' : '');
-    $html = '<ol class="' . $cls . '" aria-label="Booking progress">';
+    $html = '<div class="lf-stepper-wrap' . ($compact ? ' is-compact' : '') . '">';
+    if (!$compact) {
+        $barClass = $isTerminalStop ? ' bg-danger' : ($hasDispute ? ' bg-warning' : '');
+        $html .= '<div class="lf-stepper-bar" aria-hidden="true"><div class="lf-stepper-bar-fill' . $barClass . '" style="width:' . $pct . '%"></div></div>';
+    }
+    $html .= '<div class="' . $cls . '" role="list" aria-label="Booking progress">';
     foreach ($steps as $step) {
-        $html .= '<li class="lf-stepper-item is-' . e($step['state']) . '">';
+        $html .= '<div class="lf-stepper-item is-' . e($step['state']) . '" role="listitem">';
         $html .= '<span class="lf-stepper-dot" aria-hidden="true">' . e($step['icon']) . '</span>';
         $html .= '<span class="lf-stepper-body">';
-        $html .= '<span class="lf-stepper-label">' . e($step['label']) . '</span>';
+        $html .= '<span class="lf-stepper-label" data-i18n="' . e($step['label']) . '">' . e(lf_t($step['label'])) . '</span>';
         if (!$compact && !empty($step['time'])) {
             $html .= '<span class="lf-stepper-time">' . e($step['time']) . '</span>';
         }
-        $html .= '</span></li>';
+        $html .= '</span></div>';
     }
-    $html .= '</ol>';
+    $html .= '</div></div>';
     return $html;
 }
 

@@ -61,6 +61,7 @@
 </footer>
 <?php endif; ?>
 
+<script id="lf-i18n-data" type="application/json"><?= json_encode(lf_dictionary(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
 <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <?php if (!empty($include_location_map)): ?>
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"

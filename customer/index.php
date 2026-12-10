@@ -99,7 +99,10 @@ include __DIR__ . '/../includes/header.php';
     <h1 class="h3 page-title mb-1"><?= e($greeting) ?>, <?= e($firstName) ?></h1>
     <p class="text-muted-2 mb-0">Here is what needs your attention today.</p>
   </div>
-  <a class="btn btn-primary" href="<?= e(base_url('services.php')) ?>">+ Book a service</a>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-outline-primary" href="<?= e(base_url('book.php')) ?>" data-i18n="Find nearby providers on the map">📍 <?= e(lf_t('Find nearby providers on the map')) ?></a>
+    <a class="btn btn-primary" href="<?= e(base_url('services.php')) ?>" data-i18n="+ Book a service"><?= e(lf_t('+ Book a service')) ?></a>
+  </div>
 </div>
 
 <?php if (!$hasAddress): ?>
@@ -125,7 +128,7 @@ include __DIR__ . '/../includes/header.php';
           <span class="stat-icon bg-<?= e($color) ?>-subtle"><?= e($icon) ?></span>
           <div>
             <div class="stat-value"><?= e((string)$value) ?></div>
-            <div class="stat-label"><?= e($label) ?></div>
+            <div class="stat-label" data-i18n="<?= e($label) ?>"><?= e(lf_t($label)) ?></div>
           </div>
         </div>
       </a>
@@ -148,8 +151,8 @@ include __DIR__ . '/../includes/header.php';
 <!-- Primary Highlight: Next Appointment -->
 <div class="card p-4 mb-4">
   <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2 class="h6 fw-semibold mb-0">Next appointment</h2>
-    <a class="small" href="<?= e(base_url('customer/bookings.php')) ?>">All bookings →</a>
+    <h2 class="h6 fw-semibold mb-0" data-i18n="Next appointment"><?= e(lf_t('Next appointment')) ?></h2>
+    <a class="small" href="<?= e(base_url('customer/bookings.php')) ?>" data-i18n="All bookings →"><?= e(lf_t('All bookings →')) ?></a>
   </div>
 
   <?php if (!$next): ?>
@@ -170,9 +173,9 @@ include __DIR__ . '/../includes/header.php';
       <div class="d-flex align-items-center gap-2">
         <?= booking_status_badge($next['status'], !empty($next['has_dispute'])) ?>
         <?php if (is_payable($next)): ?>
-          <a class="btn btn-sm btn-success" href="<?= e(base_url('payment.php?booking=' . (int)$next['id'])) ?>">Pay now</a>
+          <a class="btn btn-sm btn-success" href="<?= e(base_url('payment.php?booking=' . (int)$next['id'])) ?>" data-i18n="Pay now"><?= e(lf_t('Pay now')) ?></a>
         <?php else: ?>
-          <a class="btn btn-sm btn-primary" href="<?= e(base_url('booking.php?id=' . (int)$next['id'])) ?>">View booking</a>
+          <a class="btn btn-sm btn-primary" href="<?= e(base_url('booking.php?id=' . (int)$next['id'])) ?>" data-i18n="View booking"><?= e(lf_t('View booking')) ?></a>
         <?php endif; ?>
       </div>
     </div>

@@ -62,7 +62,7 @@ include __DIR__ . '/../includes/header.php';
 
 <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-4">
   <div>
-    <h1 class="h3 page-title mb-1">Admin overview</h1>
+    <h1 class="h3 page-title mb-1" data-i18n="Admin overview"><?= e(lf_t('Admin overview')) ?></h1>
     <p class="text-muted-2 mb-0">Platform operations and revenue at a glance.</p>
   </div>
   <a class="btn btn-primary" href="<?= e(base_url('admin/providers.php?filter=pending')) ?>">
@@ -96,7 +96,7 @@ include __DIR__ . '/../includes/header.php';
           <span class="stat-icon bg-<?= e($color) ?>-subtle"><?= e($icon) ?></span>
           <div>
             <div class="stat-value"><?= e($value) ?></div>
-            <div class="stat-label"><?= e($label) ?></div>
+            <div class="stat-label" data-i18n="<?= e($label) ?>"><?= e(lf_t($label)) ?></div>
           </div>
         </div>
       </a>

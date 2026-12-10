@@ -4,14 +4,16 @@
  * Signed-in visitors go straight to their dashboard.
  */
 require __DIR__ . '/config/database.php';
+require_once __DIR__ . '/config/location.php';
 
 if (current_user()) {
     redirect(dashboard_url_for());
 }
 
-$page_title       = 'Book a Verified Local Pro in Dhaka';
-$meta_description = 'Book verified electricians, plumbers, AC technicians and cleaners in Dhaka with LocalFix. See upfront prices, compare ratings, and pay only after the job is done.';
-$main_class       = 'lf-landing';
+$page_title           = 'Book a Verified Local Pro in Dhaka';
+$meta_description     = 'Book verified electricians, plumbers, AC technicians and cleaners in Dhaka with LocalFix. Find nearby online pros on the live map and pay only after the job is done.';
+$main_class           = 'lf-landing';
+$include_location_map = true;
 
 $stats = [
     'pros'     => 0,
@@ -24,7 +26,6 @@ $featured     = [];
 $topProviders = [];
 
 try {
-    // Single combined scalar query for headline stats (avoids 4 separate round-trips).
     $statRow = $pdo->query(
         "SELECT
             (SELECT COUNT(*) FROM provider_profiles pp JOIN users u ON u.id = pp.user_id
@@ -87,9 +88,18 @@ try {
 }
 
 $steps = [
-    ['1', 'Search', 'Type what you need or pick an area to compare upfront pricing.'],
+    ['1', 'Search', 'Type what you need or tap Use My Location to see nearby pros.'],
     ['2', 'Pick a verified pro', 'Choose an ID-checked specialist based on rating, area, and price.'],
     ['3', 'Book & pay after', 'Pick a date and time, track status live, and pay only once done.'],
+];
+
+$dhakaAreas = [
+    ['Dhanmondi', 23.7461, 90.3742],
+    ['Gulshan',   23.7925, 90.4078],
+    ['Banani',    23.7937, 90.4066],
+    ['Uttara',    23.8759, 90.3795],
+    ['Mirpur',    23.8223, 90.3654],
+    ['Motijheel', 23.7330, 90.4172],
 ];
 
 $faqs = [
@@ -110,7 +120,7 @@ include __DIR__ . '/includes/header.php';
 .lf-hero-clean {
   background: linear-gradient(135deg, #0B1120 0%, #132248 65%, #1E3A8A 100%);
   color: #fff;
-  padding: clamp(3rem, 6vw, 4.75rem) 0;
+  padding: clamp(2.75rem, 5vw, 4.25rem) 0;
 }
 .lf-hero-search {
   background: #fff;
@@ -122,7 +132,7 @@ include __DIR__ . '/includes/header.php';
   background: rgba(255, 255, 255, .08);
   border: 1px solid rgba(255, 255, 255, .14);
   border-radius: 18px;
-  padding: 1.5rem;
+  padding: 1.4rem;
 }
 .lf-step-num {
   width: 28px; height: 28px; border-radius: 999px;
@@ -138,13 +148,14 @@ include __DIR__ . '/includes/header.php';
     <div class="row align-items-center g-4 g-lg-5">
       <div class="col-lg-7">
         <span class="trust-pill mb-3">
-          <span class="badge rounded-pill bg-success me-1">Live</span> Verified pros across Dhaka
+          <span class="badge rounded-pill bg-success me-1" data-i18n="Live"><?= e(lf_t('Live')) ?></span>
+          <span data-i18n="Verified pros across Dhaka"><?= e(lf_t('Verified pros across Dhaka')) ?></span>
         </span>
-        <h1 class="display-5 fw-bold lh-sm mb-3">
-          Book a trusted home service pro in 3 simple steps.
+        <h1 class="display-5 fw-bold lh-sm mb-3" data-i18n="Book a trusted home service pro in 3 simple steps.">
+          <?= e(lf_t('Book a trusted home service pro in 3 simple steps.')) ?>
         </h1>
-        <p class="lead text-white-50 mb-4" style="max-width:40rem">
-          Search electricians, plumbers, AC technicians and cleaners with clear upfront pricing.
+        <p class="lead text-white-50 mb-4" style="max-width:40rem" data-i18n="Search electricians, plumbers, AC technicians and cleaners with clear upfront pricing.">
+          <?= e(lf_t('Search electricians, plumbers, AC technicians and cleaners with clear upfront pricing.')) ?>
         </p>
 
         <form action="<?= e(base_url('services.php')) ?>" method="get" class="lf-hero-search mb-3" role="search">
@@ -153,17 +164,18 @@ include __DIR__ . '/includes/header.php';
               <label class="visually-hidden" for="hero-search">Search for a service</label>
               <input id="hero-search" name="q" type="search"
                      class="form-control form-control-lg border-0 shadow-none text-dark"
-                     placeholder="What do you need fixed? e.g. AC servicing, drain, wiring"
+                     placeholder="<?= e(lf_t('What do you need fixed? e.g. AC servicing, drain, wiring')) ?>"
+                     data-i18n-placeholder="What do you need fixed? e.g. AC servicing, drain, wiring"
                      autocomplete="off">
             </div>
             <div class="col-12 col-sm-4 d-grid">
-              <button class="btn btn-primary btn-lg fw-semibold" type="submit">Search</button>
+              <button class="btn btn-primary btn-lg fw-semibold" type="submit" data-i18n="Search"><?= e(lf_t('Search')) ?></button>
             </div>
           </div>
         </form>
 
         <div class="d-flex flex-wrap align-items-center gap-2 small">
-          <span class="text-white-50">Popular:</span>
+          <span class="text-white-50" data-i18n="Popular:"><?= e(lf_t('Popular:')) ?></span>
           <a class="badge bg-white bg-opacity-10 text-white text-decoration-none px-3 py-2 rounded-pill" href="<?= e(base_url('services.php?q=AC')) ?>">AC servicing</a>
           <a class="badge bg-white bg-opacity-10 text-white text-decoration-none px-3 py-2 rounded-pill" href="<?= e(base_url('services.php?q=plumber')) ?>">Plumbing</a>
           <a class="badge bg-white bg-opacity-10 text-white text-decoration-none px-3 py-2 rounded-pill" href="<?= e(base_url('services.php?q=electrician')) ?>">Electrical</a>
@@ -173,21 +185,21 @@ include __DIR__ . '/includes/header.php';
 
       <div class="col-lg-5">
         <div class="lf-step-box">
-          <div class="small text-uppercase fw-bold text-info mb-3" style="letter-spacing:.08em">How booking works</div>
+          <div class="small text-uppercase fw-bold text-info mb-3" style="letter-spacing:.08em" data-i18n="How it works"><?= e(lf_t('How it works')) ?></div>
           <div class="d-grid gap-3 mb-4">
             <?php foreach ($steps as [$num, $title, $desc]): ?>
               <div class="d-flex gap-3 align-items-start">
                 <span class="lf-step-num"><?= e($num) ?></span>
                 <div>
-                  <div class="fw-semibold text-white"><?= e($title) ?></div>
+                  <div class="fw-semibold text-white" data-i18n="<?= e($title) ?>"><?= e(lf_t($title)) ?></div>
                   <div class="small text-white-50"><?= e($desc) ?></div>
                 </div>
               </div>
             <?php endforeach; ?>
           </div>
           <div class="d-flex flex-wrap gap-2">
-            <a class="btn btn-light fw-semibold flex-grow-1" href="<?= e(base_url('providers.php')) ?>">Browse verified pros</a>
-            <a class="btn btn-outline-light" href="<?= e(base_url('register.php')) ?>">Sign up free</a>
+            <a class="btn btn-light fw-semibold flex-grow-1" href="#live-map-finder" data-i18n="Find nearby providers on the map"><?= e(lf_t('Find nearby providers on the map')) ?></a>
+            <a class="btn btn-outline-light" href="<?= e(base_url('register.php')) ?>" data-i18n="Sign up free"><?= e(lf_t('Sign up free')) ?></a>
           </div>
         </div>
       </div>
@@ -196,30 +208,72 @@ include __DIR__ . '/includes/header.php';
     <div class="row g-3 text-center mt-4 pt-4 border-top border-white border-opacity-10">
       <div class="col-6 col-md-3">
         <div class="h3 fw-bold mb-0"><?= number_format($stats['pros']) ?>+</div>
-        <div class="small text-white-50">Verified pros</div>
+        <div class="small text-white-50" data-i18n="Verified pros"><?= e(lf_t('Verified pros')) ?></div>
       </div>
       <div class="col-6 col-md-3">
         <div class="h3 fw-bold mb-0"><?= number_format($stats['services']) ?></div>
-        <div class="small text-white-50">Active services</div>
+        <div class="small text-white-50" data-i18n="Active services"><?= e(lf_t('Active services')) ?></div>
       </div>
       <div class="col-6 col-md-3">
         <div class="h3 fw-bold mb-0"><?= number_format($stats['jobs']) ?></div>
-        <div class="small text-white-50">Jobs completed</div>
+        <div class="small text-white-50" data-i18n="Jobs completed"><?= e(lf_t('Jobs completed')) ?></div>
       </div>
       <div class="col-6 col-md-3">
         <div class="h3 fw-bold text-warning mb-0"><?= $stats['rating'] > 0 ? e(number_format($stats['rating'], 1)) . ' ★' : '—' ?></div>
-        <div class="small text-white-50">Avg rating</div>
+        <div class="small text-white-50" data-i18n="Avg rating"><?= e(lf_t('Avg rating')) ?></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================ Pathao Live Map Finder -->
+<section id="live-map-finder" class="py-5 bg-white">
+  <div class="container">
+    <div class="card p-3 p-md-4" data-live-finder
+         data-endpoint="<?= e(base_url('nearby_providers.php')) ?>"
+         data-tile-url="<?= e(location_tile_url()) ?>"
+         data-initial-lat="23.8103"
+         data-initial-lng="90.4125"
+         data-autoload="true">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+          <h2 class="h4 fw-bold mb-1" data-i18n="Find nearby providers on the map"><?= e(lf_t('Find nearby providers on the map')) ?></h2>
+          <div class="small text-muted-2" data-live-status>Loading nearby verified pros...</div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" data-live-locate data-i18n="Use My Location">
+          <?= e(lf_t('Use My Location')) ?>
+        </button>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+        <?php foreach ($dhakaAreas as [$aName, $aLat, $aLng]): ?>
+          <button type="button" class="badge-filter" data-quick-area data-lat="<?= e((string)$aLat) ?>" data-lng="<?= e((string)$aLng) ?>"><?= e($aName) ?></button>
+        <?php endforeach; ?>
+        <select class="form-select form-select-sm ms-auto" style="max-width:170px" data-live-radius aria-label="Search radius">
+          <option value="5">Within 5 km</option>
+          <option value="15" selected>Within 15 km</option>
+          <option value="30">Within 30 km</option>
+        </select>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-lg-7">
+          <div class="location-map"><div data-live-map-canvas></div></div>
+        </div>
+        <div class="col-lg-5">
+          <div class="d-grid gap-2" data-live-results style="max-height:360px;overflow-y:auto"></div>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
 <!-- ======================================================= 3 Clear Steps -->
-<section id="how" class="py-5 bg-white">
+<section id="how" class="py-5 bg-light">
   <div class="container">
     <div class="text-center mb-4">
-      <h2 class="h3 fw-bold mb-1">From problem to fixed in 3 steps</h2>
-      <p class="text-muted-2 mb-0">Simple, transparent booking without hidden charges.</p>
+      <h2 class="h3 fw-bold mb-1" data-i18n="From problem to fixed in 3 steps"><?= e(lf_t('From problem to fixed in 3 steps')) ?></h2>
+      <p class="text-muted-2 mb-0" data-i18n="Simple, transparent booking without hidden charges."><?= e(lf_t('Simple, transparent booking without hidden charges.')) ?></p>
     </div>
     <div class="row g-3">
       <?php foreach ($steps as [$num, $title, $desc]): ?>
@@ -227,7 +281,7 @@ include __DIR__ . '/includes/header.php';
           <div class="card p-4 h-100">
             <div class="d-flex align-items-center gap-2 mb-2">
               <span class="lf-step-num"><?= e($num) ?></span>
-              <h3 class="h6 fw-bold mb-0"><?= e($title) ?></h3>
+              <h3 class="h6 fw-bold mb-0" data-i18n="<?= e($title) ?>"><?= e(lf_t($title)) ?></h3>
             </div>
             <p class="small text-muted-2 mb-0"><?= e($desc) ?></p>
           </div>
@@ -239,14 +293,13 @@ include __DIR__ . '/includes/header.php';
 
 <!-- ======================================================= Categories -->
 <?php if ($cats): ?>
-<section class="py-5 bg-light">
+<section class="py-5 bg-white">
   <div class="container">
     <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-4">
       <div>
-        <h2 class="h3 fw-bold mb-1">Browse by category</h2>
-        <p class="text-muted-2 mb-0">Choose what you need help with.</p>
+        <h2 class="h3 fw-bold mb-1" data-i18n="Browse by category"><?= e(lf_t('Browse by category')) ?></h2>
       </div>
-      <a class="btn btn-sm btn-outline-primary" href="<?= e(base_url('services.php')) ?>">All services →</a>
+      <a class="btn btn-sm btn-outline-primary" href="<?= e(base_url('services.php')) ?>" data-i18n="All services →"><?= e(lf_t('All services →')) ?></a>
     </div>
     <div class="row g-3">
       <?php foreach ($cats as $c): ?>
@@ -265,14 +318,13 @@ include __DIR__ . '/includes/header.php';
 
 <!-- ================================================ Featured services -->
 <?php if ($featured): ?>
-<section class="py-5 bg-white">
+<section class="py-5 bg-light">
   <div class="container">
     <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-4">
       <div>
-        <h2 class="h3 fw-bold mb-1">Popular services</h2>
-        <p class="text-muted-2 mb-0">Clear starting prices from verified pros.</p>
+        <h2 class="h3 fw-bold mb-1" data-i18n="Popular services"><?= e(lf_t('Popular services')) ?></h2>
       </div>
-      <a class="btn btn-sm btn-outline-primary" href="<?= e(base_url('services.php')) ?>">See all →</a>
+      <a class="btn btn-sm btn-outline-primary" href="<?= e(base_url('services.php')) ?>" data-i18n="See all →"><?= e(lf_t('See all →')) ?></a>
     </div>
     <div class="row g-3">
       <?php foreach ($featured as $s): ?>
@@ -284,7 +336,7 @@ include __DIR__ . '/includes/header.php';
             </div>
             <div class="mt-auto d-flex justify-content-between align-items-center gap-2 pt-3 border-top">
               <div class="fw-bold text-brand">From <?= e(money($s['from_price'] ?? $s['base_price'])) ?></div>
-              <a class="btn btn-sm btn-primary" href="<?= e(base_url('providers.php?service=' . (int)$s['id'])) ?>">Book now</a>
+              <a class="btn btn-sm btn-primary" href="<?= e(base_url('providers.php?service=' . (int)$s['id'])) ?>" data-i18n="Book now"><?= e(lf_t('Book now')) ?></a>
             </div>
           </div>
         </div>
@@ -296,14 +348,13 @@ include __DIR__ . '/includes/header.php';
 
 <!-- ================================================== Top providers -->
 <?php if ($topProviders): ?>
-<section class="py-5 bg-light">
+<section class="py-5 bg-white">
   <div class="container">
     <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-4">
       <div>
-        <h2 class="h3 fw-bold mb-1">Top verified pros</h2>
-        <p class="text-muted-2 mb-0">ID-checked professionals rated by real customers.</p>
+        <h2 class="h3 fw-bold mb-1" data-i18n="Top verified pros"><?= e(lf_t('Top verified pros')) ?></h2>
       </div>
-      <a class="btn btn-sm btn-outline-primary" href="<?= e(base_url('providers.php')) ?>">All pros →</a>
+      <a class="btn btn-sm btn-outline-primary" href="<?= e(base_url('providers.php')) ?>" data-i18n="All pros →"><?= e(lf_t('All pros →')) ?></a>
     </div>
     <div class="row g-3">
       <?php foreach ($topProviders as $p): ?>
@@ -323,7 +374,7 @@ include __DIR__ . '/includes/header.php';
               <div class="fw-bold text-brand">
                 <?= $p['min_price'] !== null ? 'From ' . e(money_short($p['min_price'])) : 'Verified pro' ?>
               </div>
-              <a class="btn btn-sm btn-primary" href="<?= e(base_url('provider.php?id=' . (int)$p['id'])) ?>">View profile</a>
+              <a class="btn btn-sm btn-primary" href="<?= e(base_url('provider.php?id=' . (int)$p['id'])) ?>" data-i18n="View profile"><?= e(lf_t('View profile')) ?></a>
             </div>
           </div>
         </div>
@@ -334,12 +385,12 @@ include __DIR__ . '/includes/header.php';
 <?php endif; ?>
 
 <!-- ========================================================== FAQ -->
-<section id="faq" class="py-5 bg-white">
+<section id="faq" class="py-5 bg-light">
   <div class="container">
     <div class="row g-4 align-items-start">
       <div class="col-lg-4">
-        <h2 class="h3 fw-bold mb-2">Quick answers</h2>
-        <p class="text-muted-2 mb-3">Need something else? <a href="<?= e(base_url('contact.php')) ?>">Contact support</a>.</p>
+        <h2 class="h3 fw-bold mb-2" data-i18n="Quick answers"><?= e(lf_t('Quick answers')) ?></h2>
+        <p class="text-muted-2 mb-3">Need help? <a href="<?= e(base_url('contact.php')) ?>">Contact support</a>.</p>
         <a class="btn btn-outline-primary btn-sm" href="<?= e(base_url('register.php?role=provider')) ?>">Join as a pro</a>
       </div>
       <div class="col-lg-8">
@@ -365,15 +416,14 @@ include __DIR__ . '/includes/header.php';
 </section>
 
 <!-- ==================================================== Closing CTA -->
-<section id="about" class="py-4 bg-light border-top">
+<section id="about" class="py-4 bg-white border-top">
   <div class="container d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
     <div>
-      <div class="fw-bold">Ready to book a pro or offer your services?</div>
-      <div class="small text-muted-2">Create a free account in under a minute.</div>
+      <div class="fw-bold" data-i18n="Ready to book a pro or offer your services?"><?= e(lf_t('Ready to book a pro or offer your services?')) ?></div>
     </div>
     <div class="d-flex flex-wrap gap-2">
-      <a class="btn btn-primary" href="<?= e(base_url('services.php')) ?>">Browse services</a>
-      <a class="btn btn-outline-secondary" href="<?= e(base_url('register.php')) ?>">Create account</a>
+      <a class="btn btn-primary" href="<?= e(base_url('services.php')) ?>" data-i18n="Browse services"><?= e(lf_t('Browse services')) ?></a>
+      <a class="btn btn-outline-secondary" href="<?= e(base_url('register.php')) ?>" data-i18n="Create account"><?= e(lf_t('Create account')) ?></a>
     </div>
   </div>
 </section>

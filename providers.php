@@ -104,8 +104,12 @@ if ($serviceId > 0) {
     }
 }
 
+$hasLiveOnline = localfix_column_exists('provider_profiles', 'is_online');
+$liveSelectCol = $hasLiveOnline ? 'pp.is_online' : 'FALSE AS is_online';
+
 $baseSelect = "SELECT pp.id, pp.bio, pp.experience_years, pp.service_area, pp.city,
                        u.name, u.phone,
+                       $liveSelectCol,
                        (SELECT COALESCE(AVG(r.rating),0) FROM reviews r WHERE r.provider_id = pp.id) AS rating,
                        (SELECT COUNT(*) FROM reviews r WHERE r.provider_id = pp.id) AS review_count,
                        (SELECT COUNT(*) FROM bookings b_done WHERE b_done.provider_id = pp.id AND b_done.status = 'completed') AS completed_count,
@@ -389,22 +393,26 @@ include __DIR__ . '/includes/header.php';
   <div class="row g-2 align-items-center">
     <div class="col-12 col-md-7">
       <label class="visually-hidden" for="q">Search providers</label>
-      <input id="q" name="q" class="form-control" value="<?= e($q) ?>" placeholder="Search by pro name, skill or area...">
+      <input id="q" name="q" class="form-control" value="<?= e($q) ?>"
+             placeholder="<?= e(lf_t('Search by pro name, skill or area...')) ?>"
+             data-i18n-placeholder="Search by pro name, skill or area...">
     </div>
     <div class="col-12 col-md-5 d-flex flex-wrap gap-2">
-      <button class="btn btn-primary flex-grow-1" type="submit">Search</button>
+      <button class="btn btn-primary flex-grow-1" type="submit" data-i18n="Search"><?= e(lf_t('Search')) ?></button>
       <button class="btn btn-outline-secondary" type="button"
               data-bs-toggle="collapse" data-bs-target="#providerFilters"
-              aria-expanded="<?= $advCount > 0 ? 'true' : 'false' ?>" aria-controls="providerFilters">
-        Filters<?= $advCount > 0 ? ' (' . $advCount . ')' : '' ?>
+              aria-expanded="<?= $advCount > 0 ? 'true' : 'false' ?>" aria-controls="providerFilters"
+              data-i18n="Filters">
+        <?= e(lf_t('Filters')) ?><?= $advCount > 0 ? ' (' . $advCount . ')' : '' ?>
       </button>
       <button class="btn btn-<?= $hasNearbySearch ? 'info' : 'outline-secondary' ?>" type="button"
               data-bs-toggle="collapse" data-bs-target="#nearbyFinder"
-              aria-expanded="<?= $hasNearbySearch ? 'true' : 'false' ?>" aria-controls="nearbyFinder">
-        📍 Near me
+              aria-expanded="<?= $hasNearbySearch ? 'true' : 'false' ?>" aria-controls="nearbyFinder"
+              data-i18n="Near me">
+        📍 <?= e(lf_t('Near me')) ?>
       </button>
       <?php if ($q !== '' || $area !== '' || $advCount > 0): ?>
-        <a class="btn btn-outline-secondary" href="<?= e(base_url($service ? 'providers.php?service=' . (int)$service['id'] : 'providers.php')) ?>" title="Reset filters">Reset</a>
+        <a class="btn btn-outline-secondary" href="<?= e(base_url($service ? 'providers.php?service=' . (int)$service['id'] : 'providers.php')) ?>" data-i18n="Reset"><?= e(lf_t('Reset')) ?></a>
       <?php endif; ?>
     </div>
   </div>
@@ -467,59 +475,53 @@ include __DIR__ . '/includes/header.php';
 </div>
 
 <div class="collapse<?= $hasNearbySearch ? ' show' : '' ?> mb-4" id="nearbyFinder">
-<div class="card p-3 p-lg-4" data-location-map data-map-mode="nearby"
-     data-tile-url="<?= e(location_tile_url()) ?>"
-     data-initial-lat="<?= e((string)($nearbyPoint['latitude'] ?? '23.8103')) ?>"
-     data-initial-lng="<?= e((string)($nearbyPoint['longitude'] ?? '90.4125')) ?>"
-     data-has-search-point="<?= $nearbyPoint ? 'true' : 'false' ?>"
-     data-provider-markers="<?= e(json_encode($nearbyMarkers, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>">
-  <h2 class="h6 fw-semibold mb-1">Find verified providers nearby</h2>
-  <p class="form-hint">Search in English or Bangla, select a result, or click the map. Your search coordinates stay private. Provider pins show approximate, provider-selected service areas.</p>
-  <div data-location-search data-endpoint="<?= e(base_url('location_search.php')) ?>" class="d-flex flex-wrap gap-2 mb-2">
-    <?= csrf_field() ?>
-    <input name="query" class="form-control flex-grow-1" maxlength="200" autocomplete="off" lang="bn"
-           placeholder="Search an area (e.g. Dhanmondi or ধানমন্ডি)">
-    <button class="btn btn-outline-primary" type="button" data-search-location>Search area</button>
-  </div>
-  <div class="location-map-results d-grid gap-1 mb-2" data-location-results></div>
-  <div class="location-map"><div data-map-canvas></div></div>
-  <div class="map-legend d-flex flex-wrap gap-3 small mt-2" aria-label="Map legend">
-    <span><i class="map-legend-dot map-legend-customer"></i>Your search location</span>
-    <span><i class="map-legend-dot map-legend-provider"></i>Verified provider service area</span>
-    <span><i class="map-legend-dot map-legend-selected"></i>Selected provider</span>
-  </div>
-  <div class="d-flex flex-wrap gap-2 mt-2">
-    <button class="btn btn-sm btn-outline-secondary" type="button" data-current-location>Use my current location</button>
-    <span class="small text-muted-2 align-self-center" data-map-status aria-live="polite"></span>
-  </div>
-  <form method="post" action="<?= e(base_url('providers.php' . ($serviceId > 0 ? '?service=' . $serviceId : ''))) ?>"
-        data-nearby-form class="row g-2 align-items-end mt-2">
-    <?= csrf_field() ?>
-    <input type="hidden" name="action" value="nearby">
-    <input type="hidden" name="latitude" value="<?= e((string)($nearbyPoint['latitude'] ?? '')) ?>" data-map-latitude>
-    <input type="hidden" name="longitude" value="<?= e((string)($nearbyPoint['longitude'] ?? '')) ?>" data-map-longitude>
-    <div class="col-auto">
-      <label class="form-label" for="nearby-radius">Within</label>
-      <select class="form-select" id="nearby-radius" name="radius">
-        <?php foreach ([5, 10, 20, 50] as $radiusOption): ?>
-          <option value="<?= $radiusOption ?>"<?= $nearbyRadius === (float)$radiusOption ? ' selected' : ($nearbyRadius === 0.0 && $radiusOption === 10 ? ' selected' : '') ?>>
-            <?= $radiusOption ?> km
-          </option>
-        <?php endforeach; ?>
-      </select>
-    </div>
-    <div class="col-auto">
-      <button class="btn btn-primary" type="submit">Find nearby providers</button>
-    </div>
-    <?php if ($nearbyPoint && $nearbyRadius >= 1 && $nearbyRadius <= 50): ?>
-      <?php $clearParams = $_GET; $clearParams['clear_nearby'] = '1'; unset($clearParams['page']); ?>
-      <div class="col-auto">
-        <a class="btn btn-outline-secondary" href="<?= e(base_url('providers.php?' . http_build_query($clearParams))) ?>">Clear nearby filter</a>
+  <?php
+  $dhakaAreas = [
+      ['Dhanmondi', 23.7461, 90.3742],
+      ['Gulshan',   23.7925, 90.4078],
+      ['Banani',    23.7937, 90.4066],
+      ['Uttara',    23.8759, 90.3795],
+      ['Mirpur',    23.8223, 90.3654],
+      ['Motijheel', 23.7330, 90.4172],
+  ];
+  ?>
+  <div class="card p-3 p-lg-4" data-live-finder
+       data-endpoint="<?= e(base_url('nearby_providers.php')) ?>"
+       data-tile-url="<?= e(location_tile_url()) ?>"
+       data-service-id="<?= (int)$serviceId ?>"
+       data-initial-lat="<?= e((string)($nearbyPoint['latitude'] ?? '23.8103')) ?>"
+       data-initial-lng="<?= e((string)($nearbyPoint['longitude'] ?? '90.4125')) ?>"
+       data-autoload="<?= $hasNearbySearch ? 'true' : 'false' ?>">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <div>
+        <h2 class="h6 fw-semibold mb-1" data-i18n="Find nearby providers on the map"><?= e(lf_t('Find nearby providers on the map')) ?></h2>
+        <div class="small text-muted-2" data-live-status>Tap Use My Location or pick an area pin.</div>
       </div>
-      <div class="col-12 small text-muted-2">Showing providers within <?= e((string)$nearbyRadius) ?> km.</div>
-    <?php endif; ?>
-  </form>
-</div>
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <select class="form-select form-select-sm" style="width:auto" data-live-radius aria-label="Search radius">
+          <option value="5">5 km</option>
+          <option value="15" selected>15 km</option>
+          <option value="30">30 km</option>
+        </select>
+        <button type="button" class="btn btn-sm btn-primary" data-live-locate data-i18n="Use My Location">
+          <?= e(lf_t('Use My Location')) ?>
+        </button>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <?php foreach ($dhakaAreas as [$aName, $aLat, $aLng]): ?>
+        <button type="button" class="badge-filter" data-quick-area data-lat="<?= e((string)$aLat) ?>" data-lng="<?= e((string)$aLng) ?>"><?= e($aName) ?></button>
+      <?php endforeach; ?>
+    </div>
+    <div class="row g-3">
+      <div class="col-lg-7">
+        <div class="location-map"><div data-live-map-canvas></div></div>
+      </div>
+      <div class="col-lg-5">
+        <div class="d-grid gap-2" data-live-results style="max-height:360px;overflow-y:auto"></div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <?php if (!$providers): ?>
@@ -579,6 +581,9 @@ include __DIR__ . '/includes/header.php';
                   <a class="text-decoration-none text-dark" href="<?= e(base_url('provider.php?id=' . (int)$pr['id'])) ?>">
                     <?= e($pr['name']) ?>
                   </a>
+                  <?php if (!empty($pr['is_online'])): ?>
+                    <span class="badge bg-success-subtle text-success-emphasis ms-1" data-i18n="Online"><?= e(lf_t('Online')) ?></span>
+                  <?php endif; ?>
                 </h2>
                 <?php if ($favEnabled): ?>
                   <form method="post" action="<?= e(base_url('favorite_provider.php')) ?>" data-favorite-form class="flex-shrink-0">
@@ -614,18 +619,21 @@ include __DIR__ . '/includes/header.php';
             </div>
             <?php if ($service && $canBook): ?>
               <a class="btn btn-sm btn-primary"
-                 href="<?= e(base_url('book.php?provider=' . (int)$pr['id'] . '&service=' . (int)$service['id'])) ?>">
-                Book now
+                 href="<?= e(base_url('book.php?provider=' . (int)$pr['id'] . '&service=' . (int)$service['id'])) ?>"
+                 data-i18n="Book now">
+                <?= e(lf_t('Book now')) ?>
               </a>
             <?php elseif ($service && !$canBook): ?>
               <a class="btn btn-sm btn-outline-primary"
-                 href="<?= e(base_url('login.php?' . http_build_query(['return' => 'book.php?provider=' . (int)$pr['id'] . '&service=' . (int)$service['id']]))) ?>">
-                Sign in to book
+                 href="<?= e(base_url('login.php?' . http_build_query(['return' => 'book.php?provider=' . (int)$pr['id'] . '&service=' . (int)$service['id']]))) ?>"
+                 data-i18n="Sign in">
+                <?= e(lf_t('Sign in')) ?>
               </a>
             <?php else: ?>
               <a class="btn btn-sm btn-primary"
-                 href="<?= e(base_url('provider.php?id=' . (int)$pr['id'])) ?>">
-                View profile
+                 href="<?= e(base_url('provider.php?id=' . (int)$pr['id'])) ?>"
+                 data-i18n="View profile">
+                <?= e(lf_t('View profile')) ?>
               </a>
             <?php endif; ?>
           </div>

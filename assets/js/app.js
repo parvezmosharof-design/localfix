@@ -1024,5 +1024,502 @@
       });
     });
 
+    /* -- Language (বাংলা | EN) & Dark/Light Theme Controller ----------- */
+    var i18nEl = document.getElementById('lf-i18n-data');
+    var i18nDict = {};
+    if (i18nEl && i18nEl.textContent) {
+      try { i18nDict = JSON.parse(i18nEl.textContent) || {}; } catch (_e) {}
+    }
+    var lfLang = (document.documentElement.lang === 'bn') ? 'bn' : 'en';
+    var lfT = function (enKey) {
+      if (lfLang === 'bn' && i18nDict[enKey]) { return i18nDict[enKey]; }
+      return enKey;
+    };
+
+    var applyI18n = function (lang) {
+      lfLang = (lang === 'bn') ? 'bn' : 'en';
+      document.documentElement.lang = lfLang;
+      try { localStorage.setItem('lf_lang', lfLang); } catch (_e) {}
+      document.cookie = 'lf_lang=' + lfLang + ';path=/;max-age=31536000;SameSite=Lax';
+
+      document.querySelectorAll('[data-lang-choice]').forEach(function (btn) {
+        btn.classList.toggle('is-active', btn.dataset.langChoice === lfLang);
+      });
+      document.querySelectorAll('[data-i18n]').forEach(function (el) {
+        var key = el.dataset.i18n;
+        if (!key) { return; }
+        el.textContent = lfT(key);
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(function (el) {
+        var key = el.dataset.i18nPlaceholder;
+        if (key) { el.setAttribute('placeholder', lfT(key)); }
+      });
+      document.querySelectorAll('[data-i18n-title]').forEach(function (el) {
+        var key = el.dataset.i18nTitle;
+        if (key) { el.setAttribute('title', lfT(key)); }
+      });
+      document.dispatchEvent(new CustomEvent('lf:langchange', { detail: { lang: lfLang } }));
+    };
+
+    document.querySelectorAll('[data-lang-choice]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        applyI18n(btn.dataset.langChoice);
+      });
+    });
+
+    var applyTheme = function (theme) {
+      var next = (theme === 'dark') ? 'dark' : 'light';
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem('lf_theme', next); } catch (_e) {}
+      document.cookie = 'lf_theme=' + next + ';path=/;max-age=31536000;SameSite=Lax';
+      document.querySelectorAll('[data-theme-icon]').forEach(function (ic) {
+        ic.textContent = (next === 'dark') ? '☀️' : '🌙';
+      });
+    };
+
+    document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var curr = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+        applyTheme(curr === 'dark' ? 'light' : 'dark');
+      });
+    });
+    applyTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+
+    /* -- Pathao-Style Live Map Finder ([data-live-finder]) -------------- */
+    document.querySelectorAll('[data-live-finder]').forEach(function (widget) {
+      var mapBox = widget.querySelector('[data-live-map-canvas]');
+      var resultsEl = widget.querySelector('[data-live-results]');
+      var statusEl = widget.querySelector('[data-live-status]');
+      var locateBtn = widget.querySelector('[data-live-locate]');
+      var serviceSelect = widget.querySelector('[data-live-service]');
+      var radiusSelect = widget.querySelector('[data-live-radius]');
+      var endpoint = widget.dataset.endpoint || 'nearby_providers.php';
+      if (!mapBox || !window.L) { return; }
+
+      var initLat = parseFloat(widget.dataset.initialLat) || 23.8103;
+      var initLng = parseFloat(widget.dataset.initialLng) || 90.4125;
+      var map = L.map(mapBox, { scrollWheelZoom: false }).setView([initLat, initLng], 13);
+      L.tileLayer(widget.dataset.tileUrl || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(map);
+
+      var makePin = function (variant) {
+        return L.divIcon({
+          className: 'lf-leaflet-icon',
+          html: '<span class="lf-map-marker lf-map-marker-' + variant + '"></span>',
+          iconSize: [24, 24],
+          iconAnchor: [12, 12],
+          popupAnchor: [0, -12]
+        });
+      };
+
+      var userMarker = L.marker([initLat, initLng], { draggable: true, icon: makePin('customer') }).addTo(map);
+      var proLayer = L.layerGroup().addTo(map);
+      var lastProviders = [];
+
+      var setLiveStatus = function (msg) {
+        if (statusEl) { statusEl.textContent = msg; }
+      };
+
+      var renderResults = function (providers) {
+        lastProviders = providers || [];
+        proLayer.clearLayers();
+        if (resultsEl) { resultsEl.textContent = ''; }
+
+        if (!providers || !providers.length) {
+          setLiveStatus(lfLang === 'bn' ? 'এই এলাকার কাছাকাছি কোনো প্রোভাইডার পাওয়া যায়নি।' : 'No verified pros found within this radius. Try increasing radius or picking another area.');
+          if (resultsEl) {
+            var empty = document.createElement('div');
+            empty.className = 'small text-muted-2 py-2';
+            empty.textContent = lfLang === 'bn' ? 'ম্যাপে অন্য এলাকা বেছে নিন বা রেডিয়াস বাড়ান।' : 'Try selecting another Dhaka area or increasing distance.';
+            resultsEl.appendChild(empty);
+          }
+          return;
+        }
+
+        setLiveStatus(providers.length + (lfLang === 'bn' ? ' জন প্রোভাইডার কাছাকাছি পাওয়া গেছে' : ' nearby verified pros found'));
+        var bounds = L.latLngBounds([userMarker.getLatLng()]);
+
+        providers.forEach(function (pro) {
+          var pin = L.marker([pro.latitude, pro.longitude], {
+            icon: makePin(pro.is_online ? 'online' : 'provider')
+          });
+
+          var popup = document.createElement('div');
+          popup.style.minWidth = '175px';
+          var title = document.createElement('div');
+          title.className = 'fw-bold small mb-1';
+          title.textContent = pro.name + (pro.is_online ? ' (' + lfT('Online') + ')' : '');
+          var meta = document.createElement('div');
+          meta.className = 'small text-muted mb-1';
+          meta.textContent = pro.distance_km.toFixed(1) + ' ' + lfT('km away') + ' · ★ ' + (pro.review_count > 0 ? pro.rating.toFixed(1) : 'New');
+          var rate = document.createElement('div');
+          rate.className = 'small fw-semibold mb-2';
+          rate.textContent = (pro.service_name ? pro.service_name + ': ' : '') + pro.price_label;
+          var cta = document.createElement('a');
+          cta.href = pro.book_url;
+          cta.className = 'btn btn-primary btn-sm w-100';
+          cta.textContent = lfT('Select & Request');
+          popup.append(title, meta, rate, cta);
+          pin.bindPopup(popup);
+          pin.addTo(proLayer);
+          bounds.extend([pro.latitude, pro.longitude]);
+
+          if (resultsEl) {
+            var card = document.createElement('div');
+            card.className = 'border rounded-3 p-2 px-3 d-flex justify-content-between align-items-center gap-2';
+
+            var left = document.createElement('div');
+            left.className = 'min-w-0';
+            var nameRow = document.createElement('div');
+            nameRow.className = 'small fw-semibold text-truncate';
+            nameRow.textContent = pro.name + ' ';
+            if (pro.is_online) {
+              var onBadge = document.createElement('span');
+              onBadge.className = 'badge bg-success-subtle text-success-emphasis ms-1';
+              onBadge.textContent = lfT('Online');
+              nameRow.appendChild(onBadge);
+            }
+            var infoRow = document.createElement('div');
+            infoRow.className = 'small text-muted-2 text-truncate';
+            infoRow.textContent = '📍 ' + pro.area + ' · ' + pro.distance_km.toFixed(1) + ' km · ★ ' + (pro.review_count > 0 ? pro.rating.toFixed(1) : 'New') + ' · ' + pro.price_label;
+            left.append(nameRow, infoRow);
+
+            var btn = document.createElement('a');
+            btn.href = pro.book_url;
+            btn.className = 'btn btn-sm btn-primary text-nowrap';
+            btn.textContent = lfT('Select & Request');
+            card.append(left, btn);
+            resultsEl.appendChild(card);
+          }
+        });
+
+        map.fitBounds(bounds.pad(0.18), { maxZoom: 14 });
+      };
+
+      var fetchNearby = function (lat, lng) {
+        var r = radiusSelect ? radiusSelect.value : '15';
+        var sid = serviceSelect ? serviceSelect.value : (widget.dataset.serviceId || '0');
+        var url = endpoint + '?lat=' + encodeURIComponent(lat.toFixed(6)) + '&lng=' + encodeURIComponent(lng.toFixed(6)) + '&radius=' + encodeURIComponent(r) + '&service_id=' + encodeURIComponent(sid);
+        setLiveStatus(lfLang === 'bn' ? 'কাছাকাছি প্রোভাইডার খোঁজা হচ্ছে...' : 'Finding nearby pros...');
+        fetch(url, { credentials: 'same-origin' })
+          .then(function (resp) { return resp.ok ? resp.json() : null; })
+          .then(function (data) {
+            if (!data || !data.ok) {
+              setLiveStatus('Could not load nearby pros.');
+              return;
+            }
+            renderResults(data.providers || []);
+          })
+          .catch(function () {
+            setLiveStatus('Could not reach nearby search.');
+          });
+      };
+
+      userMarker.on('dragend', function () {
+        var pos = userMarker.getLatLng();
+        fetchNearby(pos.lat, pos.lng);
+      });
+      map.on('click', function (ev) {
+        userMarker.setLatLng(ev.latlng);
+        fetchNearby(ev.latlng.lat, ev.latlng.lng);
+      });
+
+      if (locateBtn) {
+        locateBtn.addEventListener('click', function () {
+          if (!navigator.geolocation) {
+            setLiveStatus('Geolocation is not supported in this browser.');
+            return;
+          }
+          locateBtn.disabled = true;
+          setLiveStatus(lfT('Detecting your location...'));
+          navigator.geolocation.getCurrentPosition(function (pos) {
+            locateBtn.disabled = false;
+            var ll = L.latLng(pos.coords.latitude, pos.coords.longitude);
+            userMarker.setLatLng(ll);
+            map.setView(ll, 14);
+            fetchNearby(ll.lat, ll.lng);
+          }, function () {
+            locateBtn.disabled = false;
+            setLiveStatus('Permission denied or unavailable. Tap a Dhaka area or click the map.');
+          }, { enableHighAccuracy: true, timeout: 9000, maximumAge: 60000 });
+        });
+      }
+
+      widget.querySelectorAll('[data-quick-area]').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var lat = parseFloat(chip.dataset.lat);
+          var lng = parseFloat(chip.dataset.lng);
+          if (!Number.isFinite(lat) || !Number.isFinite(lng)) { return; }
+          var ll = L.latLng(lat, lng);
+          userMarker.setLatLng(ll);
+          map.setView(ll, 13);
+          fetchNearby(lat, lng);
+        });
+      });
+
+      if (serviceSelect) {
+        serviceSelect.addEventListener('change', function () {
+          var pos = userMarker.getLatLng();
+          fetchNearby(pos.lat, pos.lng);
+        });
+      }
+      if (radiusSelect) {
+        radiusSelect.addEventListener('change', function () {
+          var pos = userMarker.getLatLng();
+          fetchNearby(pos.lat, pos.lng);
+        });
+      }
+
+      document.addEventListener('lf:langchange', function () {
+        if (lastProviders.length) { renderResults(lastProviders); }
+      });
+
+      var collapseParent = widget.closest('.collapse');
+      if (collapseParent) {
+        collapseParent.addEventListener('shown.bs.collapse', function () {
+          map.invalidateSize();
+          if (!lastProviders.length) {
+            var pos = userMarker.getLatLng();
+            fetchNearby(pos.lat, pos.lng);
+          }
+        });
+      }
+      if (widget.dataset.autoload === 'true') {
+        fetchNearby(initLat, initLng);
+      }
+    });
+
+    /* -- Provider Live Online & Location Toggle ------------------------- */
+    document.querySelectorAll('[data-provider-online-widget]').forEach(function (widget) {
+      var toggle = widget.querySelector('[data-online-toggle]');
+      var shareBtn = widget.querySelector('[data-share-live-loc]');
+      var pill = widget.querySelector('[data-online-pill]');
+      var pillText = widget.querySelector('[data-online-pill-text]');
+      var hint = widget.querySelector('[data-online-hint]');
+      var form = widget.querySelector('form[data-online-form]');
+      var csrfInput = form ? form.querySelector('input[name="csrf_token"]') : null;
+      var endpoint = widget.dataset.endpoint || 'live_status.php';
+      if (!toggle || !form) { return; }
+
+      var sendState = function (isOnline, lat, lng) {
+        var fd = new FormData();
+        fd.append('csrf_token', csrfInput ? csrfInput.value : '');
+        fd.append('is_online', isOnline ? '1' : '0');
+        if (lat !== null && lng !== null) {
+          fd.append('latitude', String(lat.toFixed(7)));
+          fd.append('longitude', String(lng.toFixed(7)));
+        }
+        if (hint) { hint.textContent = 'Updating...'; }
+        fetch(endpoint, {
+          method: 'POST',
+          body: fd,
+          headers: { 'X-Requested-With': 'fetch' },
+          credentials: 'same-origin'
+        }).then(function (resp) {
+          return resp.json().catch(function () { return null; });
+        }).then(function (data) {
+          if (!data || !data.ok) {
+            toggle.checked = !isOnline;
+            if (hint) { hint.textContent = (data && data.message) ? data.message : 'Could not update status.'; }
+            return;
+          }
+          if (pill) {
+            pill.classList.toggle('is-online', !!data.is_online);
+            pill.classList.toggle('is-offline', !data.is_online);
+          }
+          if (pillText) {
+            pillText.dataset.i18n = data.is_online ? 'Online' : 'Offline';
+            pillText.textContent = lfT(data.is_online ? 'Online' : 'Offline');
+          }
+          if (hint) { hint.textContent = data.message || ''; }
+        }).catch(function () {
+          toggle.checked = !isOnline;
+          if (hint) { hint.textContent = 'Network error. Please retry.'; }
+        });
+      };
+
+      var triggerWithGeo = function (wantOnline) {
+        if (!wantOnline || !navigator.geolocation) {
+          sendState(wantOnline, null, null);
+          return;
+        }
+        if (hint) { hint.textContent = lfT('Detecting your location...'); }
+        navigator.geolocation.getCurrentPosition(function (pos) {
+          sendState(true, pos.coords.latitude, pos.coords.longitude);
+        }, function () {
+          sendState(true, null, null);
+        }, { enableHighAccuracy: true, timeout: 7000, maximumAge: 60000 });
+      };
+
+      toggle.addEventListener('change', function () {
+        triggerWithGeo(toggle.checked);
+      });
+      if (shareBtn) {
+        shareBtn.addEventListener('click', function () {
+          toggle.checked = true;
+          triggerWithGeo(true);
+        });
+      }
+    });
+
+    /* -- Dual-Marker Live Tracking Map (booking.php) -------------------- */
+    document.querySelectorAll('[data-live-booking-map]').forEach(function (widget) {
+      var box = widget.querySelector('[data-map-canvas]');
+      var status = widget.querySelector('[data-live-distance]');
+      if (!box || !window.L) { return; }
+
+      var cLat = parseFloat(widget.dataset.customerLat);
+      var cLng = parseFloat(widget.dataset.customerLng);
+      var pLat = parseFloat(widget.dataset.providerLat);
+      var pLng = parseFloat(widget.dataset.providerLng);
+      var hasC = Number.isFinite(cLat) && Number.isFinite(cLng);
+      var hasP = Number.isFinite(pLat) && Number.isFinite(pLng);
+      if (!hasC && !hasP) { return; }
+
+      var center = hasC ? [cLat, cLng] : [pLat, pLng];
+      var map = L.map(box, { scrollWheelZoom: false }).setView(center, 14);
+      L.tileLayer(widget.dataset.tileUrl || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(map);
+
+      var makePin = function (variant) {
+        return L.divIcon({
+          className: 'lf-leaflet-icon',
+          html: '<span class="lf-map-marker lf-map-marker-' + variant + '"></span>',
+          iconSize: [24, 24],
+          iconAnchor: [12, 12]
+        });
+      };
+
+      var pts = [];
+      if (hasC) {
+        L.marker([cLat, cLng], { icon: makePin('customer') }).addTo(map).bindPopup(lfT('Customer'));
+        pts.push([cLat, cLng]);
+      }
+      if (hasP) {
+        L.marker([pLat, pLng], { icon: makePin('online') }).addTo(map).bindPopup(lfT('Provider'));
+        pts.push([pLat, pLng]);
+      }
+      if (hasC && hasP) {
+        L.polyline(pts, { color: '#2563eb', weight: 3, dashArray: '6, 8' }).addTo(map);
+        map.fitBounds(L.latLngBounds(pts).pad(0.25), { maxZoom: 15 });
+        var km = map.distance([cLat, cLng], [pLat, pLng]) / 1000;
+        if (status) {
+          status.textContent = km.toFixed(1) + ' km apart';
+        }
+      }
+    });
+
+    /* -- Lightweight Booking Chat Inbox ([data-booking-chat]) ----------- */
+    document.querySelectorAll('[data-booking-chat]').forEach(function (widget) {
+      var box = widget.querySelector('[data-chat-messages]');
+      var form = widget.querySelector('[data-chat-form]');
+      var input = widget.querySelector('[data-chat-input]');
+      var sendBtn = widget.querySelector('[data-chat-send]');
+      var statusEl = widget.querySelector('[data-chat-status]');
+      var endpoint = widget.dataset.endpoint || 'booking_chat.php';
+      var bookingId = widget.dataset.bookingId || '0';
+      var pollActive = widget.dataset.poll === 'true';
+      if (!box || bookingId === '0') { return; }
+
+      var lastId = 0;
+      var renderedIds = {};
+      var fetching = false;
+
+      var appendMessages = function (items) {
+        if (!Array.isArray(items) || !items.length) { return; }
+        var placeholder = box.querySelector('[data-chat-empty]');
+        if (placeholder) { placeholder.remove(); }
+
+        items.forEach(function (msg) {
+          if (renderedIds[msg.id]) { return; }
+          renderedIds[msg.id] = true;
+          if (msg.id > lastId) { lastId = msg.id; }
+
+          var wrap = document.createElement('div');
+          wrap.className = 'lf-chat-msg ' + (msg.is_mine ? 'is-mine' : 'is-theirs');
+
+          var text = document.createElement('div');
+          text.textContent = msg.message || '';
+
+          var meta = document.createElement('div');
+          meta.className = 'lf-chat-meta';
+          meta.textContent = (msg.is_mine ? 'You' : (msg.sender_name || 'User')) + ' · ' + (msg.time_label || '');
+
+          wrap.append(text, meta);
+          box.appendChild(wrap);
+        });
+        box.scrollTop = box.scrollHeight;
+      };
+
+      var loadMessages = function () {
+        if (fetching) { return; }
+        fetching = true;
+        fetch(endpoint + '?booking_id=' + encodeURIComponent(bookingId) + '&after_id=' + encodeURIComponent(String(lastId)), {
+          credentials: 'same-origin'
+        }).then(function (resp) { return resp.ok ? resp.json() : null; })
+          .then(function (data) {
+            if (!data || !data.ok) { return; }
+            if (data.migration_pending) {
+              if (statusEl) { statusEl.textContent = 'Run SQL migration to enable live chat.'; }
+              pollActive = false;
+              return;
+            }
+            if (Array.isArray(data.messages) && data.messages.length) {
+              appendMessages(data.messages);
+            } else if (lastId === 0 && !box.querySelector('[data-chat-empty]')) {
+              var empty = document.createElement('div');
+              empty.className = 'small text-muted-2 text-center my-auto';
+              empty.dataset.chatEmpty = '1';
+              empty.textContent = 'No messages yet. Say hello to coordinate arrival.';
+              box.appendChild(empty);
+            }
+          })
+          .finally(function () { fetching = false; });
+      };
+
+      if (form && input) {
+        form.addEventListener('submit', function (evt) {
+          evt.preventDefault();
+          var text = input.value.trim();
+          if (!text) { return; }
+          if (sendBtn) { sendBtn.disabled = true; }
+          if (statusEl) { statusEl.textContent = ''; }
+
+          var fd = new FormData(form);
+          fetch(endpoint, {
+            method: 'POST',
+            body: fd,
+            credentials: 'same-origin'
+          }).then(function (resp) { return resp.json().catch(function () { return null; }); })
+            .then(function (data) {
+              if (!data || !data.ok) {
+                if (statusEl) { statusEl.textContent = (data && data.message) ? data.message : 'Could not send message.'; }
+                return;
+              }
+              input.value = '';
+              if (data.message) { appendMessages([data.message]); }
+            })
+            .catch(function () {
+              if (statusEl) { statusEl.textContent = 'Network error. Please try again.'; }
+            })
+            .finally(function () {
+              if (sendBtn) { sendBtn.disabled = false; }
+              input.focus();
+            });
+        });
+      }
+
+      loadMessages();
+      if (pollActive) {
+        setInterval(function () {
+          if (!document.hidden) { loadMessages(); }
+        }, 4500);
+      }
+    });
+
   });
 })();

@@ -135,7 +135,7 @@ include __DIR__ . '/includes/header.php';
 
 <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
   <div>
-    <h1 class="h3 page-title mb-1"><?= $activeCat ? e($activeCat['icon'] . ' ' . $activeCat['name']) : 'Browse services' ?></h1>
+    <h1 class="h3 page-title mb-1"><?= $activeCat ? e($activeCat['icon'] . ' ' . $activeCat['name']) : '<span data-i18n="Browse services">' . e(lf_t('Browse services')) . '</span>' ?></h1>
     <p class="text-muted-2 mb-0">
       <?= e($p['total']) ?> service<?= $p['total'] === 1 ? '' : 's' ?>
       <?= $q !== '' ? 'matching “' . e($q) . '”' : '' ?>
@@ -150,17 +150,19 @@ include __DIR__ . '/includes/header.php';
     <div class="col-12 col-md-8">
       <label class="visually-hidden" for="q">Search services</label>
       <input id="q" name="q" class="form-control" value="<?= e($q) ?>"
-             placeholder="Search services... e.g. AC servicing, drain, rewiring">
+             placeholder="<?= e(lf_t('Search services... e.g. AC servicing, drain, rewiring')) ?>"
+             data-i18n-placeholder="Search services... e.g. AC servicing, drain, rewiring">
     </div>
     <div class="col-12 col-md-4 d-flex gap-2">
-      <button class="btn btn-primary flex-grow-1" type="submit">Search</button>
+      <button class="btn btn-primary flex-grow-1" type="submit" data-i18n="Search"><?= e(lf_t('Search')) ?></button>
       <button class="btn btn-outline-secondary" type="button"
               data-bs-toggle="collapse" data-bs-target="#serviceFilters"
-              aria-expanded="<?= $advCount > 0 ? 'true' : 'false' ?>" aria-controls="serviceFilters">
-        Filters<?= $advCount > 0 ? ' (' . $advCount . ')' : '' ?>
+              aria-expanded="<?= $advCount > 0 ? 'true' : 'false' ?>" aria-controls="serviceFilters"
+              data-i18n="Filters">
+        <?= e(lf_t('Filters')) ?><?= $advCount > 0 ? ' (' . $advCount . ')' : '' ?>
       </button>
       <?php if ($q !== '' || $cat > 0 || $advCount > 0): ?>
-        <a class="btn btn-outline-secondary" href="<?= e(base_url('services.php')) ?>" title="Clear all filters">Reset</a>
+        <a class="btn btn-outline-secondary" href="<?= e(base_url('services.php')) ?>" data-i18n="Reset"><?= e(lf_t('Reset')) ?></a>
       <?php endif; ?>
     </div>
   </div>
@@ -243,7 +245,7 @@ include __DIR__ . '/includes/header.php';
           <div class="mt-auto d-flex justify-content-between align-items-center gap-2 pt-3 border-top">
             <span class="fw-bold text-brand">From <?= e(money($s['display_price'])) ?></span>
             <?php if ((int)$s['provider_count'] > 0): ?>
-              <a class="btn btn-sm btn-primary" href="<?= e(base_url('providers.php?' . http_build_query($proLinkParams))) ?>">Book now</a>
+              <a class="btn btn-sm btn-primary" href="<?= e(base_url('providers.php?' . http_build_query($proLinkParams))) ?>" data-i18n="Book now"><?= e(lf_t('Book now')) ?></a>
             <?php else: ?>
               <span class="badge bg-light text-muted border">Coming soon</span>
             <?php endif; ?>
