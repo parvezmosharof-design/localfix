@@ -16,13 +16,18 @@ $sStmt->execute([$uid]);
 $stats = $sStmt->fetch();
 
 $spentStmt = $pdo->prepare(
-    "SELECT COALESCE(SUM(p.amount), 0)
+    "SELECT COALESCE(SUM(CASE WHEN p.status = 'paid' THEN p.amount ELSE 0 END), 0) AS paid_total,
+            COALESCE(SUM(CASE WHEN p.status = 'refunded' THEN p.amount ELSE 0 END), 0) AS refunded_total,
+            COALESCE(SUM(CASE WHEN p.status = 'paid' THEN 1 ELSE 0 END), 0) AS paid_count
        FROM payments p
        JOIN bookings b ON b.id = p.booking_id
-      WHERE b.customer_id = ? AND p.status = 'paid'"
+      WHERE b.customer_id = ?"
 );
 $spentStmt->execute([$uid]);
-$spent = (float)$spentStmt->fetchColumn();
+$paySummary = $spentStmt->fetch() ?: [];
+$spent = (float)($paySummary['paid_total'] ?? 0);
+$refundedTotal = (float)($paySummary['refunded_total'] ?? 0);
+$paidCount = (int)($paySummary['paid_count'] ?? 0);
 
 $unpaidStmt = $pdo->prepare(
     "SELECT COUNT(*) FROM bookings
@@ -42,7 +47,8 @@ $toReview = (int)$toReviewStmt->fetchColumn();
 
 // The next job the customer still has to think about.
 $nextSt = $pdo->prepare(
-    "SELECT b.*, s.name AS service_name, u.name AS provider_name, u.phone AS provider_phone
+    "SELECT b.*, s.name AS service_name, u.name AS provider_name, u.phone AS provider_phone,
+            EXISTS (SELECT 1 FROM complaints cp WHERE cp.booking_id = b.id AND cp.status IN ('open', 'investigating')) AS has_dispute
        FROM bookings b
        JOIN services s        ON s.id = b.service_id
        JOIN provider_profiles pp ON pp.id = b.provider_id
@@ -58,7 +64,8 @@ $next = $nextSt->fetch();
 
 $recentSt = $pdo->prepare(
     "SELECT b.*, s.name AS service_name, u.name AS provider_name,
-            (r.id IS NOT NULL) AS reviewed
+            (r.id IS NOT NULL) AS reviewed,
+            EXISTS (SELECT 1 FROM complaints cp WHERE cp.booking_id = b.id AND cp.status IN ('open', 'investigating')) AS has_dispute
        FROM bookings b
        JOIN services s           ON s.id = b.service_id
        JOIN provider_profiles pp ON pp.id = b.provider_id
@@ -70,6 +77,27 @@ $recentSt = $pdo->prepare(
 );
 $recentSt->execute([$uid]);
 $recent = $recentSt->fetchAll();
+
+$favEnabled = localfix_table_exists('favorite_providers');
+$favProviders = [];
+if ($favEnabled) {
+    $favSt = $pdo->prepare(
+        "SELECT pp.id, pp.service_area, pp.city, pp.experience_years, u.name,
+                (SELECT COALESCE(AVG(r.rating),0) FROM reviews r WHERE r.provider_id = pp.id) AS rating,
+                (SELECT COUNT(*) FROM reviews r WHERE r.provider_id = pp.id) AS review_count,
+                (SELECT MIN(ps.price) FROM provider_services ps JOIN services sv ON sv.id = ps.service_id AND sv.status = 'active' WHERE ps.provider_id = pp.id) AS min_price
+           FROM favorite_providers fp
+           JOIN provider_profiles pp ON pp.id = fp.provider_id
+           JOIN users u ON u.id = pp.user_id
+          WHERE fp.customer_id = ?
+            AND pp.verification_status = 'verified'
+            AND u.status = 'active' AND u.role = 'provider'
+          ORDER BY fp.created_at DESC
+          LIMIT 4"
+    );
+    $favSt->execute([$uid]);
+    $favProviders = $favSt->fetchAll();
+}
 
 $addrStmt = $pdo->prepare("SELECT address, city FROM customer_profiles WHERE user_id = ?");
 $addrStmt->execute([$uid]);
@@ -84,12 +112,25 @@ $breadcrumbs = [['label' => 'Dashboard']];
 include __DIR__ . '/../includes/header.php';
 ?>
 
-<div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-4">
+<div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
   <div>
     <h1 class="h3 page-title mb-1"><?= e($greeting) ?>, <?= e($firstName) ?> 👋</h1>
     <p class="text-muted-2 mb-0">Here is where your jobs stand today.</p>
   </div>
-  <a class="btn btn-primary" href="<?= e(base_url('services.php')) ?>">+ Book a service</a>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-secondary" href="<?= e(base_url('providers.php')) ?>">Find pros</a>
+    <a class="btn btn-primary" href="<?= e(base_url('services.php')) ?>">+ Book a service</a>
+  </div>
+</div>
+
+<div class="chip-row mb-4">
+  <a class="badge-filter" href="<?= e(base_url('customer/bookings.php')) ?>">📋 My bookings</a>
+  <?php if ($favEnabled): ?>
+    <a class="badge-filter" href="<?= e(base_url('providers.php?favorites=1')) ?>">♥ Saved pros (<?= count($favProviders) ?>)</a>
+  <?php endif; ?>
+  <a class="badge-filter" href="<?= e(base_url('customer/payments.php')) ?>">💳 Receipts &amp; payments</a>
+  <a class="badge-filter" href="<?= e(base_url('notifications.php')) ?>">🔔 Notifications</a>
+  <a class="badge-filter" href="<?= e(base_url('complaint.php')) ?>">📣 Support</a>
 </div>
 
 <?php if (!$addr || (!$addr['address'] && !$addr['city'])): ?>
@@ -174,8 +215,10 @@ include __DIR__ . '/../includes/header.php';
                 <div class="fw-semibold"><?= e($next['service_name']) ?></div>
                 <div class="small text-muted-2">with <?= e($next['provider_name']) ?></div>
               </div>
-              <?= booking_status_badge($next['status']) ?>
+              <?= booking_status_badge($next['status'], !empty($next['has_dispute'])) ?>
             </div>
+
+            <div class="mb-3"><?= render_booking_stepper($next, !empty($next['has_dispute']), false) ?></div>
 
             <div class="row g-2 small mb-3">
               <div class="col-6">
@@ -237,14 +280,29 @@ include __DIR__ . '/../includes/header.php';
                   <div class="small fw-semibold text-dark text-truncate"><?= e($r['service_name']) ?></div>
                   <div class="small text-muted-2"><?= e(nice_date($r['booking_date'])) ?> · <?= e($r['provider_name']) ?></div>
                 </div>
-                <?= booking_status_badge($r['status']) ?>
+                <?= booking_status_badge($r['status'], !empty($r['has_dispute'])) ?>
               </a>
             <?php endforeach; ?>
           </div>
         <?php endif; ?>
 
         <hr>
-        <div class="d-flex flex-wrap gap-2">
+        <div class="small fw-semibold text-uppercase text-muted-2 mb-2">Digital billing summary</div>
+        <dl class="kv">
+          <dt>Paid invoices (<?= $paidCount ?>)</dt>
+          <dd class="fw-semibold"><?= e(money($spent)) ?></dd>
+        </dl>
+        <dl class="kv">
+          <dt>Awaiting payment</dt>
+          <dd class="fw-semibold <?= $unpaid > 0 ? 'text-warning-emphasis' : '' ?>"><?= $unpaid ?> booking<?= $unpaid === 1 ? '' : 's' ?></dd>
+        </dl>
+        <?php if ($refundedTotal > 0): ?>
+          <dl class="kv">
+            <dt>Refunded</dt>
+            <dd class="text-success fw-semibold"><?= e(money($refundedTotal)) ?></dd>
+          </dl>
+        <?php endif; ?>
+        <div class="d-flex flex-wrap gap-2 mt-3">
           <a class="btn btn-sm btn-outline-secondary" href="<?= e(base_url('customer/payments.php')) ?>">Payment history</a>
           <a class="btn btn-sm btn-outline-secondary" href="<?= e(base_url('complaint.php')) ?>">Raise complaint</a>
           <a class="btn btn-sm btn-outline-secondary" href="<?= e(base_url('profile.php')) ?>">My profile</a>
@@ -253,5 +311,61 @@ include __DIR__ . '/../includes/header.php';
     </div>
   </div>
 </div>
+
+<?php if ($favEnabled): ?>
+  <div class="card p-4 mt-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <div>
+        <h2 class="h6 fw-semibold mb-0">♥ Saved / Favorite providers</h2>
+        <div class="small text-muted-2">Quickly re-book pros you trust.</div>
+      </div>
+      <a class="btn btn-sm btn-outline-primary" href="<?= e(base_url($favProviders ? 'providers.php?favorites=1' : 'providers.php')) ?>">
+        <?= $favProviders ? 'View all saved' : 'Explore verified pros' ?>
+      </a>
+    </div>
+    <?php if (!$favProviders): ?>
+      <p class="small text-muted-2 mb-0">
+        You haven't saved any providers yet. Tap <strong>♡ Save</strong> on any pro card in the directory to bookmark them here.
+      </p>
+    <?php else: ?>
+      <div class="row g-3">
+        <?php foreach ($favProviders as $fp): ?>
+          <div class="col-md-6 col-lg-3">
+            <div class="border rounded-3 p-3 h-100 d-flex flex-column">
+              <div class="d-flex align-items-start gap-2 mb-2">
+                <?= avatar($fp['name'], 'sm') ?>
+                <div class="min-w-0 flex-grow-1">
+                  <div class="small fw-semibold text-truncate"><?= e($fp['name']) ?></div>
+                  <div class="small text-muted-2"><?= rating_summary($fp['rating'], (int)$fp['review_count']) ?></div>
+                </div>
+              </div>
+              <div class="small text-muted-2 mb-2">
+                <?php if (!empty($fp['service_area'])): ?>📍 <?= e($fp['service_area']) ?><br><?php endif; ?>
+                <?= $fp['min_price'] !== null ? 'From ' . e(money_short($fp['min_price'])) : ((int)$fp['experience_years'] . ' yrs exp') ?>
+              </div>
+              <div class="mt-auto d-flex gap-2">
+                <a class="btn btn-sm btn-primary flex-grow-1" href="<?= e(base_url('provider.php?id=' . (int)$fp['id'])) ?>">Book again</a>
+                <form method="post" action="<?= e(base_url('favorite_provider.php')) ?>" data-favorite-form>
+                  <?= csrf_field() ?>
+                  <input type="hidden" name="provider_id" value="<?= (int)$fp['id'] ?>">
+                  <input type="hidden" name="return_to" value="customer/index.php">
+                  <button type="submit"
+                          class="btn btn-sm btn-outline-secondary lf-fav-btn is-saved px-2"
+                          data-favorite-btn="<?= (int)$fp['id'] ?>"
+                          data-saved-label=""
+                          data-unsaved-label=""
+                          aria-pressed="true"
+                          title="Remove from saved">
+                    <span data-fav-icon aria-hidden="true">♥</span>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+  </div>
+<?php endif; ?>
 
 <?php include __DIR__ . '/../includes/footer.php'; ?>

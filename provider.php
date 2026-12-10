@@ -62,9 +62,12 @@ $stats  = $pdo->prepare(
 $stats->execute([$pid]);
 $stats = $stats->fetch();
 
-$me        = current_user();
+$me         = current_user();
 $isCustomer = $me && $me['role'] === 'customer';
 $myBookings = [];
+$favEnabled = $isCustomer && localfix_table_exists('favorite_providers');
+$isFavorite = false;
+$pastCompletedCount = 0;
 if ($isCustomer) {
     $bSt = $pdo->prepare(
         "SELECT service_id, COUNT(*) AS n FROM bookings
@@ -74,6 +77,16 @@ if ($isCustomer) {
     $bSt->execute([(int)$me['id'], $pid]);
     foreach ($bSt->fetchAll() as $row) {
         $myBookings[(int)$row['service_id']] = (int)$row['n'];
+    }
+    $pastSt = $pdo->prepare(
+        "SELECT COUNT(*) FROM bookings WHERE customer_id = ? AND provider_id = ? AND status = 'completed'"
+    );
+    $pastSt->execute([(int)$me['id'], $pid]);
+    $pastCompletedCount = (int)$pastSt->fetchColumn();
+    if ($favEnabled) {
+        $favSt = $pdo->prepare("SELECT 1 FROM favorite_providers WHERE customer_id = ? AND provider_id = ?");
+        $favSt->execute([(int)$me['id'], $pid]);
+        $isFavorite = (bool)$favSt->fetchColumn();
     }
 }
 
@@ -92,14 +105,35 @@ include __DIR__ . '/includes/header.php';
       <div class="d-flex gap-3 align-items-start flex-wrap">
         <?= avatar($provider['name'], 'xl') ?>
         <div class="flex-grow-1">
-          <div class="d-flex align-items-center gap-2 flex-wrap">
-            <h1 class="h3 page-title mb-0"><?= e($provider['name']) ?></h1>
-            <span class="badge bg-success-subtle text-success-emphasis">✔ Verified pro</span>
+          <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <h1 class="h3 page-title mb-0"><?= e($provider['name']) ?></h1>
+              <span class="badge bg-success-subtle text-success-emphasis">✔ Verified pro</span>
+            </div>
+            <?php if ($favEnabled): ?>
+              <form method="post" action="<?= e(base_url('favorite_provider.php')) ?>" data-favorite-form>
+                <?= csrf_field() ?>
+                <input type="hidden" name="provider_id" value="<?= $pid ?>">
+                <input type="hidden" name="return_to" value="provider.php?id=<?= $pid ?>">
+                <button type="submit"
+                        class="btn btn-sm btn-outline-secondary lf-fav-btn<?= $isFavorite ? ' is-saved' : '' ?>"
+                        data-favorite-btn="<?= $pid ?>"
+                        data-saved-label="Saved pro"
+                        data-unsaved-label="Save pro"
+                        aria-pressed="<?= $isFavorite ? 'true' : 'false' ?>">
+                  <span data-fav-icon aria-hidden="true"><?= $isFavorite ? '♥' : '♡' ?></span>
+                  <span data-fav-label><?= $isFavorite ? 'Saved pro' : 'Save pro' ?></span>
+                </button>
+              </form>
+            <?php endif; ?>
           </div>
           <div class="mt-2 mb-1"><?= rating_summary($rating, $reviewCount) ?></div>
           <div class="text-muted-2 small">
             <?= (int)$provider['experience_years'] ?> years of experience
             · on LocalFix since <?= e(date('M Y', strtotime($provider['joined_at']))) ?>
+            <?php if ($pastCompletedCount > 0): ?>
+              · <span class="text-brand fw-semibold">Booked by you <?= $pastCompletedCount ?>× before</span>
+            <?php endif; ?>
           </div>
           <?php if ($provider['service_area']): ?>
             <div class="small text-muted-2 mt-1">📍 Serves <?= e($provider['service_area']) ?></div>

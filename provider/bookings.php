@@ -20,6 +20,9 @@ if (is_post()) {
     $action = post('action');
     $id     = (int)post('id');
     $to     = post('to_status');
+    $fromDetail    = ($action === 'from_detail' || post('from_detail') === '1');
+    $fromDashboard = post('from_dashboard') === '1';
+    $returnTo      = ($id > 0 && $fromDetail) ? ('booking.php?id=' . $id) : ($fromDashboard ? 'provider/index.php' : 'provider/bookings.php');
 
     $own = $pdo->prepare("SELECT id, status, customer_id, payment_status, estimated_price FROM bookings WHERE id = ? AND provider_id = ?");
     $own->execute([$id, $pid]);
@@ -34,11 +37,11 @@ if (is_post()) {
     if ($to !== '') {
         if (!in_array($to, BOOKING_STATUSES, true)) {
             flash('danger', 'Invalid booking status.');
-            redirect('provider/bookings.php');
+            redirect($returnTo);
         }
         if (!can_transition($b['status'], $to)) {
             flash('danger', 'A booking that is ' . label($b['status']) . ' cannot be moved to ' . label($to) . '.');
-            redirect('provider/bookings.php');
+            redirect($returnTo);
         }
 
         $note = mb_substr(post('provider_note') ?: '', 0, 255);
@@ -48,8 +51,17 @@ if (is_post()) {
             $sets[] = 'provider_note = ?';
             $vals[] = $note;
         }
+        if ($to === 'confirmed' && localfix_column_exists('bookings', 'accepted_at')) {
+            $sets[] = 'accepted_at = COALESCE(accepted_at, NOW())';
+        }
+        if ($to === 'in_progress' && localfix_column_exists('bookings', 'started_at')) {
+            $sets[] = 'started_at = COALESCE(started_at, NOW())';
+        }
         if ($to === 'completed') {
-            $sets[] = 'completed_at = NOW()';
+            $sets[] = 'completed_at = COALESCE(completed_at, NOW())';
+        }
+        if (in_array($to, ['cancelled', 'rejected'], true) && localfix_column_exists('bookings', 'cancelled_at')) {
+            $sets[] = 'cancelled_at = COALESCE(cancelled_at, NOW())';
         }
         if ($to === 'cancelled') {
             $sets[] = 'cancel_reason = ?';
@@ -65,7 +77,7 @@ if (is_post()) {
         $update->execute($vals);
         if ($update->rowCount() !== 1) {
             flash('warning', 'This booking changed while you were updating it. Review its current status and try again.');
-            redirect('provider/bookings.php');
+            redirect($returnTo);
         }
 
         $titles = [
@@ -92,8 +104,7 @@ if (is_post()) {
                 'booking.php?id=' . $id, 'review');
         }
 
-        $redirectTo = ($action === 'from_detail') ? 'booking.php?id=' . $id : 'provider/bookings.php';
-        redirect($redirectTo, 'Booking #' . $id . ' is now ' . label($to) . '.');
+        redirect($returnTo, 'Booking #' . $id . ' is now ' . label($to) . '.');
     }
 
     // Refund a paid booking back to the customer.
@@ -107,7 +118,7 @@ if (is_post()) {
             if (!$lockedBooking || $lockedBooking['payment_status'] !== 'paid') {
                 $pdo->rollBack();
                 flash('danger', 'This booking has no payment available to refund.');
-                redirect('provider/bookings.php');
+                redirect($returnTo);
             }
 
             $paymentUpdate = $pdo->prepare(
@@ -118,7 +129,7 @@ if (is_post()) {
             if ($paymentUpdate->rowCount() === 0) {
                 $pdo->rollBack();
                 flash('danger', 'No paid payment record was found for this booking.');
-                redirect('provider/bookings.php');
+                redirect($returnTo);
             }
 
             $bookingUpdate = $pdo->prepare(
@@ -135,18 +146,18 @@ if (is_post()) {
                 'customer/receipt.php?booking=' . $id, 'payment');
 
             $pdo->commit();
-            redirect('provider/bookings.php', 'Refund issued for booking #' . $id . '.');
+            redirect($returnTo, 'Refund issued for booking #' . $id . '.');
         } catch (Throwable $ex) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
             handle_exception($ex, 'refund');
             flash('danger', 'The refund could not be completed. Please try again.');
-            redirect('provider/bookings.php');
+            redirect($returnTo);
         }
     }
 
-    redirect('provider/bookings.php');
+    redirect($returnTo);
 }
 
 // -------------------------------------------------------------- filters --
@@ -188,7 +199,8 @@ foreach ($groups as $key => [$label, $st, $ex]) {
 $st = $pdo->prepare(
     "SELECT b.*, s.name AS service_name, s.duration_minutes,
             u.name AS customer_name, u.phone AS customer_phone,
-            (r.id IS NOT NULL) AS reviewed
+            (r.id IS NOT NULL) AS reviewed,
+            EXISTS (SELECT 1 FROM complaints cp WHERE cp.booking_id = b.id AND cp.status IN ('open', 'investigating')) AS has_dispute
        FROM bookings b
        JOIN services s        ON s.id = b.service_id
        JOIN users u           ON u.id = b.customer_id
@@ -270,7 +282,7 @@ include __DIR__ . '/../includes/header.php';
               <div class="min-w-0 flex-grow-1">
                 <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
                   <span class="fw-semibold"><?= e($r['service_name']) ?></span>
-                  <?= booking_status_badge($r['status']) ?>
+                  <?= booking_status_badge($r['status'], !empty($r['has_dispute'])) ?>
                   <?= payment_status_badge($r['payment_status']) ?>
                 </div>
                 <div class="small text-muted-2">
@@ -296,6 +308,7 @@ include __DIR__ . '/../includes/header.php';
                 <?php if ($r['cancel_reason']): ?>
                   <div class="small text-danger mt-1">Reason: <?= e($r['cancel_reason']) ?></div>
                 <?php endif; ?>
+                <div class="mt-2"><?= render_booking_stepper($r, !empty($r['has_dispute']), true) ?></div>
               </div>
             </div>
           </div>

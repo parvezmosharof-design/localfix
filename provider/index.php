@@ -26,13 +26,18 @@ $s->execute([$pid]);
 $stats = $s->fetch();
 
 $earn = $pdo->prepare(
-    "SELECT COALESCE(SUM(p.amount),0)
+    "SELECT COALESCE(SUM(CASE WHEN p.status = 'paid' THEN p.amount ELSE 0 END), 0) AS earned,
+            COALESCE(SUM(CASE WHEN p.status = 'refunded' THEN p.amount ELSE 0 END), 0) AS refunded,
+            COALESCE(SUM(CASE WHEN p.status = 'paid' THEN 1 ELSE 0 END), 0) AS paid_count
        FROM payments p
        JOIN bookings b ON b.id = p.booking_id
-      WHERE b.provider_id = ? AND p.status = 'paid'"
+      WHERE b.provider_id = ?"
 );
 $earn->execute([$pid]);
-$earned = (float)$earn->fetchColumn();
+$earnRow = $earn->fetch() ?: [];
+$earned    = (float)($earnRow['earned'] ?? 0);
+$refunded  = (float)($earnRow['refunded'] ?? 0);
+$paidCount = (int)($earnRow['paid_count'] ?? 0);
 
 $owed = $pdo->prepare(
     "SELECT COALESCE(SUM(b.estimated_price),0)
@@ -51,7 +56,8 @@ $svcCount->execute([$pid]);
 $serviceCount = (int)$svcCount->fetchColumn();
 
 $todaySt = $pdo->prepare(
-    "SELECT b.*, s.name AS service_name, s.duration_minutes, u.name AS customer_name, u.phone AS customer_phone
+    "SELECT b.*, s.name AS service_name, s.duration_minutes, u.name AS customer_name, u.phone AS customer_phone,
+            EXISTS (SELECT 1 FROM complaints cp WHERE cp.booking_id = b.id AND cp.status IN ('open', 'investigating')) AS has_dispute
        FROM bookings b
        JOIN services s  ON s.id = b.service_id
        JOIN users u     ON u.id = b.customer_id
@@ -63,7 +69,8 @@ $todaySt->execute([$pid]);
 $today = $todaySt->fetchAll();
 
 $requestsSt = $pdo->prepare(
-    "SELECT b.*, s.name AS service_name, u.name AS customer_name
+    "SELECT b.*, s.name AS service_name, u.name AS customer_name,
+            EXISTS (SELECT 1 FROM complaints cp WHERE cp.booking_id = b.id AND cp.status IN ('open', 'investigating')) AS has_dispute
        FROM bookings b
        JOIN services s ON s.id = b.service_id
        JOIN users u    ON u.id = b.customer_id
@@ -163,17 +170,33 @@ include __DIR__ . '/../includes/header.php';
           <div class="d-grid gap-2">
             <?php foreach ($today as $j): ?>
               <div class="border rounded-3 p-3">
-                <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+                <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap mb-2">
                   <div>
                     <div class="fw-semibold"><?= e(nice_time($j['booking_time'])) ?> · <?= e($j['service_name']) ?></div>
                     <div class="small text-muted-2"><?= e($j['customer_name']) ?> · <?= e(money($j['estimated_price'])) ?></div>
                   </div>
-                  <?= booking_status_badge($j['status']) ?>
+                  <?= booking_status_badge($j['status'], !empty($j['has_dispute'])) ?>
                 </div>
+                <div class="mb-2"><?= render_booking_stepper($j, !empty($j['has_dispute']), true) ?></div>
                 <div class="d-flex flex-wrap gap-2 mt-2">
                   <a class="btn btn-sm btn-outline-secondary" href="<?= e(base_url('booking.php?id=' . (int)$j['id'])) ?>">Full details</a>
                   <?php if ($j['customer_phone']): ?>
                     <a class="btn btn-sm btn-outline-secondary" href="tel:<?= e($j['customer_phone']) ?>">Call</a>
+                  <?php endif; ?>
+                  <?php if ($j['status'] === 'confirmed'): ?>
+                    <form method="post" action="<?= e(base_url('provider/bookings.php')) ?>" class="d-inline">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="id" value="<?= (int)$j['id'] ?>">
+                      <input type="hidden" name="from_dashboard" value="1">
+                      <button class="btn btn-sm btn-primary" name="to_status" value="in_progress">Start work</button>
+                    </form>
+                  <?php elseif ($j['status'] === 'in_progress'): ?>
+                    <form method="post" action="<?= e(base_url('provider/bookings.php')) ?>" class="d-inline">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="id" value="<?= (int)$j['id'] ?>">
+                      <input type="hidden" name="from_dashboard" value="1">
+                      <button class="btn btn-sm btn-success" name="to_status" value="completed">Mark completed</button>
+                    </form>
                   <?php endif; ?>
                 </div>
               </div>
@@ -186,16 +209,32 @@ include __DIR__ . '/../includes/header.php';
           <h3 class="h6 fw-semibold mb-2">Waiting for your response</h3>
           <div class="d-grid gap-2">
             <?php foreach ($requests as $r): ?>
-              <a class="text-decoration-none d-flex justify-content-between align-items-center gap-2 p-2 rounded-2 border"
-                 href="<?= e(base_url('booking.php?id=' . (int)$r['id'])) ?>">
+              <div class="p-3 rounded-3 border d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div class="min-w-0">
-                  <div class="small fw-semibold text-dark text-truncate"><?= e($r['service_name']) ?></div>
+                  <div class="small fw-semibold text-dark text-truncate">
+                    <a class="text-decoration-none text-dark" href="<?= e(base_url('booking.php?id=' . (int)$r['id'])) ?>"><?= e($r['service_name']) ?></a>
+                    <?= booking_status_badge($r['status'], !empty($r['has_dispute'])) ?>
+                  </div>
                   <div class="small text-muted-2">
-                    <?= e($r['customer_name']) ?> · <?= e(nice_date($r['booking_date'], 'D d M')) ?> at <?= e(nice_time($r['booking_time'])) ?>
+                    <?= e($r['customer_name']) ?> · <?= e(nice_date($r['booking_date'], 'D d M')) ?> at <?= e(nice_time($r['booking_time'])) ?> · <?= e(money($r['estimated_price'])) ?>
                   </div>
                 </div>
-                <span class="badge status-badge bg-warning">Respond</span>
-              </a>
+                <div class="d-flex flex-wrap gap-1">
+                  <form method="post" action="<?= e(base_url('provider/bookings.php')) ?>" class="d-inline">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+                    <input type="hidden" name="from_dashboard" value="1">
+                    <button class="btn btn-sm btn-success" name="to_status" value="confirmed">Accept</button>
+                  </form>
+                  <form method="post" action="<?= e(base_url('provider/bookings.php')) ?>" class="d-inline" data-confirm="Decline this booking request?">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+                    <input type="hidden" name="from_dashboard" value="1">
+                    <button class="btn btn-sm btn-outline-danger" name="to_status" value="rejected">Decline</button>
+                  </form>
+                  <a class="btn btn-sm btn-outline-secondary" href="<?= e(base_url('booking.php?id=' . (int)$r['id'])) ?>">Details</a>
+                </div>
+              </div>
             <?php endforeach; ?>
           </div>
         <?php endif; ?>
@@ -205,7 +244,29 @@ include __DIR__ . '/../includes/header.php';
 
   <!-- Business snapshot -->
   <div class="col-lg-5">
-    <div class="card h-100">
+    <div class="card p-4 mb-4">
+      <h2 class="h6 fw-semibold mb-3">Digital earnings summary</h2>
+      <dl class="kv">
+        <dt>Collected (<?= $paidCount ?> invoices)</dt>
+        <dd class="fw-semibold text-success"><?= e(money($earned)) ?></dd>
+      </dl>
+      <dl class="kv">
+        <dt>Awaiting customer payment</dt>
+        <dd class="fw-semibold <?= $outstanding > 0 ? 'text-warning-emphasis' : '' ?>"><?= e(money($outstanding)) ?></dd>
+      </dl>
+      <?php if ($refunded > 0): ?>
+        <dl class="kv">
+          <dt>Refunded</dt>
+          <dd class="text-danger">-<?= e(money($refunded)) ?></dd>
+        </dl>
+      <?php endif; ?>
+      <div class="d-flex gap-2 mt-3">
+        <a class="btn btn-sm btn-outline-secondary flex-grow-1" href="<?= e(base_url('provider/bookings.php?filter=unpaid')) ?>">Unpaid jobs</a>
+        <a class="btn btn-sm btn-outline-secondary flex-grow-1" href="<?= e(base_url('provider/bookings.php?filter=completed')) ?>">Completed jobs</a>
+      </div>
+    </div>
+
+    <div class="card">
       <div class="card-body p-4">
         <h2 class="h6 fw-semibold mb-3">Your public profile</h2>
 

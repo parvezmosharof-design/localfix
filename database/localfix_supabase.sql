@@ -17,6 +17,7 @@
 
 SET search_path TO public;
 
+DROP TABLE IF EXISTS public.favorite_providers CASCADE;
 DROP TABLE IF EXISTS public.login_attempts CASCADE;
 DROP TABLE IF EXISTS public.php_sessions CASCADE;
 DROP TABLE IF EXISTS public.notifications CASCADE;
@@ -131,6 +132,16 @@ CREATE TABLE public.provider_service_areas (
 );
 CREATE INDEX idx_provider_area_coordinates ON public.provider_service_areas (latitude, longitude);
 
+CREATE TABLE public.favorite_providers (
+  customer_id INTEGER     NOT NULL,
+  provider_id INTEGER     NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (customer_id, provider_id),
+  CONSTRAINT fk_fav_customer FOREIGN KEY (customer_id) REFERENCES public.users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_fav_provider FOREIGN KEY (provider_id) REFERENCES public.provider_profiles(id) ON DELETE CASCADE
+);
+CREATE INDEX idx_fav_providers_customer ON public.favorite_providers (customer_id, created_at DESC);
+
 -- -------------------------------------------------------------- bookings --
 
 CREATE TABLE public.bookings (
@@ -149,7 +160,10 @@ CREATE TABLE public.bookings (
   payment_status      VARCHAR(20)    NOT NULL DEFAULT 'unpaid' CHECK (payment_status IN ('unpaid','paid','refunded')),
   provider_note       VARCHAR(255)   NULL,
   cancel_reason       VARCHAR(255)   NULL,
+  accepted_at         TIMESTAMPTZ    NULL,
+  started_at          TIMESTAMPTZ    NULL,
   completed_at        TIMESTAMPTZ    NULL,
+  cancelled_at        TIMESTAMPTZ    NULL,
   created_at          TIMESTAMPTZ    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_bookings_customer FOREIGN KEY (customer_id) REFERENCES public.users(id),
   CONSTRAINT fk_bookings_provider FOREIGN KEY (provider_id) REFERENCES public.provider_profiles(id),
@@ -396,4 +410,5 @@ ALTER TABLE public.location_geocode_cache ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.location_api_state ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.php_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.login_attempts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.favorite_providers ENABLE ROW LEVEL SECURITY;
 

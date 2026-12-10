@@ -46,12 +46,12 @@ function nice_time(?string $time): string {
     return $h12 . ':' . $m . ' ' . $suffix;
 }
 
-function nice_datetime(?string $value): string {
+function nice_datetime(?string $value, string $format = 'd M Y, g:i A'): string {
     if (!$value) {
         return '-';
     }
     $ts = strtotime($value);
-    return $ts ? date('d M Y, g:i A', $ts) : '-';
+    return $ts ? date($format, $ts) : '-';
 }
 
 function time_ago(?string $value): string {
@@ -80,8 +80,8 @@ function label(string $value): string {
 function booking_status_meta(string $status): array {
     $map = [
         'pending'     => ['Waiting for provider', 'warning'],
-        'confirmed'   => ['Confirmed', 'info'],
-        'in_progress' => ['In Progress', 'primary'],
+        'confirmed'   => ['Confirmed / Accepted', 'info'],
+        'in_progress' => ['On the way / In progress', 'primary'],
         'completed'   => ['Completed', 'success'],
         'rejected'    => ['Declined', 'danger'],
         'cancelled'   => ['Cancelled', 'secondary'],
@@ -89,9 +89,13 @@ function booking_status_meta(string $status): array {
     return $map[$status] ?? [label($status), 'secondary'];
 }
 
-function booking_status_badge(string $status): string {
+function booking_status_badge(string $status, bool $hasDispute = false): string {
     [$text, $color] = booking_status_meta($status);
-    return '<span class="badge status-badge bg-' . $color . '">' . e($text) . '</span>';
+    $badge = '<span class="badge status-badge bg-' . $color . '">' . e($text) . '</span>';
+    if ($hasDispute) {
+        $badge .= ' <span class="badge status-badge bg-danger-subtle text-danger-emphasis border border-danger-subtle">Disputed</span>';
+    }
+    return $badge;
 }
 
 function payment_status_badge(string $status): string {
@@ -277,12 +281,177 @@ function unread_notification_count(int $userId): int {
     if (!$pdo instanceof PDO || $userId <= 0) {
         return 0;
     }
-    $st = $pdo->prepare("SELECT COUNT(*) FROM notifications WHERE user_id=? AND is_read=0");
-    $st->execute([$userId]);
-    return (int)$st->fetchColumn();
+    try {
+        $st = $pdo->prepare("SELECT COUNT(*) FROM notifications WHERE user_id=? AND is_read=0");
+        $st->execute([$userId]);
+        return (int)$st->fetchColumn();
+    } catch (Throwable $e) {
+        error_log('[LocalFix] unread notification count failed: ' . $e->getMessage());
+        return 0;
+    }
+}
+
+function recent_notifications(int $userId, int $limit = 6): array {
+    $pdo = $GLOBALS['pdo'] ?? null;
+    if (!$pdo instanceof PDO || $userId <= 0) {
+        return [];
+    }
+    $limit = max(1, min(20, $limit));
+    try {
+        $st = $pdo->prepare(
+            "SELECT id, title, message, link, kind, is_read, created_at
+               FROM notifications
+              WHERE user_id = ?
+              ORDER BY is_read ASC, created_at DESC, id DESC
+              LIMIT $limit"
+        );
+        $st->execute([$userId]);
+        return $st->fetchAll();
+    } catch (Throwable $e) {
+        error_log('[LocalFix] recent notifications failed: ' . $e->getMessage());
+        return [];
+    }
+}
+
+/* ----------------------------------------------------- Schema introspection - */
+
+function localfix_table_exists(string $table): bool {
+    static $cache = [];
+    if (isset($cache[$table])) {
+        return $cache[$table];
+    }
+    $pdo = $GLOBALS['pdo'] ?? null;
+    if (!$pdo instanceof PDO || !preg_match('/\A[a-z0-9_]+\z/', $table)) {
+        return false;
+    }
+    try {
+        $st = $pdo->prepare('SELECT to_regclass(?) IS NOT NULL');
+        $st->execute(['public.' . $table]);
+        return $cache[$table] = (bool)$st->fetchColumn();
+    } catch (Throwable $e) {
+        error_log('[LocalFix] table check failed: ' . $e->getMessage());
+        return $cache[$table] = false;
+    }
+}
+
+function localfix_column_exists(string $table, string $column): bool {
+    static $cache = [];
+    $key = $table . '.' . $column;
+    if (isset($cache[$key])) {
+        return $cache[$key];
+    }
+    $pdo = $GLOBALS['pdo'] ?? null;
+    if (!$pdo instanceof PDO || !preg_match('/\A[a-z0-9_]+\z/', $table) || !preg_match('/\A[a-z0-9_]+\z/', $column)) {
+        return false;
+    }
+    try {
+        $st = $pdo->prepare(
+            "SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'public' AND table_name = ? AND column_name = ? LIMIT 1"
+        );
+        $st->execute([$table, $column]);
+        return $cache[$key] = (bool)$st->fetchColumn();
+    } catch (Throwable $e) {
+        error_log('[LocalFix] column check failed: ' . $e->getMessage());
+        return $cache[$key] = false;
+    }
 }
 
 /* ------------------------------------------------------ Booking statuses -- */
+
+/** Renders a visual status stepper with timestamps for booking details and dashboards. */
+function render_booking_stepper(array $booking, bool $hasDispute = false, bool $compact = false): string {
+    $status = (string)($booking['status'] ?? 'pending');
+    $isTerminalStop = in_array($status, ['cancelled', 'rejected'], true);
+
+    $createdAt   = !empty($booking['created_at']) ? nice_datetime((string)$booking['created_at'], 'd M, g:i A') : null;
+    $acceptedAt  = !empty($booking['accepted_at']) ? nice_datetime((string)$booking['accepted_at'], 'd M, g:i A') : null;
+    $startedAt   = !empty($booking['started_at']) ? nice_datetime((string)$booking['started_at'], 'd M, g:i A') : null;
+    $completedAt = !empty($booking['completed_at']) ? nice_datetime((string)$booking['completed_at'], 'd M, g:i A') : null;
+    $cancelledAt = !empty($booking['cancelled_at']) ? nice_datetime((string)$booking['cancelled_at'], 'd M, g:i A') : null;
+
+    if ($isTerminalStop) {
+        $steps = [
+            [
+                'label' => 'Pending',
+                'time'  => $createdAt,
+                'state' => 'done',
+                'icon'  => '✓',
+            ],
+            [
+                'label' => $status === 'cancelled' ? 'Cancelled' : 'Declined',
+                'time'  => $cancelledAt ?: (!empty($booking['cancel_reason']) ? excerpt((string)$booking['cancel_reason'], 32) : null),
+                'state' => 'failed',
+                'icon'  => '✕',
+            ],
+        ];
+    } else {
+        $orderMap = ['pending' => 0, 'confirmed' => 1, 'in_progress' => 2, 'completed' => 3];
+        $idx = $orderMap[$status] ?? 0;
+
+        $steps = [
+            [
+                'label' => 'Pending',
+                'time'  => $createdAt,
+                'state' => $idx > 0 ? 'done' : 'current',
+                'icon'  => $idx > 0 ? '✓' : '1',
+            ],
+            [
+                'label' => 'Confirmed',
+                'time'  => $acceptedAt ?: ($idx >= 1 ? 'Accepted' : null),
+                'state' => $idx > 1 ? 'done' : ($idx === 1 ? 'current' : 'todo'),
+                'icon'  => $idx > 1 ? '✓' : '2',
+            ],
+            [
+                'label' => 'On the way',
+                'time'  => $startedAt ?: ($idx >= 2 ? 'In progress' : null),
+                'state' => $idx > 2 ? 'done' : ($idx === 2 ? 'current' : 'todo'),
+                'icon'  => $idx > 2 ? '✓' : '3',
+            ],
+            [
+                'label' => 'Completed',
+                'time'  => $completedAt,
+                'state' => $idx >= 3 ? 'done' : 'todo',
+                'icon'  => $idx >= 3 ? '✓' : '4',
+            ],
+        ];
+    }
+
+    if ($hasDispute) {
+        $steps[] = [
+            'label' => 'Disputed',
+            'time'  => 'Under review',
+            'state' => 'dispute',
+            'icon'  => '!',
+        ];
+    }
+
+    $cls = 'lf-stepper' . ($compact ? ' lf-stepper-compact' : '');
+    $html = '<ol class="' . $cls . '" aria-label="Booking progress">';
+    foreach ($steps as $step) {
+        $html .= '<li class="lf-stepper-item is-' . e($step['state']) . '">';
+        $html .= '<span class="lf-stepper-dot" aria-hidden="true">' . e($step['icon']) . '</span>';
+        $html .= '<span class="lf-stepper-body">';
+        $html .= '<span class="lf-stepper-label">' . e($step['label']) . '</span>';
+        if (!$compact && !empty($step['time'])) {
+            $html .= '<span class="lf-stepper-time">' . e($step['time']) . '</span>';
+        }
+        $html .= '</span></li>';
+    }
+    $html .= '</ol>';
+    return $html;
+}
+
+function is_safe_internal_link(string $target): bool {
+    $target = trim($target);
+    if ($target === '' || preg_match('/[\r\n\0]/', $target)) {
+        return false;
+    }
+    if (preg_match('#\A(?:[a-z][a-z0-9+.-]*:|//)#i', $target)) {
+        return false;
+    }
+    return true;
+}
 
 /** Which statuses a provider may move a booking to, keyed by current status. */
 function provider_transitions(): array {

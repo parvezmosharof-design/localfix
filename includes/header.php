@@ -111,11 +111,85 @@ if ($lf_role === 'admin') {
       </ul>
       <ul class="navbar-nav align-items-lg-center">
         <?php if ($lf_user): ?>
-          <li class="nav-item">
-            <a class="nav-link" href="<?= e(base_url('notifications.php')) ?>" aria-label="Notifications<?= $lf_unread ? ", $lf_unread unread" : '' ?>">
+          <?php
+          $lf_recent_notifs = recent_notifications((int)$lf_user['id'], 6);
+          $lf_notif_icons = [
+              'booking'   => '📅',
+              'payment'   => '💳',
+              'review'    => '⭐',
+              'admin'     => '🛡️',
+              'complaint' => '📣',
+              'account'   => '🔔',
+              'general'   => '🔔',
+          ];
+          $lf_req_uri = (string)($_SERVER['REQUEST_URI'] ?? 'notifications.php');
+          if (BASE_PATH !== '' && str_starts_with($lf_req_uri, BASE_PATH . '/')) {
+              $lf_req_uri = substr($lf_req_uri, strlen(BASE_PATH));
+          }
+          $lf_return_to = ltrim($lf_req_uri, '/');
+          if (!is_safe_internal_link($lf_return_to)) {
+              $lf_return_to = 'notifications.php';
+          }
+          ?>
+          <li class="nav-item dropdown">
+            <a class="nav-link" href="<?= e(base_url('notifications.php')) ?>"
+               data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+               aria-label="Notifications<?= $lf_unread ? ", $lf_unread unread" : '' ?>">
               <span class="nav-icon-wrap" aria-hidden="true">🔔<?php if ($lf_unread): ?><span class="nav-badge"><?= $lf_unread > 99 ? '99+' : $lf_unread ?></span><?php endif; ?></span>
-              <span class="d-lg-none ms-1">Notifications</span>
+              <span class="d-lg-none ms-1">Notifications<?= $lf_unread ? ' (' . $lf_unread . ')' : '' ?></span>
             </a>
+            <div class="dropdown-menu dropdown-menu-end shadow lf-notif-menu">
+              <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center gap-2">
+                <span class="fw-semibold small">
+                  Notifications<?= $lf_unread ? ' (' . $lf_unread . ' unread)' : '' ?>
+                </span>
+                <?php if ($lf_unread > 0): ?>
+                  <form method="post" action="<?= e(base_url('notifications.php')) ?>" class="m-0">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="return_to" value="<?= e($lf_return_to) ?>">
+                    <button class="btn btn-link btn-sm p-0 text-decoration-none" name="action" value="read_all">Mark all read</button>
+                  </form>
+                <?php endif; ?>
+              </div>
+              <?php if (!$lf_recent_notifs): ?>
+                <div class="px-3 py-4 text-center small text-muted-2">
+                  You have no notifications yet.
+                </div>
+              <?php else: ?>
+                <div style="max-height:340px;overflow-y:auto">
+                  <?php foreach ($lf_recent_notifs as $nf): ?>
+                    <?php
+                    $nfIcon = $lf_notif_icons[$nf['kind'] ?? 'general'] ?? '🔔';
+                    $isUnread = empty($nf['is_read']);
+                    ?>
+                    <form method="post" action="<?= e(base_url('notifications.php')) ?>" class="m-0">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="id" value="<?= (int)$nf['id'] ?>">
+                      <input type="hidden" name="action" value="read_one">
+                      <button type="submit" class="w-100 text-start border-0 bg-transparent lf-notif-item<?= $isUnread ? ' is-unread' : '' ?>">
+                        <div class="d-flex gap-2 align-items-start">
+                          <span aria-hidden="true"><?= e($nfIcon) ?></span>
+                          <div class="flex-grow-1 min-w-0">
+                            <div class="d-flex justify-content-between align-items-baseline gap-2">
+                              <span class="small fw-semibold text-truncate"><?= e($nf['title']) ?></span>
+                              <span class="small text-muted-2 text-nowrap" style="font-size:.72rem"><?= e(time_ago($nf['created_at'])) ?></span>
+                            </div>
+                            <?php if (!empty($nf['message'])): ?>
+                              <div class="small text-muted-2 text-truncate"><?= e($nf['message']) ?></div>
+                            <?php endif; ?>
+                          </div>
+                        </div>
+                      </button>
+                    </form>
+                  <?php endforeach; ?>
+                </div>
+              <?php endif; ?>
+              <div class="px-3 py-2 border-top bg-light text-center">
+                <a class="small fw-semibold text-decoration-none" href="<?= e(base_url('notifications.php')) ?>">
+                  View all notifications →
+                </a>
+              </div>
+            </div>
           </li>
           <li class="nav-item dropdown">
             <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" data-bs-toggle="dropdown" aria-expanded="false">

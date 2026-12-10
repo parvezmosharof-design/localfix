@@ -7,8 +7,10 @@ $uid = (int)current_user()['id'];
 // ------------------------------------------------------------- actions --
 if (is_post()) {
     csrf_check();
-    $action = post('action');
-    $id     = (int)post('id');
+    $action     = post('action');
+    $id         = (int)post('id');
+    $fromDetail = post('from_detail') === '1';
+    $returnTo   = ($id > 0 && $fromDetail) ? ('booking.php?id=' . $id) : 'customer/bookings.php';
 
     $own = $pdo->prepare(
         "SELECT b.id, b.status, b.payment_status, b.provider_id,
@@ -28,14 +30,16 @@ if (is_post()) {
             flash('danger', 'This booking can no longer be cancelled. Please raise a complaint instead.');
         } else {
             $reason = mb_substr(post('cancel_reason') ?: 'Cancelled by customer', 0, 255);
-            $cancel = $pdo->prepare(
-                "UPDATE bookings SET status = 'cancelled', cancel_reason = ?
-                  WHERE id = ? AND customer_id = ? AND status = ?"
-            );
+            $cancelSql = "UPDATE bookings SET status = 'cancelled', cancel_reason = ?";
+            if (localfix_column_exists('bookings', 'cancelled_at')) {
+                $cancelSql .= ", cancelled_at = COALESCE(cancelled_at, NOW())";
+            }
+            $cancelSql .= " WHERE id = ? AND customer_id = ? AND status = ?";
+            $cancel = $pdo->prepare($cancelSql);
             $cancel->execute([$reason, $id, $uid, $b['status']]);
             if ($cancel->rowCount() !== 1) {
                 flash('warning', 'This booking changed while you were cancelling it. Review its latest status.');
-                redirect('customer/bookings.php');
+                redirect($returnTo);
             }
 
             $pu = $pdo->prepare("SELECT user_id FROM provider_profiles WHERE id = ?");
@@ -54,7 +58,7 @@ if (is_post()) {
             if ($b['payment_status'] === 'paid') {
                 $msg .= ' You were charged, so your provider has been asked to arrange a refund.';
             }
-            redirect('customer/bookings.php', $msg);
+            redirect($returnTo, $msg);
         }
     }
 
@@ -77,7 +81,7 @@ if (is_post()) {
         }
     }
 
-    redirect('customer/bookings.php');
+    redirect($returnTo);
 }
 
 // -------------------------------------------------------------- filters --
@@ -120,7 +124,8 @@ $st = $pdo->prepare(
             s.name AS service_name,
             u.name  AS provider_name,
             u.phone AS provider_phone,
-            (r.id IS NOT NULL) AS reviewed
+            (r.id IS NOT NULL) AS reviewed,
+            EXISTS (SELECT 1 FROM complaints cp WHERE cp.booking_id = b.id AND cp.status IN ('open', 'investigating')) AS has_dispute
        FROM bookings b
        JOIN services s        ON s.id = b.service_id
        JOIN provider_profiles pp ON pp.id = b.provider_id
@@ -195,7 +200,7 @@ include __DIR__ . '/../includes/header.php';
               <div class="min-w-0">
                 <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
                   <span class="fw-semibold"><?= e($r['service_name']) ?></span>
-                  <?= booking_status_badge($r['status']) ?>
+                  <?= booking_status_badge($r['status'], !empty($r['has_dispute'])) ?>
                   <?= payment_status_badge($r['payment_status']) ?>
                 </div>
                 <div class="small text-muted-2">
@@ -212,6 +217,7 @@ include __DIR__ . '/../includes/header.php';
                 <?php if ($r['cancel_reason']): ?>
                   <div class="small text-danger mt-1">Reason: <?= e($r['cancel_reason']) ?></div>
                 <?php endif; ?>
+                <div class="mt-2"><?= render_booking_stepper($r, !empty($r['has_dispute']), true) ?></div>
               </div>
             </div>
           </div>

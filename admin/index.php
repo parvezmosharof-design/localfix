@@ -42,7 +42,8 @@ $topProviders = $pdo->query(
 
 $recentBookings = $pdo->query(
     "SELECT b.id, b.booking_date, b.status, b.estimated_price, s.name AS service_name,
-            cu.name AS customer_name, u.name AS provider_name
+            cu.name AS customer_name, u.name AS provider_name,
+            EXISTS (SELECT 1 FROM complaints cp WHERE cp.booking_id = b.id AND cp.status IN ('open', 'investigating')) AS has_dispute
        FROM bookings b
        JOIN services s           ON s.id = b.service_id
        JOIN users cu             ON cu.id = b.customer_id
@@ -61,7 +62,7 @@ $breadcrumbs = [['label' => 'Admin']];
 include __DIR__ . '/../includes/header.php';
 ?>
 
-<div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-4">
+<div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
   <div>
     <h1 class="h3 page-title mb-1">Admin dashboard</h1>
     <p class="text-muted-2 mb-0">Platform health at a glance.</p>
@@ -69,6 +70,15 @@ include __DIR__ . '/../includes/header.php';
   <a class="btn btn-primary" href="<?= e(base_url('admin/providers.php?filter=pending')) ?>">
     Review <?= $pendingProviders ?> pending provider<?= $pendingProviders === 1 ? '' : 's' ?>
   </a>
+</div>
+
+<div class="chip-row mb-4">
+  <a class="badge-filter" href="<?= e(base_url('admin/bookings.php')) ?>">📅 All bookings</a>
+  <a class="badge-filter" href="<?= e(base_url('admin/providers.php?filter=pending')) ?>">🪪 Pending pros (<?= $pendingProviders ?>)</a>
+  <a class="badge-filter" href="<?= e(base_url('admin/complaints.php?filter=open')) ?>">📣 Open disputes (<?= $openComplaints ?>)</a>
+  <a class="badge-filter" href="<?= e(base_url('admin/payments.php')) ?>">💳 Payment ledger</a>
+  <a class="badge-filter" href="<?= e(base_url('admin/services.php')) ?>">🛠️ Services</a>
+  <a class="badge-filter" href="<?= e(base_url('admin/users.php')) ?>">👥 Users</a>
 </div>
 
 <?php if ($pendingProviders || $openComplaints || $newBookings): ?>
@@ -146,7 +156,7 @@ include __DIR__ . '/../includes/header.php';
                     <td class="small"><?= e($b['provider_name']) ?></td>
                     <td class="small text-muted-2"><?= e(nice_date($b['booking_date'], 'd M')) ?></td>
                     <td class="small fw-semibold"><?= e(money($b['estimated_price'])) ?></td>
-                    <td><?= booking_status_badge($b['status']) ?></td>
+                    <td><?= booking_status_badge($b['status'], !empty($b['has_dispute'])) ?></td>
                   </tr>
                 <?php endforeach; ?>
               </tbody>

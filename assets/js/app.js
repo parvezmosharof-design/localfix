@@ -828,5 +828,74 @@
       setTimeout(function () { map.invalidateSize(); }, 0);
     });
 
+    /* -- Favorite provider quick toggle --------------------------------- */
+    var showToast = function (message, type) {
+      if (!message) { return; }
+      var stack = document.querySelector('.flash-stack');
+      if (!stack) {
+        stack = document.createElement('div');
+        stack.className = 'flash-stack';
+        stack.setAttribute('aria-live', 'polite');
+        document.body.appendChild(stack);
+      }
+      var alertEl = document.createElement('div');
+      alertEl.className = 'alert alert-' + (type || 'success') + ' alert-dismissible fade show shadow-sm mb-2';
+      alertEl.setAttribute('role', 'status');
+      alertEl.textContent = message;
+      stack.appendChild(alertEl);
+      setTimeout(function () {
+        alertEl.classList.add('flash-hide');
+        setTimeout(function () { alertEl.remove(); }, 350);
+      }, 3200);
+    };
+
+    document.querySelectorAll('form[data-favorite-form]').forEach(function (form) {
+      form.addEventListener('submit', function (evt) {
+        if (!window.fetch || !window.FormData) { return; }
+        evt.preventDefault();
+        var btn = form.querySelector('button[type="submit"], button:not([type])');
+        if (btn && btn.disabled) { return; }
+        if (btn) { btn.disabled = true; }
+
+        fetch(form.action, {
+          method: 'POST',
+          body: new FormData(form),
+          headers: { 'X-Requested-With': 'fetch' },
+          credentials: 'same-origin'
+        }).then(function (resp) {
+          return resp.text().then(function (text) {
+            try { return JSON.parse(text); } catch (e) { return null; }
+          });
+        }).then(function (data) {
+          if (!data || typeof data.ok !== 'boolean') {
+            form.submit();
+            return;
+          }
+          if (!data.ok) {
+            showToast(data.message || 'Could not update saved providers.', 'warning');
+            return;
+          }
+          var selector = '[data-favorite-btn="' + String(data.provider_id) + '"]';
+          document.querySelectorAll(selector).forEach(function (targetBtn) {
+            targetBtn.classList.toggle('is-saved', !!data.saved);
+            targetBtn.setAttribute('aria-pressed', data.saved ? 'true' : 'false');
+            var iconEl = targetBtn.querySelector('[data-fav-icon]');
+            if (iconEl) { iconEl.textContent = data.saved ? '♥' : '♡'; }
+            var labelEl = targetBtn.querySelector('[data-fav-label]');
+            if (labelEl) {
+              labelEl.textContent = data.saved
+                ? (targetBtn.dataset.savedLabel || 'Saved')
+                : (targetBtn.dataset.unsavedLabel || 'Save');
+            }
+          });
+          showToast(data.message, 'success');
+        }).catch(function () {
+          form.submit();
+        }).finally(function () {
+          if (btn) { btn.disabled = false; }
+        });
+      });
+    });
+
   });
 })();

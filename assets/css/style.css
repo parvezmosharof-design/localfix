@@ -622,6 +622,171 @@ html.lf-reveal-ready [data-reveal].is-visible {
 }
 
 /* =====================================================================
+   Booking Visual Stepper, Favorite Toggle & Notifications Bell Dropdown
+   ===================================================================== */
+
+.lf-stepper {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: .75rem;
+  margin: 0;
+  padding: 0;
+}
+.lf-stepper-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .35rem;
+  padding: .65rem .75rem;
+  border-radius: 12px;
+  border: 1px solid var(--lf-line);
+  background: #f8fafc;
+}
+.lf-stepper-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: .72rem;
+  font-weight: 800;
+  background: #e2e8f0;
+  color: #475569;
+  flex: none;
+}
+.lf-stepper-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.lf-stepper-label {
+  font-size: .8rem;
+  font-weight: 700;
+  color: #475569;
+  line-height: 1.25;
+}
+.lf-stepper-time {
+  font-size: .72rem;
+  color: var(--lf-muted);
+  margin-top: .1rem;
+}
+.lf-stepper-item.is-done {
+  background: #ecfdf5;
+  border-color: rgba(16, 185, 129, .32);
+}
+.lf-stepper-item.is-done .lf-stepper-dot {
+  background: var(--lf-emerald);
+  color: #fff;
+}
+.lf-stepper-item.is-done .lf-stepper-label {
+  color: #065f46;
+}
+.lf-stepper-item.is-current {
+  background: #eff6ff;
+  border-color: rgba(37, 99, 235, .42);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, .1);
+}
+.lf-stepper-item.is-current .lf-stepper-dot {
+  background: linear-gradient(135deg, var(--lf-primary), var(--lf-indigo));
+  color: #fff;
+}
+.lf-stepper-item.is-current .lf-stepper-label {
+  color: var(--lf-primary-d);
+}
+.lf-stepper-item.is-failed {
+  background: #fef2f2;
+  border-color: rgba(239, 68, 68, .32);
+}
+.lf-stepper-item.is-failed .lf-stepper-dot {
+  background: #ef4444;
+  color: #fff;
+}
+.lf-stepper-item.is-failed .lf-stepper-label {
+  color: #991b1b;
+}
+.lf-stepper-item.is-dispute {
+  background: #fffbeb;
+  border-color: rgba(245, 158, 11, .45);
+}
+.lf-stepper-item.is-dispute .lf-stepper-dot {
+  background: #f59e0b;
+  color: #fff;
+}
+.lf-stepper-item.is-dispute .lf-stepper-label {
+  color: #92400e;
+}
+
+.lf-stepper-compact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+.lf-stepper-compact .lf-stepper-item {
+  flex-direction: row;
+  align-items: center;
+  gap: .35rem;
+  padding: .28rem .55rem;
+  border-radius: 999px;
+}
+.lf-stepper-compact .lf-stepper-dot {
+  width: 18px;
+  height: 18px;
+  font-size: .65rem;
+}
+.lf-stepper-compact .lf-stepper-label {
+  font-size: .74rem;
+}
+
+/* Favorite provider heart button */
+.lf-fav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  border-radius: 999px;
+  transition: transform .18s cubic-bezier(.16, 1, .3, 1), background-color .18s ease, color .18s ease, border-color .18s ease;
+}
+.lf-fav-btn:hover { transform: translateY(-1px); }
+.lf-fav-btn.is-saved {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+.lf-fav-btn.is-saved:hover {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+
+/* Navbar notifications dropdown */
+.lf-notif-menu {
+  width: min(360px, calc(100vw - 24px));
+  border-radius: 16px;
+  border: 1px solid var(--lf-line);
+  padding: 0;
+  overflow: hidden;
+}
+.lf-notif-item {
+  display: block;
+  padding: .75rem 1rem;
+  border-bottom: 1px solid var(--lf-line);
+  text-decoration: none;
+  color: var(--lf-ink);
+  transition: background-color .14s ease;
+}
+.lf-notif-item:hover { background: #f8fafc; }
+.lf-notif-item.is-unread { background: #eff6ff; }
+.lf-notif-item.is-unread:hover { background: #dbeafe; }
+
+@media (max-width: 575.98px) {
+  .lf-stepper:not(.lf-stepper-compact) {
+    grid-template-columns: repeat(2, 1fr);
+    gap: .5rem;
+  }
+}
+
+/* =====================================================================
    Landing page
    Scoped to .lf-landing so every rule below only applies to index.php.
    ===================================================================== */

@@ -10,8 +10,12 @@ if (is_post()) {
     $id     = (int)post('id');
     $to     = post('to_status');
 
-    // Forms post to the current URL, so the filters survive in $_GET.
-    $back = static function (array $override = []): string {
+    // Forms post to the current URL, so the filters survive in $_GET,
+    // or redirect back to the booking detail page when requested.
+    $back = static function (array $override = []) use ($id): string {
+        if ($id > 0 && post('from_detail') === '1') {
+            return 'booking.php?id=' . $id;
+        }
         $params = array_merge($_GET, $override);
         unset($params['page']);
         return 'admin/bookings.php' . ($params ? '?' . http_build_query($params) : '');
@@ -34,8 +38,17 @@ if (is_post()) {
         } else {
             $sets = ['status = ?'];
             $vals = [$to];
+            if ($to === 'confirmed' && localfix_column_exists('bookings', 'accepted_at')) {
+                $sets[] = 'accepted_at = COALESCE(accepted_at, NOW())';
+            }
+            if ($to === 'in_progress' && localfix_column_exists('bookings', 'started_at')) {
+                $sets[] = 'started_at = COALESCE(started_at, NOW())';
+            }
             if ($to === 'completed') {
-                $sets[] = 'completed_at = NOW()';
+                $sets[] = 'completed_at = COALESCE(completed_at, NOW())';
+            }
+            if (in_array($to, ['cancelled', 'rejected'], true) && localfix_column_exists('bookings', 'cancelled_at')) {
+                $sets[] = 'cancelled_at = COALESCE(cancelled_at, NOW())';
             }
             if ($to === 'cancelled') {
                 $sets[] = 'cancel_reason = ?';
@@ -165,7 +178,8 @@ $st = $pdo->prepare(
             pu.name AS provider_name, pu.phone AS provider_phone,
             pu.status AS provider_user_status, pu.role AS provider_role,
             (SELECT invoice_no FROM payments pay WHERE pay.booking_id = b.id ORDER BY pay.id DESC LIMIT 1) AS invoice_no,
-            (SELECT COUNT(*) FROM complaints cp WHERE cp.booking_id = b.id) AS complaint_count
+            (SELECT COUNT(*) FROM complaints cp WHERE cp.booking_id = b.id) AS complaint_count,
+            EXISTS (SELECT 1 FROM complaints cp WHERE cp.booking_id = b.id AND cp.status IN ('open', 'investigating')) AS has_dispute
        " . $from . $whereSql . "
       ORDER BY CASE b.status
                  WHEN 'pending' THEN 1
@@ -283,7 +297,7 @@ include __DIR__ . '/../includes/header.php';
                   <div class="text-muted-2"><?= e($r['invoice_no']) ?></div>
                 <?php endif; ?>
               </td>
-              <td><?= booking_status_badge($r['status']) ?></td>
+              <td><?= booking_status_badge($r['status'], !empty($r['has_dispute'])) ?></td>
               <td class="text-end">
                 <div class="dropdown">
                   <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
