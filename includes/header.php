@@ -76,7 +76,7 @@ if ($lf_role === 'admin') {
 }
 ?>
 <!doctype html>
-<html lang="<?= e(lf_lang()) ?>" data-theme="<?= e(lf_theme()) ?>">
+<html lang="<?= e(lf_lang()) ?>" data-theme="<?= e(lf_theme()) ?>" data-bs-theme="<?= e(lf_theme()) ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -88,7 +88,8 @@ if ($lf_role === 'admin') {
   try {
     var t = localStorage.getItem('lf_theme');
     if (t === 'dark' || t === 'light') {
-      document.documentElement.dataset.theme = t;
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.setAttribute('data-bs-theme', t);
       document.cookie = 'lf_theme=' + t + ';path=/;max-age=31536000;SameSite=Lax';
     }
     var l = localStorage.getItem('lf_lang');
@@ -102,10 +103,9 @@ if ($lf_role === 'admin') {
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔧</text></svg>">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-<link rel="stylesheet" href="<?= e(asset('css/style.css') . '?v=' . filemtime(__DIR__ . '/../assets/css/style.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset('css/style.css') . '?v=20261210b') ?>">
 <?php if (!empty($include_location_map)): ?>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <?php endif; ?>
 </head>
 <body>

@@ -38,17 +38,21 @@ main { flex: 1 0 auto; }
 
 .location-map {
   height: 360px;
-  min-height: 260px;
+  min-height: 360px;
   overflow: hidden;
   border: 1px solid var(--lf-line);
   border-radius: 12px;
-  background: #e2e8f0;
+  background: var(--lf-bg);
+  position: relative;
   z-index: 0;
 }
 .location-map [data-map-canvas],
+.location-map [data-live-map-canvas],
 .location-map .leaflet-container {
+  display: block;
   width: 100%;
-  height: 100%;
+  height: 360px;
+  min-height: 360px;
 }
 .location-map-results { max-height: 12rem; overflow-y: auto; }
 .lf-leaflet-icon { background: transparent; border: 0; }
@@ -856,10 +860,32 @@ html.lf-reveal-ready [data-reveal].is-visible {
   border: 1px solid var(--lf-line);
 }
 .lf-dot-live {
+  position: relative;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: currentColor;
+}
+.lf-dot-live::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .35;
+  animation: lf-live-ring 1.8s cubic-bezier(.16, 1, .3, 1) infinite;
+}
+@keyframes lf-live-ring {
+  0%   { transform: scale(.7); opacity: .55; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+.lf-float-svg {
+  animation: lf-float-y 4.5s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes lf-float-y {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-6px); }
 }
 .lf-map-marker-online {
   background: #10b981;
@@ -985,6 +1011,10 @@ html[data-theme="dark"] .lf-stepper-item.is-current { background: rgba(37, 99, 2
 html[data-theme="dark"] .lf-stepper-item.is-current .lf-stepper-label { color: #93c5fd; }
 html[data-theme="dark"] .nav-pills .nav-link:not(.active) { color: var(--lf-muted); background: var(--lf-surface); border: 1px solid var(--lf-line); }
 html[data-theme="dark"] .alert-light { background: var(--lf-surface); color: var(--lf-ink); border-color: var(--lf-line); }
+html[data-theme="dark"] .modal-content,
+html[data-theme="dark"] .list-group-item { background-color: var(--lf-surface); color: var(--lf-ink); border-color: var(--lf-line); }
+html[data-theme="dark"] .leaflet-popup-content-wrapper,
+html[data-theme="dark"] .leaflet-popup-tip { background: var(--lf-surface); color: var(--lf-ink); border: 1px solid var(--lf-line); }
 html[data-theme="dark"] .footer-lf { background: #070B14; border-top: 1px solid var(--lf-line); }
 
 /* =====================================================================

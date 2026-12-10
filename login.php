@@ -90,7 +90,7 @@ include __DIR__ . '/includes/header.php';
           </div>
           <div class="d-flex align-items-center gap-2 text-white text-opacity-75">
             <i class="bi bi-calendar2-check text-success"></i>
-            <span>30-minute conflict-guarded appointment slots</span>
+            <span>Flexible scheduling with live map tracking</span>
           </div>
           <div class="d-flex align-items-center gap-2 text-white text-opacity-75">
             <i class="bi bi-receipt-cutoff text-warning"></i>

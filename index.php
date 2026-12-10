@@ -185,7 +185,14 @@ include __DIR__ . '/includes/header.php';
 
       <div class="col-lg-5">
         <div class="lf-step-box">
-          <div class="small text-uppercase fw-bold text-info mb-3" style="letter-spacing:.08em" data-i18n="How it works"><?= e(lf_t('How it works')) ?></div>
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="small text-uppercase fw-bold text-info" style="letter-spacing:.08em" data-i18n="How it works"><?= e(lf_t('How it works')) ?></div>
+            <svg class="lf-float-svg" width="38" height="38" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <circle cx="20" cy="20" r="19" stroke="rgba(16,185,129,0.45)" stroke-width="1.5"/>
+              <path d="M20 9C15.6 9 12 12.6 12 17c0 5.6 8 14 8 14s8-8.4 8-14c0-4.4-3.6-8-8-8z" fill="#2563EB" stroke="#93C5FD" stroke-width="1.5"/>
+              <circle cx="20" cy="17" r="3" fill="#10B981"/>
+            </svg>
+          </div>
           <div class="d-grid gap-3 mb-4">
             <?php foreach ($steps as [$num, $title, $desc]): ?>
               <div class="d-flex gap-3 align-items-start">

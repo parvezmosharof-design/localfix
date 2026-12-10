@@ -6,7 +6,103 @@
 (function () {
   'use strict';
 
+  /* -- Instant Delegated Dark/Light Theme & বাংলা | EN Language Switch -- */
+  var getDict = function () {
+    var el = document.getElementById('lf-i18n-data');
+    if (!el || !el.textContent) { return {}; }
+    try { return JSON.parse(el.textContent) || {}; } catch (_e) { return {}; }
+  };
+
+  var i18nDict = null;
+  var lfLang = (document.documentElement.lang === 'bn') ? 'bn' : 'en';
+  var lfT = function (enKey) {
+    if (!i18nDict) { i18nDict = getDict(); }
+    return (lfLang === 'bn' && i18nDict[enKey]) ? i18nDict[enKey] : enKey;
+  };
+
+  var applyTheme = function (theme) {
+    var next = (theme === 'dark') ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    document.documentElement.setAttribute('data-bs-theme', next);
+    try { localStorage.setItem('lf_theme', next); } catch (_e) {}
+    document.cookie = 'lf_theme=' + next + ';path=/;max-age=31536000;SameSite=Lax';
+    document.querySelectorAll('[data-theme-icon]').forEach(function (ic) {
+      ic.textContent = (next === 'dark') ? '☀️' : '🌙';
+    });
+  };
+
+  var applyI18n = function (lang) {
+    if (!i18nDict) { i18nDict = getDict(); }
+    lfLang = (lang === 'bn') ? 'bn' : 'en';
+    document.documentElement.lang = lfLang;
+    try { localStorage.setItem('lf_lang', lfLang); } catch (_e) {}
+    document.cookie = 'lf_lang=' + lfLang + ';path=/;max-age=31536000;SameSite=Lax';
+
+    document.querySelectorAll('[data-lang-choice]').forEach(function (btn) {
+      btn.classList.toggle('is-active', btn.dataset.langChoice === lfLang);
+    });
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var key = el.dataset.i18n;
+      if (key) { el.textContent = lfT(key); }
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(function (el) {
+      var key = el.dataset.i18nPlaceholder;
+      if (key) { el.setAttribute('placeholder', lfT(key)); }
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach(function (el) {
+      var key = el.dataset.i18nTitle;
+      if (key) { el.setAttribute('title', lfT(key)); }
+    });
+    try {
+      document.dispatchEvent(new CustomEvent('lf:langchange', { detail: { lang: lfLang } }));
+    } catch (_e) {}
+  };
+
+  document.addEventListener('click', function (evt) {
+    var themeBtn = evt.target && evt.target.closest ? evt.target.closest('[data-theme-toggle]') : null;
+    if (themeBtn) {
+      var currTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      applyTheme(currTheme === 'dark' ? 'light' : 'dark');
+      return;
+    }
+    var langBtn = evt.target && evt.target.closest ? evt.target.closest('[data-lang-choice]') : null;
+    if (langBtn) {
+      applyI18n(langBtn.dataset.langChoice);
+    }
+  });
+
+  var whenLeafletReady = function (fn) {
+    if (window.L) { fn(); return; }
+    var tries = 0;
+    var timer = setInterval(function () {
+      tries += 1;
+      if (window.L) {
+        clearInterval(timer);
+        fn();
+      } else if (tries >= 25) {
+        clearInterval(timer);
+      }
+    }, 120);
+  };
+
+  var invalidateMapSoon = function (map, container) {
+    if (!map) { return; }
+    setTimeout(function () { try { map.invalidateSize(); } catch (_e) {} }, 60);
+    setTimeout(function () { try { map.invalidateSize(); } catch (_e) {} }, 300);
+    setTimeout(function () { try { map.invalidateSize(); } catch (_e) {} }, 800);
+    if (container && window.ResizeObserver) {
+      try {
+        var ro = new ResizeObserver(function () {
+          try { map.invalidateSize(); } catch (_e) {}
+        });
+        ro.observe(container);
+      } catch (_e) {}
+    }
+  };
+
   document.addEventListener('DOMContentLoaded', function () {
+    applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+    applyI18n(document.documentElement.lang === 'bn' ? 'bn' : 'en');
 
     /* -- Location capture for provider profile coordinates --------------- */
     document.querySelectorAll('[data-coordinate-location]').forEach(function (widget) {
@@ -227,7 +323,7 @@
       });
     });
 
-    /* -- Booking date: keep the time picker sensible --------------------- */
+    /* -- Booking date/time defaults (no restrictive time barriers) ------ */
     var dateField = document.querySelector('[data-booking-date]');
     var timeField = document.querySelector('[data-booking-time]');
     if (dateField && timeField) {
@@ -237,16 +333,8 @@
                String(d.getMonth() + 1).padStart(2, '0') + '-' +
                String(d.getDate()).padStart(2, '0');
       };
-      var setDayBounds = function () {
-        var max = new Date(today.getTime());
-        max.setDate(max.getDate() + 60);
-        dateField.max = iso(max);
-        if (!dateField.value) { dateField.value = iso(today); }
-        // Business hours: 08:00 - 20:00
-        if (!timeField.value) { timeField.value = '10:00'; }
-      };
-      setDayBounds();
-      dateField.addEventListener('change', setDayBounds);
+      if (!dateField.value) { dateField.value = iso(today); }
+      if (!timeField.value) { timeField.value = '10:00'; }
     }
 
     /* -- Reject double submits with animated spinner -------------------- */
@@ -330,7 +418,10 @@
     document.querySelectorAll('[data-location-map]').forEach(function (widget) {
       var mapElement = widget.querySelector('[data-map-canvas]');
       var status = widget.querySelector('[data-map-status]');
-      if (!mapElement || !window.L) {
+      if (!mapElement) { return; }
+      whenLeafletReady(function () {
+      try {
+      if (!window.L) {
         if (status) { status.textContent = 'The map library could not be loaded. You can still enter the address manually.'; }
         return;
       }
@@ -358,6 +449,7 @@
       }
 
       var map = L.map(mapElement, { scrollWheelZoom: false }).setView([initialLat, initialLng], 13);
+      invalidateMapSoon(map, mapElement);
       var tileErrors = 0;
       var tileLayer = L.tileLayer(widget.dataset.tileUrl || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
@@ -832,6 +924,8 @@
           map.invalidateSize();
         });
       }
+      } catch (err) { console.error('[LocalFix] location map error:', err); }
+      });
     });
 
     /* -- Favorite provider quick toggle --------------------------------- */
@@ -1024,81 +1118,24 @@
       });
     });
 
-    /* -- Language (বাংলা | EN) & Dark/Light Theme Controller ----------- */
-    var i18nEl = document.getElementById('lf-i18n-data');
-    var i18nDict = {};
-    if (i18nEl && i18nEl.textContent) {
-      try { i18nDict = JSON.parse(i18nEl.textContent) || {}; } catch (_e) {}
-    }
-    var lfLang = (document.documentElement.lang === 'bn') ? 'bn' : 'en';
-    var lfT = function (enKey) {
-      if (lfLang === 'bn' && i18nDict[enKey]) { return i18nDict[enKey]; }
-      return enKey;
-    };
-
-    var applyI18n = function (lang) {
-      lfLang = (lang === 'bn') ? 'bn' : 'en';
-      document.documentElement.lang = lfLang;
-      try { localStorage.setItem('lf_lang', lfLang); } catch (_e) {}
-      document.cookie = 'lf_lang=' + lfLang + ';path=/;max-age=31536000;SameSite=Lax';
-
-      document.querySelectorAll('[data-lang-choice]').forEach(function (btn) {
-        btn.classList.toggle('is-active', btn.dataset.langChoice === lfLang);
-      });
-      document.querySelectorAll('[data-i18n]').forEach(function (el) {
-        var key = el.dataset.i18n;
-        if (!key) { return; }
-        el.textContent = lfT(key);
-      });
-      document.querySelectorAll('[data-i18n-placeholder]').forEach(function (el) {
-        var key = el.dataset.i18nPlaceholder;
-        if (key) { el.setAttribute('placeholder', lfT(key)); }
-      });
-      document.querySelectorAll('[data-i18n-title]').forEach(function (el) {
-        var key = el.dataset.i18nTitle;
-        if (key) { el.setAttribute('title', lfT(key)); }
-      });
-      document.dispatchEvent(new CustomEvent('lf:langchange', { detail: { lang: lfLang } }));
-    };
-
-    document.querySelectorAll('[data-lang-choice]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        applyI18n(btn.dataset.langChoice);
-      });
-    });
-
-    var applyTheme = function (theme) {
-      var next = (theme === 'dark') ? 'dark' : 'light';
-      document.documentElement.dataset.theme = next;
-      try { localStorage.setItem('lf_theme', next); } catch (_e) {}
-      document.cookie = 'lf_theme=' + next + ';path=/;max-age=31536000;SameSite=Lax';
-      document.querySelectorAll('[data-theme-icon]').forEach(function (ic) {
-        ic.textContent = (next === 'dark') ? '☀️' : '🌙';
-      });
-    };
-
-    document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var curr = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-        applyTheme(curr === 'dark' ? 'light' : 'dark');
-      });
-    });
-    applyTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
-
     /* -- Pathao-Style Live Map Finder ([data-live-finder]) -------------- */
     document.querySelectorAll('[data-live-finder]').forEach(function (widget) {
       var mapBox = widget.querySelector('[data-live-map-canvas]');
+      if (!mapBox) { return; }
+      whenLeafletReady(function () {
+      try {
       var resultsEl = widget.querySelector('[data-live-results]');
       var statusEl = widget.querySelector('[data-live-status]');
       var locateBtn = widget.querySelector('[data-live-locate]');
       var serviceSelect = widget.querySelector('[data-live-service]');
       var radiusSelect = widget.querySelector('[data-live-radius]');
       var endpoint = widget.dataset.endpoint || 'nearby_providers.php';
-      if (!mapBox || !window.L) { return; }
+      if (!window.L) { return; }
 
       var initLat = parseFloat(widget.dataset.initialLat) || 23.8103;
       var initLng = parseFloat(widget.dataset.initialLng) || 90.4125;
       var map = L.map(mapBox, { scrollWheelZoom: false }).setView([initLat, initLng], 13);
+      invalidateMapSoon(map, mapBox);
       L.tileLayer(widget.dataset.tileUrl || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap'
@@ -1196,6 +1233,7 @@
         });
 
         map.fitBounds(bounds.pad(0.18), { maxZoom: 14 });
+        setTimeout(function () { try { map.invalidateSize(); } catch (_e) {} }, 120);
       };
 
       var fetchNearby = function (lat, lng) {
@@ -1289,6 +1327,8 @@
       if (widget.dataset.autoload === 'true') {
         fetchNearby(initLat, initLng);
       }
+      } catch (err) { console.error('[LocalFix] live finder error:', err); }
+      });
     });
 
     /* -- Provider Live Online & Location Toggle ------------------------- */
@@ -1368,7 +1408,10 @@
     document.querySelectorAll('[data-live-booking-map]').forEach(function (widget) {
       var box = widget.querySelector('[data-map-canvas]');
       var status = widget.querySelector('[data-live-distance]');
-      if (!box || !window.L) { return; }
+      if (!box) { return; }
+      whenLeafletReady(function () {
+      try {
+      if (!window.L) { return; }
 
       var cLat = parseFloat(widget.dataset.customerLat);
       var cLng = parseFloat(widget.dataset.customerLng);
@@ -1380,6 +1423,7 @@
 
       var center = hasC ? [cLat, cLng] : [pLat, pLng];
       var map = L.map(box, { scrollWheelZoom: false }).setView(center, 14);
+      invalidateMapSoon(map, box);
       L.tileLayer(widget.dataset.tileUrl || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap'
@@ -1411,6 +1455,8 @@
           status.textContent = km.toFixed(1) + ' km apart';
         }
       }
+      } catch (err) { console.error('[LocalFix] booking map error:', err); }
+      });
     });
 
     /* -- Lightweight Booking Chat Inbox ([data-booking-chat]) ----------- */
@@ -1517,7 +1563,7 @@
       if (pollActive) {
         setInterval(function () {
           if (!document.hidden) { loadMessages(); }
-        }, 4500);
+        }, 8000);
       }
     });
 

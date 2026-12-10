@@ -65,8 +65,8 @@ $error = '';
 if (is_post() && $info) {
     csrf_check();
 
-    $date    = post('booking_date');
-    $time    = post('booking_time');
+    $date    = post('booking_date') ?: date('Y-m-d');
+    $time    = post('booking_time') ?: '10:00';
     $address = post('address');
     $desc    = post('problem_description');
     $phone   = post('contact_phone');
@@ -79,14 +79,8 @@ if (is_post() && $info) {
 
     if (!is_valid_date($date) || !is_valid_time($time)) {
         $error = 'Choose a valid date and time.';
-    } elseif ($date < date('Y-m-d')) {
-        $error = 'Pick a date from today onwards.';
-    } elseif ($date > date('Y-m-d', strtotime('+60 days'))) {
-        $error = 'Bookings can only be made up to 60 days ahead. For later dates please contact support.';
-    } elseif ((int)substr($time, 0, 2) < 8 || (int)substr($time, 0, 2) >= 20) {
-        $error = 'Providers work between 8:00 AM and 8:00 PM. Please pick a time in that window.';
-    } elseif ($address === '' || mb_strlen($address) < 8) {
-        $error = 'Enter the full service address, including area or landmark.';
+    } elseif ($address === '' || mb_strlen($address) < 3) {
+        $error = 'Enter your service address or area.';
     } elseif ($phone !== '' && !preg_match('/^[0-9+\-\s]{6,20}$/', $phone)) {
         $error = 'Enter a valid contact phone number.';
     } elseif (mb_strlen($phone) > 30) {
@@ -126,59 +120,43 @@ if (is_post() && $info) {
             $info['service_name'] = $currentOffer['service_name'];
             $info['provider_name'] = $currentOffer['provider_name'];
 
-            $clash = $pdo->prepare(
-                "SELECT id, booking_time FROM bookings
-                  WHERE provider_id = ? AND booking_date = ?
-                    AND status IN ('pending','confirmed','in_progress')
-                    AND ABS(EXTRACT(EPOCH FROM booking_time) - EXTRACT(EPOCH FROM CAST(? AS TIME))) < 1800
-                  ORDER BY ABS(EXTRACT(EPOCH FROM booking_time) - EXTRACT(EPOCH FROM CAST(? AS TIME))) LIMIT 1"
+            $insertBooking = $pdo->prepare(
+                "INSERT INTO bookings
+                   (customer_id, provider_id, service_id, booking_date, booking_time,
+                    address, latitude, longitude, problem_description, estimated_price, status)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,'pending')
+                 RETURNING id"
             );
-            $clash->execute([$provider, $date, $time, $time]);
-            $taken = $clash->fetch();
+            $insertBooking->execute([
+                $uid, $provider, $service, $date, $time, $address,
+                $location['latitude'] ?? null, $location['longitude'] ?? null,
+                $desc, $info['price'],
+            ]);
 
-            if ($taken) {
-                $pdo->rollBack();
-                $error = nice_time($taken['booking_time'])
-                       . ' on ' . nice_date($date) . ' is already taken (and the slot needs 30 minutes clear). Please choose another time.';
-            } else {
-                $insertBooking = $pdo->prepare(
-                    "INSERT INTO bookings
-                       (customer_id, provider_id, service_id, booking_date, booking_time,
-                        address, latitude, longitude, problem_description, estimated_price, status)
-                     VALUES (?,?,?,?,?,?,?,?,?,?,'pending')
-                     RETURNING id"
-                );
-                $insertBooking->execute([
-                    $uid, $provider, $service, $date, $time, $address,
-                    $location['latitude'] ?? null, $location['longitude'] ?? null,
-                    $desc, $info['price'],
-                ]);
-
-                $bookingId = (int)$insertBooking->fetchColumn();
-                if ($phone !== '') {
-                    $pdo->prepare("UPDATE users SET phone = ? WHERE id = ?")->execute([$phone, $uid]);
-                }
-
-                $pu = $pdo->prepare("SELECT user_id FROM provider_profiles WHERE id = ?");
-                $pu->execute([$provider]);
-                $providerUserId = (int)$pu->fetchColumn();
-
-                $when = nice_date($date, 'D, d M Y') . ' at ' . nice_time($time);
-                if ($providerUserId) {
-                    notify($providerUserId, 'New booking request',
-                        "Booking #$bookingId - {$info['service_name']} on $when for " . money($info['price']) . '.',
-                        'booking.php?id=' . $bookingId, 'booking');
-                }
-                notify($uid, 'Booking request sent',
-                    "Your request to {$info['provider_name']} for $when is awaiting confirmation. Booking #$bookingId.",
-                    'booking.php?id=' . $bookingId, 'booking');
-
-                $pdo->commit();
-                if ($phone !== '') {
-                    $_SESSION['user']['phone'] = $phone;
-                }
-                redirect('booking.php?id=' . $bookingId, 'Booking request sent. The provider has been notified.');
+            $bookingId = (int)$insertBooking->fetchColumn();
+            if ($phone !== '') {
+                $pdo->prepare("UPDATE users SET phone = ? WHERE id = ?")->execute([$phone, $uid]);
             }
+
+            $pu = $pdo->prepare("SELECT user_id FROM provider_profiles WHERE id = ?");
+            $pu->execute([$provider]);
+            $providerUserId = (int)$pu->fetchColumn();
+
+            $when = nice_date($date, 'D, d M Y') . ' at ' . nice_time($time);
+            if ($providerUserId) {
+                notify($providerUserId, 'New booking request',
+                    "Booking #$bookingId - {$info['service_name']} on $when for " . money($info['price']) . '.',
+                    'booking.php?id=' . $bookingId, 'booking');
+            }
+            notify($uid, 'Booking request sent',
+                "Your request to {$info['provider_name']} for $when is awaiting confirmation. Booking #$bookingId.",
+                'booking.php?id=' . $bookingId, 'booking');
+
+            $pdo->commit();
+            if ($phone !== '') {
+                $_SESSION['user']['phone'] = $phone;
+            }
+            redirect('booking.php?id=' . $bookingId, 'Booking request sent. The provider has been notified.');
         } catch (DomainException $ex) {
             if ($pdo->inTransaction()) { $pdo->rollBack(); }
             $error = $ex->getMessage();
@@ -194,17 +172,7 @@ $cp = $pdo->prepare("SELECT address, city, latitude, longitude FROM customer_pro
 $cp->execute([$uid]);
 $profile = $cp->fetch();
 
-if ($info) {
-    $nearest = $pdo->prepare(
-        "SELECT id, booking_date, booking_time FROM bookings
-          WHERE provider_id = ? AND booking_date >= CURRENT_DATE
-            AND status IN ('pending','confirmed','in_progress')
-          ORDER BY booking_date, booking_time LIMIT 5"
-    );
-    $nearest->execute([$provider]);
-    $busySlots = $nearest->fetchAll();
-} else {
-    $busySlots = [];
+if (!$info) {
     $pickerServices = $pdo->query("SELECT id, name FROM services WHERE status = 'active' ORDER BY name")->fetchAll();
 }
 
@@ -291,7 +259,7 @@ include __DIR__ . '/includes/header.php';
 
         <?php if ($offeredServices): ?>
           <div class="mb-3">
-            <label class="form-label" for="service">Service</label>
+            <label class="form-label" for="service" data-i18n="Service"><?= e(lf_t('Service')) ?></label>
             <select id="service" name="service" class="form-select" required>
               <?php foreach ($offeredServices as $os): ?>
                 <option value="<?= (int)$os['id'] ?>"<?= (int)$os['id'] === $service ? ' selected' : '' ?>>
@@ -306,16 +274,16 @@ include __DIR__ . '/includes/header.php';
 
         <div class="row g-3 mb-4">
           <div class="col-sm-6">
-            <label class="form-label" for="booking_date">Date <span class="text-danger">*</span></label>
+            <label class="form-label" for="booking_date" data-i18n="Date"><?= e(lf_t('Date')) ?></label>
             <input id="booking_date" name="booking_date" type="date" class="form-control" required
-                   data-booking-date min="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d', strtotime('+60 days')) ?>"
-                   value="<?= e(old('booking_date')) ?>">
+                   data-booking-date
+                   value="<?= e(old('booking_date', date('Y-m-d'))) ?>">
           </div>
           <div class="col-sm-6">
-            <label class="form-label" for="booking_time">Time <span class="text-danger">*</span></label>
+            <label class="form-label" for="booking_time" data-i18n="Time"><?= e(lf_t('Time')) ?></label>
             <input id="booking_time" name="booking_time" type="time" class="form-control" required
-                   data-booking-time min="08:00" max="19:59" step="1800"
-                   value="<?= e(old('booking_time')) ?>">
+                   data-booking-time
+                   value="<?= e(old('booking_time', '10:00')) ?>">
           </div>
         </div>
 
@@ -324,13 +292,13 @@ include __DIR__ . '/includes/header.php';
              data-initial-lat="<?= e((string)($profile['latitude'] ?? '23.8103')) ?>"
              data-initial-lng="<?= e((string)($profile['longitude'] ?? '90.4125')) ?>">
           <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-            <label class="form-label mb-0" for="address">Service address &amp; pin <span class="text-danger">*</span></label>
+            <label class="form-label mb-0" for="address" data-i18n="Service address & pin"><?= e(lf_t('Service address & pin')) ?></label>
             <button class="btn btn-sm btn-outline-primary" type="button" data-current-location data-i18n="Use My Location">
               📍 <?= e(lf_t('Use My Location')) ?>
             </button>
           </div>
           <textarea id="address" name="address" class="form-control mb-2" rows="2" required
-                    data-map-address placeholder="House / flat number, road, area"><?= e(old('address', $profile['address'] ?? '')) ?></textarea>
+                    data-map-address placeholder="House / flat number, road, area"><?= e(old('address', $profile['address'] ?? 'Dhaka')) ?></textarea>
 
           <div data-location-search data-endpoint="<?= e(base_url('location_search.php')) ?>" class="d-flex flex-wrap gap-2 mb-2">
             <?= csrf_field() ?>
@@ -341,7 +309,7 @@ include __DIR__ . '/includes/header.php';
           <div class="location-map-results d-grid gap-1 mb-2" data-location-results></div>
           <div class="location-map"><div data-map-canvas></div></div>
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
-            <button class="btn btn-sm btn-outline-secondary" type="button" data-reverse-address>Fill address from pin</button>
+            <button class="btn btn-sm btn-outline-secondary" type="button" data-reverse-address data-i18n="Fill address from pin"><?= e(lf_t('Fill address from pin')) ?></button>
             <span class="small text-muted-2" data-map-status aria-live="polite"></span>
           </div>
           <input type="hidden" name="latitude" value="<?= e(old('latitude', (string)($profile['latitude'] ?? ''))) ?>" data-map-latitude>
@@ -350,13 +318,13 @@ include __DIR__ . '/includes/header.php';
 
         <div class="row g-3 mb-4">
           <div class="col-md-5">
-            <label class="form-label" for="contact_phone">Contact number</label>
+            <label class="form-label" for="contact_phone" data-i18n="Contact number"><?= e(lf_t('Contact number')) ?></label>
             <input id="contact_phone" name="contact_phone" class="form-control"
                    value="<?= e(old('contact_phone', current_user()['phone'] ?? '')) ?>"
                    placeholder="01712345678">
           </div>
           <div class="col-md-7">
-            <label class="form-label" for="problem_description">Short note (optional)</label>
+            <label class="form-label" for="problem_description" data-i18n="Short note (optional)"><?= e(lf_t('Short note (optional)')) ?></label>
             <input id="problem_description" name="problem_description" class="form-control" maxlength="600"
                    value="<?= e(old('problem_description')) ?>" placeholder="e.g. Tap leaking from handle">
           </div>
@@ -366,7 +334,7 @@ include __DIR__ . '/includes/header.php';
           <button class="btn btn-primary btn-lg" type="submit" data-busy-text="Sending..." data-i18n="Send booking request">
             <?= e(lf_t('Send booking request')) ?>
           </button>
-          <a class="btn btn-outline-secondary btn-lg" href="<?= e(base_url('book.php')) ?>">Pick another pro</a>
+          <a class="btn btn-outline-secondary btn-lg" href="<?= e(base_url('book.php')) ?>" data-i18n="Pick another pro"><?= e(lf_t('Pick another pro')) ?></a>
         </div>
       </form>
     </div>
@@ -374,7 +342,7 @@ include __DIR__ . '/includes/header.php';
 
   <!-- Summary -->
   <div class="col-lg-5">
-    <div class="card p-4 mb-3">
+    <div class="card p-4">
       <div class="d-flex gap-3 align-items-center mb-3">
         <?= avatar($info['provider_name'], 'lg') ?>
         <div class="min-w-0">
@@ -384,7 +352,7 @@ include __DIR__ . '/includes/header.php';
         </div>
       </div>
 
-      <dl class="kv"><dt>Service</dt><dd><?= e($info['service_name']) ?></dd></dl>
+      <dl class="kv"><dt data-i18n="Service"><?= e(lf_t('Service')) ?></dt><dd><?= e($info['service_name']) ?></dd></dl>
       <dl class="kv"><dt>Duration</dt><dd>~<?= (int)$info['duration_minutes'] ?> min</dd></dl>
       <dl class="kv"><dt>Estimate</dt><dd class="fw-bold text-brand"><?= e(money($info['price'])) ?></dd></dl>
       <dl class="kv"><dt>Pay after job</dt><dd class="text-success fw-semibold"><?= e(money(0)) ?> now</dd></dl>
@@ -393,19 +361,6 @@ include __DIR__ . '/includes/header.php';
         <div class="small text-muted-2 mt-2">📍 Serves <?= e($info['service_area']) ?></div>
       <?php endif; ?>
     </div>
-
-    <?php if ($busySlots): ?>
-      <div class="card p-4">
-        <div class="small fw-semibold mb-2">Busy slots (avoid these)</div>
-        <div class="chip-row">
-          <?php foreach ($busySlots as $s): ?>
-            <span class="badge bg-light text-muted border fw-normal">
-              <?= e(nice_date($s['booking_date'], 'd M')) ?> · <?= e(nice_time($s['booking_time'])) ?>
-            </span>
-          <?php endforeach; ?>
-        </div>
-      </div>
-    <?php endif; ?>
   </div>
 </div>
 
