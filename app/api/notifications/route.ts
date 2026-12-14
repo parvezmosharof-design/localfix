@@ -25,7 +25,11 @@ function normalizeNotificationLink(raw: string | null): string | null {
   if (trimmed.includes('provider/index.php')) return '/provider';
   if (trimmed.includes('customer/bookings.php')) return '/customer/bookings';
   if (trimmed.includes('customer/index.php')) return '/customer';
+  if (trimmed.includes('admin/providers.php')) return '/admin/providers';
+  if (trimmed.includes('admin/bookings.php')) return '/admin/bookings';
+  if (trimmed.includes('admin/complaints.php')) return '/admin/complaints';
   if (trimmed.includes('admin/')) return '/admin';
+  if (trimmed.includes('profile.php')) return '/profile';
   return '/';
 }
 

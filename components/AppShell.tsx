@@ -34,23 +34,23 @@ function getMobileNavItems(user: SessionUser | null): NavItem[] {
       { label: 'Home', href: '/provider', icon: Home },
       { label: 'Jobs', href: '/provider/bookings', icon: Briefcase },
       { label: 'My Services', href: '/provider/services', icon: Wrench },
-      { label: 'Profile', href: '/provider#account', icon: UserIcon },
+      { label: 'Profile', href: '/profile', icon: UserIcon },
     ];
   }
   if (user?.role === 'customer') {
     return [
-      { label: 'Home', href: '/', icon: Home },
+      { label: 'Home', href: '/customer', icon: Home },
       { label: 'Find Pro', href: '/book', icon: MapPin },
       { label: 'Bookings', href: '/customer/bookings', icon: CalendarCheck },
-      { label: 'Profile', href: '/customer', icon: UserIcon },
+      { label: 'Profile', href: '/profile', icon: UserIcon },
     ];
   }
   if (user?.role === 'admin') {
     return [
       { label: 'Overview', href: '/admin', icon: ShieldCheck },
-      { label: 'Bookings', href: '/admin#metrics', icon: CalendarCheck },
-      { label: 'Providers', href: '/admin#account', icon: Briefcase },
-      { label: 'More', href: '/', icon: Grid2X2 },
+      { label: 'Bookings', href: '/admin/bookings', icon: CalendarCheck },
+      { label: 'Providers', href: '/admin/providers', icon: Briefcase },
+      { label: 'Complaints', href: '/admin/complaints', icon: Grid2X2 },
     ];
   }
   return [
@@ -206,7 +206,50 @@ export function AppShell({
               >
                 {t('Home')}
               </Link>
-              {user?.role === 'provider' ? (
+              {user?.role === 'admin' ? (
+                <>
+                  <Link
+                    href="/admin"
+                    className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
+                      pathname === '/admin'
+                        ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
+                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {t('Overview')}
+                  </Link>
+                  <Link
+                    href="/admin/providers"
+                    className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
+                      pathname.startsWith('/admin/providers')
+                        ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
+                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {t('Providers')}
+                  </Link>
+                  <Link
+                    href="/admin/bookings"
+                    className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
+                      pathname.startsWith('/admin/bookings')
+                        ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
+                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {t('Bookings')}
+                  </Link>
+                  <Link
+                    href="/admin/complaints"
+                    className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
+                      pathname.startsWith('/admin/complaints')
+                        ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
+                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {t('Complaints')}
+                  </Link>
+                </>
+              ) : user?.role === 'provider' ? (
                 <>
                   <Link
                     href="/provider"
@@ -409,7 +452,15 @@ export function AppShell({
                 </div>
 
                 <Link
-                  href={dashboardHref}
+                  href="/profile"
+                  aria-label={t('Profile')}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:hidden"
+                >
+                  <UserIcon className="h-4 w-4" />
+                </Link>
+
+                <Link
+                  href="/profile"
                   className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:inline-flex"
                 >
                   <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
