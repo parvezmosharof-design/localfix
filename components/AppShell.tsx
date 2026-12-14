@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
+  Bell,
   Briefcase,
   CalendarCheck,
+  CheckCheck,
   Grid2X2,
   Home,
   LogIn,
@@ -29,9 +31,9 @@ interface NavItem {
 function getMobileNavItems(user: SessionUser | null): NavItem[] {
   if (user?.role === 'provider') {
     return [
-      { label: 'Home', href: '/', icon: Home },
-      { label: 'Jobs', href: '/provider', icon: Briefcase },
-      { label: 'My Services', href: '/provider#services', icon: Wrench },
+      { label: 'Home', href: '/provider', icon: Home },
+      { label: 'Jobs', href: '/provider/bookings', icon: Briefcase },
+      { label: 'My Services', href: '/provider/services', icon: Wrench },
       { label: 'Profile', href: '/provider#account', icon: UserIcon },
     ];
   }
@@ -70,6 +72,91 @@ export function AppShell({
   const router = useRouter();
   const { lang, setLang, theme, toggleTheme, t } = useAppPreferences();
   const [signingOut, setSigningOut] = useState(false);
+
+  const [bellOpen, setBellOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notifications, setNotifications] = useState<
+    Array<{
+      id: number;
+      title: string;
+      message: string | null;
+      link: string | null;
+      isRead: boolean;
+      createdAt: string;
+    }>
+  >([]);
+  const [loadingBell, setLoadingBell] = useState(false);
+  const bellWrapRef = useRef<HTMLDivElement | null>(null);
+
+  const loadNotifications = useCallback(async () => {
+    if (!user) return;
+    setLoadingBell(true);
+    try {
+      const res = await fetch('/api/notifications', { credentials: 'same-origin' });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        unreadCount?: number;
+        notifications?: Array<{
+          id: number;
+          title: string;
+          message: string | null;
+          link: string | null;
+          isRead: boolean;
+          createdAt: string;
+        }>;
+      } | null;
+      if (res.ok && data?.ok) {
+        setUnreadCount(Number(data.unreadCount ?? 0));
+        if (Array.isArray(data.notifications)) {
+          setNotifications(data.notifications);
+        }
+      }
+    } catch {
+      // Ignore silent header poll error.
+    } finally {
+      setLoadingBell(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (user) {
+      void loadNotifications();
+    }
+  }, [loadNotifications, user]);
+
+  useEffect(() => {
+    if (!bellOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (bellWrapRef.current && !bellWrapRef.current.contains(e.target as Node)) {
+        setBellOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [bellOpen]);
+
+  async function markNotificationRead(id?: number) {
+    try {
+      const res = await fetch('/api/notifications', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(id ? { id } : { markAll: true }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        unreadCount?: number;
+      } | null;
+      if (res.ok && data?.ok) {
+        setUnreadCount(Number(data.unreadCount ?? 0));
+        setNotifications((prev) =>
+          prev.map((n) => (id && n.id !== id ? n : { ...n, isRead: true }))
+        );
+      }
+    } catch {
+      // Ignore transient error.
+    }
+  }
 
   const dashboardHref =
     user?.role === 'admin'
@@ -119,37 +206,74 @@ export function AppShell({
               >
                 {t('Home')}
               </Link>
-              <Link
-                href="/services"
-                className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                  pathname.startsWith('/services')
-                    ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
-                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                }`}
-              >
-                {t('Services')}
-              </Link>
-              <Link
-                href="/book"
-                className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                  pathname.startsWith('/book')
-                    ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
-                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                }`}
-              >
-                {t('Find Pro')}
-              </Link>
-              {user && (
-                <Link
-                  href={dashboardHref}
-                  className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                    pathname.startsWith(dashboardHref)
-                      ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
-                      : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  {t('Dashboard')}
-                </Link>
+              {user?.role === 'provider' ? (
+                <>
+                  <Link
+                    href="/provider"
+                    className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
+                      pathname === '/provider'
+                        ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
+                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {t('Dashboard')}
+                  </Link>
+                  <Link
+                    href="/provider/bookings"
+                    className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
+                      pathname.startsWith('/provider/bookings')
+                        ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
+                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {t('Jobs')}
+                  </Link>
+                  <Link
+                    href="/provider/services"
+                    className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
+                      pathname.startsWith('/provider/services')
+                        ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
+                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {t('My Services')}
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/services"
+                    className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
+                      pathname.startsWith('/services')
+                        ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
+                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {t('Services')}
+                  </Link>
+                  <Link
+                    href="/book"
+                    className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
+                      pathname.startsWith('/book')
+                        ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
+                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {t('Find Pro')}
+                  </Link>
+                  {user && (
+                    <Link
+                      href={dashboardHref}
+                      className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
+                        pathname.startsWith(dashboardHref)
+                          ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
+                          : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      {t('Dashboard')}
+                    </Link>
+                  )}
+                </>
               )}
             </nav>
           </div>
@@ -200,6 +324,90 @@ export function AppShell({
 
             {user ? (
               <div className="flex items-center gap-1.5">
+                {/* Notification Bell Dropdown */}
+                <div className="relative" ref={bellWrapRef}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !bellOpen;
+                      setBellOpen(next);
+                      if (next) void loadNotifications();
+                    }}
+                    aria-label={t('Notifications')}
+                    className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  >
+                    <Bell className="h-4 w-4" />
+                    {unreadCount > 0 && (
+                      <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-extrabold text-white">
+                        {unreadCount > 9 ? '9+' : unreadCount}
+                      </span>
+                    )}
+                  </button>
+
+                  {bellOpen && (
+                    <div className="fixed left-4 right-4 top-16 z-50 rounded-3xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-700 dark:bg-navy-900 sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-80">
+                      <div className="flex items-center justify-between border-b border-slate-100 px-2 pb-2 dark:border-slate-800">
+                        <span className="text-xs font-extrabold uppercase tracking-wide text-slate-700 dark:text-slate-200">
+                          {t('Notifications')}
+                        </span>
+                        {unreadCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => markNotificationRead()}
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 hover:underline dark:text-blue-400"
+                          >
+                            <CheckCheck className="h-3.5 w-3.5" />
+                            <span>{t('Mark all read')}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="mt-2 max-h-72 space-y-1.5 overflow-y-auto">
+                        {loadingBell && notifications.length === 0 ? (
+                          <div className="py-6 text-center text-xs text-slate-400">
+                            {t('Loading...')}
+                          </div>
+                        ) : notifications.length === 0 ? (
+                          <div className="py-6 text-center text-xs text-slate-400">
+                            {t('No notifications yet.')}
+                          </div>
+                        ) : (
+                          notifications.map((n) => (
+                            <button
+                              key={n.id}
+                              type="button"
+                              onClick={() => {
+                                if (!n.isRead) void markNotificationRead(n.id);
+                                setBellOpen(false);
+                                if (n.link) router.push(n.link);
+                              }}
+                              className={`w-full rounded-2xl p-2.5 text-left transition ${
+                                n.isRead
+                                  ? 'hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                                  : 'bg-blue-50/80 hover:bg-blue-100/70 dark:bg-blue-500/15 dark:hover:bg-blue-500/20'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-extrabold text-slate-900 dark:text-white">
+                                  {n.title}
+                                </span>
+                                {!n.isRead && (
+                                  <span className="h-2 w-2 shrink-0 rounded-full bg-blue-600" />
+                                )}
+                              </div>
+                              {n.message && (
+                                <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-600 dark:text-slate-300">
+                                  {n.message}
+                                </p>
+                              )}
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 <Link
                   href={dashboardHref}
                   className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:inline-flex"

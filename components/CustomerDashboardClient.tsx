@@ -128,9 +128,12 @@ export function CustomerDashboardClient({
                   {activeBooking.serviceIcon}
                 </span>
                 <div>
-                  <div className="font-extrabold text-slate-900 dark:text-white">
+                  <Link
+                    href={`/bookings/${activeBooking.id}`}
+                    className="font-extrabold text-slate-900 hover:text-blue-600 dark:text-white dark:hover:text-blue-400"
+                  >
                     {activeBooking.serviceName}
-                  </div>
+                  </Link>
                   <div className="mt-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
                     {activeBooking.providerName}
                   </div>
@@ -152,10 +155,10 @@ export function CustomerDashboardClient({
                   ৳{Math.round(activeBooking.estimatedPrice)}
                 </div>
                 <Link
-                  href="/customer/bookings"
+                  href={`/bookings/${activeBooking.id}`}
                   className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                 >
-                  {t('Bookings')}
+                  {t('Details')} →
                 </Link>
               </div>
             </div>
