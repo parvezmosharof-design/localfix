@@ -207,7 +207,7 @@ $counts = [
 ];
 
 $st = $pdo->prepare(
-    "SELECT b.*, s.name AS service_name, s.icon AS service_icon, s.duration_minutes,
+    "SELECT b.*, s.name AS service_name, COALESCE(c.icon, '') AS service_icon, s.duration_minutes,
             c.name AS category_name,
             u.name AS customer_name, u.phone AS customer_phone,
             (r.id IS NOT NULL) AS reviewed,

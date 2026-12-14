@@ -46,7 +46,7 @@ $serviceCount = (int)($agg['service_count'] ?? 0);
 $requestsSt = $pdo->prepare(
     "SELECT b.id, b.booking_date, b.booking_time, b.estimated_price, b.address, b.status,
             b.latitude, b.longitude,
-            s.name AS service_name, s.icon AS service_icon, c.name AS category_name,
+            s.name AS service_name, COALESCE(c.icon, '') AS service_icon, c.name AS category_name,
             u.name AS customer_name, u.phone AS customer_phone
        FROM bookings b
        JOIN services s           ON s.id = b.service_id
@@ -60,7 +60,7 @@ $requestsSt->execute([$pid]);
 $requests = $requestsSt->fetchAll();
 
 $todaySt = $pdo->prepare(
-    "SELECT b.*, s.name AS service_name, s.icon AS service_icon, c.name AS category_name,
+    "SELECT b.*, s.name AS service_name, COALESCE(c.icon, '') AS service_icon, c.name AS category_name,
             u.name AS customer_name, u.phone AS customer_phone,
             EXISTS (SELECT 1 FROM complaints cp WHERE cp.booking_id = b.id AND cp.status IN ('open', 'investigating')) AS has_dispute
        FROM bookings b
