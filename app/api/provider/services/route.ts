@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
 import { dbQuery } from '@/lib/db';
 import { getOrCreateProviderProfile } from '@/lib/provider-helpers';
+import { parsePositiveIntId } from '@/lib/validation';
 
 interface OfferedServiceRow {
   service_id: number;
@@ -111,10 +112,10 @@ export async function POST(req: NextRequest) {
       price?: unknown;
     } | null;
 
-    const serviceId = Number(body?.serviceId);
+    const serviceId = parsePositiveIntId(body?.serviceId);
     const price = Number(body?.price);
 
-    if (!Number.isInteger(serviceId) || serviceId <= 0) {
+    if (!serviceId) {
       return NextResponse.json({ ok: false, error: 'Please select a valid service.' }, { status: 400 });
     }
     if (!Number.isFinite(price) || price <= 0 || price > 1_000_000) {

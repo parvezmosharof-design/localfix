@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withTransaction, dbQuery } from '@/lib/db';
 import { attachSessionCookie, dashboardPathForRole, hashPassword } from '@/lib/auth';
+import { hasPgErrorCode } from '@/lib/validation';
 import type { UserRole } from '@/lib/schema-types';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -142,6 +143,16 @@ export async function POST(req: NextRequest) {
     attachSessionCookie(res, created);
     return res;
   } catch (err) {
+    if (hasPgErrorCode(err, '23505')) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: 'An account with that email already exists.',
+          errors: { email: 'An account with that email already exists.' },
+        },
+        { status: 409 }
+      );
+    }
     console.error('[LocalFix v2] register error:', err);
     return NextResponse.json(
       { ok: false, error: 'Could not create your account right now. Please try again.' },

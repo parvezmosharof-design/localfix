@@ -5,6 +5,7 @@ import {
   type ServiceCategoryItem,
 } from '@/components/ServicesCatalogueClient';
 import { dbQuery } from '@/lib/db';
+import { parsePositiveIntId } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +15,7 @@ export default async function ServicesPage({
   searchParams: Promise<{ category?: string; q?: string }>;
 }) {
   const sp = await searchParams;
-  const initialCategoryId = Number.parseInt(sp.category ?? '0', 10) || 0;
+  const initialCategoryId = parsePositiveIntId(sp.category) ?? 0;
   const initialQuery = (sp.q ?? '').trim();
 
   let categories: ServiceCategoryItem[] = [];

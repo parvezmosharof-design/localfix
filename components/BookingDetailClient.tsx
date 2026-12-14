@@ -150,18 +150,29 @@ export function BookingDetailClient({
 
   // Lightweight 6-second incremental polling only while tab is visible.
   useEffect(() => {
+    if (booking.status === 'cancelled' || booking.status === 'rejected') {
+      return;
+    }
+
+    let disposed = false;
+    let activeController: AbortController | null = null;
+
     const poll = async () => {
-      if (document.visibilityState !== 'visible') return;
+      if (disposed || document.hidden) return;
+      activeController?.abort();
+      const controller = new AbortController();
+      activeController = controller;
       try {
         const after = lastMessageIdRef.current;
         const res = await fetch(`/api/bookings/${booking.id}/messages?after_id=${after}`, {
           credentials: 'same-origin',
+          signal: controller.signal,
         });
         const data = (await res.json().catch(() => null)) as {
           ok?: boolean;
           messages?: BookingMessageItem[];
         } | null;
-        if (res.ok && data?.ok && Array.isArray(data.messages) && data.messages.length > 0) {
+        if (!disposed && res.ok && data?.ok && Array.isArray(data.messages) && data.messages.length > 0) {
           setMessages((prev) => {
             const seen = new Set(prev.map((m) => m.id));
             const added = data.messages!.filter((m) => !seen.has(m.id));
@@ -172,13 +183,25 @@ export function BookingDetailClient({
           });
         }
       } catch {
-        // Silent background poll skip on transient disconnect.
+        // Silent background poll skip on abort or transient disconnect.
+      }
+    };
+
+    const handleVisibility = () => {
+      if (!document.hidden) {
+        void poll();
       }
     };
 
     const timer = window.setInterval(poll, 6000);
-    return () => window.clearInterval(timer);
-  }, [booking.id]);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      disposed = true;
+      activeController?.abort();
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [booking.id, booking.status]);
 
   useEffect(() => {
     const box = chatScrollRef.current;
@@ -603,6 +626,38 @@ export function BookingDetailClient({
                         {booking.review.comment}
                       </p>
                     )}
+                  </div>
+                )}
+
+                {booking.complaints.length > 0 && (
+                  <div className="space-y-2">
+                    {booking.complaints.map((c) => (
+                      <div
+                        key={c.id}
+                        className="rounded-2xl border border-rose-200/80 bg-rose-50/60 p-3.5 text-xs dark:border-rose-800/50 dark:bg-rose-950/30"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-extrabold text-slate-900 dark:text-white">
+                            #{c.id} · {c.subject}
+                          </span>
+                          <span className="rounded-full bg-rose-100 px-2 py-0.5 font-bold capitalize text-rose-800 dark:bg-rose-500/20 dark:text-rose-300">
+                            {t(
+                              c.status === 'resolved'
+                                ? 'Resolved'
+                                : c.status === 'investigating'
+                                  ? 'Investigating'
+                                  : 'Open'
+                            )}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-slate-700 dark:text-slate-200">{c.message}</p>
+                        {c.adminResponse && (
+                          <div className="mt-2 rounded-xl bg-white/80 p-2 text-slate-700 dark:bg-slate-900/80 dark:text-slate-200">
+                            <strong>{t('Admin Note')}:</strong> {c.adminResponse}
+                          </div>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 )}
 

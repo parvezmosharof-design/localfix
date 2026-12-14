@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
 import { withTransaction } from '@/lib/db';
+import { parsePositiveIntId } from '@/lib/validation';
 import type { VerificationStatus } from '@/lib/schema-types';
 
 export async function PATCH(
@@ -17,8 +18,8 @@ export async function PATCH(
     }
 
     const { id: rawId } = await context.params;
-    const providerId = Number.parseInt(rawId, 10);
-    if (!Number.isInteger(providerId) || providerId <= 0) {
+    const providerId = parsePositiveIntId(rawId);
+    if (!providerId) {
       return NextResponse.json({ ok: false, error: 'Invalid provider ID.' }, { status: 400 });
     }
 

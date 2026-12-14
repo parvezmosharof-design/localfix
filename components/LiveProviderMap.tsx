@@ -77,9 +77,15 @@ export default function LiveProviderMap({
   onSelectRef.current = onSelectProvider;
 
   useEffect(() => {
-    const el = containerRef.current;
+    const el = containerRef.current as (HTMLDivElement & { _leaflet_id?: number }) | null;
     if (!el || mapRef.current) return;
 
+    // Protect against React StrictMode / fast remount stale container IDs.
+    if (el._leaflet_id) {
+      delete el._leaflet_id;
+    }
+
+    let disposed = false;
     const tileUrl =
       process.env.NEXT_PUBLIC_OSM_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
@@ -104,17 +110,23 @@ export default function LiveProviderMap({
       }
     });
 
+    const safeInvalidate = () => {
+      if (disposed || !mapRef.current || !el.isConnected) return;
+      map.invalidateSize({ animate: false });
+    };
+
     // Guarantee crisp rendering after layout/fonts settle.
-    const t1 = window.setTimeout(() => map.invalidateSize(), 120);
-    const t2 = window.setTimeout(() => map.invalidateSize(), 450);
+    const t1 = window.setTimeout(safeInvalidate, 120);
+    const t2 = window.setTimeout(safeInvalidate, 450);
 
     let observer: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(() => map.invalidateSize());
+      observer = new ResizeObserver(safeInvalidate);
       observer.observe(el);
     }
 
     return () => {
+      disposed = true;
       window.clearTimeout(t1);
       window.clearTimeout(t2);
       observer?.disconnect();
@@ -168,11 +180,13 @@ export default function LiveProviderMap({
     });
 
     if (providers.length > 0 && bounds.isValid()) {
-      map.fitBounds(bounds, { padding: [36, 36], maxZoom: 14, animate: true });
+      map.fitBounds(bounds, { padding: [36, 36], maxZoom: 14, animate: false });
     } else {
-      map.setView([origin.lat, origin.lng], 13, { animate: true });
+      map.setView([origin.lat, origin.lng], 13, { animate: false });
     }
-    map.invalidateSize();
+    if (containerRef.current?.isConnected) {
+      map.invalidateSize({ animate: false });
+    }
   }, [origin.lat, origin.lng, providers, selectedProviderId]);
 
   return (

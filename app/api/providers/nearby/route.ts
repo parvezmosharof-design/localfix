@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/auth';
 import { dbQuery } from '@/lib/db';
 import { DHAKA_CENTER, haversineKm, resolveProviderCoords, toFiniteCoord } from '@/lib/locations';
+import { parsePositiveIntId } from '@/lib/validation';
 
 interface OfferedServiceJson {
   serviceId: number;
@@ -43,8 +44,8 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const lat = toFiniteCoord(searchParams.get('lat'), -90, 90) ?? DHAKA_CENTER.lat;
     const lng = toFiniteCoord(searchParams.get('lng'), -180, 180) ?? DHAKA_CENTER.lng;
-    const serviceId = Number.parseInt(searchParams.get('service_id') ?? '0', 10) || 0;
-    const categoryId = Number.parseInt(searchParams.get('category_id') ?? '0', 10) || 0;
+    const serviceId = parsePositiveIntId(searchParams.get('service_id')) ?? 0;
+    const categoryId = parsePositiveIntId(searchParams.get('category_id')) ?? 0;
     const area = (searchParams.get('area') ?? '').trim();
     const q = (searchParams.get('q') ?? '').trim();
 
@@ -105,80 +106,84 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const res = await dbQuery<NearbyProviderDbRow>(
-      `SELECT pp.id AS provider_id,
-              u.name,
-              u.phone,
-              pp.bio,
-              pp.experience_years,
-              pp.service_area,
-              pp.city,
-              pp.address,
-              pp.latitude AS base_lat,
-              pp.longitude AS base_lng,
-              COALESCE(pp.is_online, FALSE) AS is_online,
-              pp.current_lat,
-              pp.current_lng,
-              best_area.latitude AS area_lat,
-              best_area.longitude AS area_lng,
-              COALESCE((SELECT AVG(r.rating) FROM public.reviews r WHERE r.provider_id = pp.id), 0) AS rating,
-              (SELECT COUNT(*) FROM public.reviews r WHERE r.provider_id = pp.id) AS review_count,
-              (SELECT COUNT(*) FROM public.bookings b WHERE b.provider_id = pp.id AND b.status = 'completed') AS completed_count,
-              (SELECT MIN(ps_m.price)
-                 FROM public.provider_services ps_m
-                 JOIN public.services sv_m ON sv_m.id = ps_m.service_id AND sv_m.status = 'active'
-                WHERE ps_m.provider_id = pp.id) AS min_price,
-              ${serviceSelectSql},
-              COALESCE(
-                (SELECT json_agg(
-                          json_build_object(
-                            'serviceId', sv.id,
-                            'serviceName', sv.name,
-                            'price', ps.price::float8,
-                            'categoryId', c.id,
-                            'categoryName', c.name,
-                            'icon', COALESCE(c.icon, '🔧')
-                          )
-                          ORDER BY ps.price ASC, sv.name ASC
-                        )
-                   FROM public.provider_services ps
-                   JOIN public.services sv ON sv.id = ps.service_id AND sv.status = 'active'
-                   JOIN public.service_categories c ON c.id = sv.category_id
-                  WHERE ps.provider_id = pp.id),
-                '[]'::json
-              ) AS offered_services
-         FROM public.provider_profiles pp
-         JOIN public.users u ON u.id = pp.user_id
-         ${serviceJoinSql}
-         CROSS JOIN (SELECT CAST($1 AS DOUBLE PRECISION) AS lat, CAST($2 AS DOUBLE PRECISION) AS lng) origin
-         LEFT JOIN LATERAL (
-           SELECT psa.latitude, psa.longitude
-             FROM public.provider_service_areas psa
-            WHERE psa.provider_id = pp.id
-              AND psa.latitude BETWEEN -90 AND 90
-              AND psa.longitude BETWEEN -180 AND 180
-            ORDER BY POW(psa.latitude - origin.lat, 2) + POW(psa.longitude - origin.lng, 2) ASC
-            LIMIT 1
-         ) best_area ON TRUE
-        WHERE ${whereClauses.join(' AND ')}`,
-      params
-    );
-
-    const sessionUser = await getSessionUser();
-    const favoriteIds = new Set<number>();
-    if (sessionUser?.role === 'customer') {
+    const sessionUserPromise = getSessionUser().catch(() => null);
+    const favPromise = sessionUserPromise.then(async (sessionUser) => {
+      if (sessionUser?.role !== 'customer') return [];
       try {
         const favRes = await dbQuery<{ provider_id: number }>(
           'SELECT provider_id FROM public.favorite_providers WHERE customer_id = $1',
           [sessionUser.id]
         );
-        for (const f of favRes.rows) {
-          favoriteIds.add(f.provider_id);
-        }
+        return favRes.rows;
       } catch {
         // Ignore gracefully if optional table has not been created yet.
+        return [];
       }
-    }
+    });
+
+    const [res, favRows] = await Promise.all([
+      dbQuery<NearbyProviderDbRow>(
+        `SELECT pp.id AS provider_id,
+                u.name,
+                u.phone,
+                pp.bio,
+                pp.experience_years,
+                pp.service_area,
+                pp.city,
+                pp.address,
+                pp.latitude AS base_lat,
+                pp.longitude AS base_lng,
+                COALESCE(pp.is_online, FALSE) AS is_online,
+                pp.current_lat,
+                pp.current_lng,
+                best_area.latitude AS area_lat,
+                best_area.longitude AS area_lng,
+                COALESCE((SELECT AVG(r.rating) FROM public.reviews r WHERE r.provider_id = pp.id), 0) AS rating,
+                (SELECT COUNT(*) FROM public.reviews r WHERE r.provider_id = pp.id) AS review_count,
+                (SELECT COUNT(*) FROM public.bookings b WHERE b.provider_id = pp.id AND b.status = 'completed') AS completed_count,
+                (SELECT MIN(ps_m.price)
+                   FROM public.provider_services ps_m
+                   JOIN public.services sv_m ON sv_m.id = ps_m.service_id AND sv_m.status = 'active'
+                  WHERE ps_m.provider_id = pp.id) AS min_price,
+                ${serviceSelectSql},
+                COALESCE(
+                  (SELECT json_agg(
+                            json_build_object(
+                              'serviceId', sv.id,
+                              'serviceName', sv.name,
+                              'price', ps.price::float8,
+                              'categoryId', c.id,
+                              'categoryName', c.name,
+                              'icon', COALESCE(c.icon, '🔧')
+                            )
+                            ORDER BY ps.price ASC, sv.name ASC
+                          )
+                     FROM public.provider_services ps
+                     JOIN public.services sv ON sv.id = ps.service_id AND sv.status = 'active'
+                     JOIN public.service_categories c ON c.id = sv.category_id
+                    WHERE ps.provider_id = pp.id),
+                  '[]'::json
+                ) AS offered_services
+           FROM public.provider_profiles pp
+           JOIN public.users u ON u.id = pp.user_id
+           ${serviceJoinSql}
+           CROSS JOIN (SELECT CAST($1 AS DOUBLE PRECISION) AS lat, CAST($2 AS DOUBLE PRECISION) AS lng) origin
+           LEFT JOIN LATERAL (
+             SELECT psa.latitude, psa.longitude
+               FROM public.provider_service_areas psa
+              WHERE psa.provider_id = pp.id
+                AND psa.latitude BETWEEN -90 AND 90
+                AND psa.longitude BETWEEN -180 AND 180
+              ORDER BY POW(psa.latitude - origin.lat, 2) + POW(psa.longitude - origin.lng, 2) ASC
+              LIMIT 1
+           ) best_area ON TRUE
+          WHERE ${whereClauses.join(' AND ')}`,
+        params
+      ),
+      favPromise,
+    ]);
+
+    const favoriteIds = new Set<number>(favRows.map((f) => f.provider_id));
 
     const providers = res.rows
       .map((row) => {

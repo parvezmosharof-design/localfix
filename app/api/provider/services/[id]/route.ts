@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
 import { dbQuery } from '@/lib/db';
 import { getOrCreateProviderProfile } from '@/lib/provider-helpers';
+import { parsePositiveIntId } from '@/lib/validation';
 
 export async function DELETE(
   _req: NextRequest,
@@ -17,8 +18,8 @@ export async function DELETE(
     }
 
     const { id: rawId } = await context.params;
-    const serviceId = Number.parseInt(rawId, 10);
-    if (!Number.isInteger(serviceId) || serviceId <= 0) {
+    const serviceId = parsePositiveIntId(rawId);
+    if (!serviceId) {
       return NextResponse.json({ ok: false, error: 'Invalid service ID.' }, { status: 400 });
     }
 

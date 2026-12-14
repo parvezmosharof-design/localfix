@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
 import { dbQuery } from '@/lib/db';
+import { parsePositiveIntId } from '@/lib/validation';
 
 interface FavoriteRow {
   provider_id: number;
@@ -87,8 +88,8 @@ export async function POST(req: NextRequest) {
     }
 
     const body = (await req.json().catch(() => null)) as { providerId?: unknown } | null;
-    const providerId = Number(body?.providerId);
-    if (!Number.isInteger(providerId) || providerId <= 0) {
+    const providerId = parsePositiveIntId(body?.providerId);
+    if (!providerId) {
       return NextResponse.json({ ok: false, error: 'Invalid provider.' }, { status: 400 });
     }
 
@@ -103,6 +104,14 @@ export async function POST(req: NextRequest) {
         [user.id, providerId]
       );
       return NextResponse.json({ ok: true, saved: false, providerId });
+    }
+
+    const proCheck = await dbQuery<{ id: number }>(
+      'SELECT id FROM public.provider_profiles WHERE id = $1 LIMIT 1',
+      [providerId]
+    );
+    if (proCheck.rows.length === 0) {
+      return NextResponse.json({ ok: false, error: 'Provider not found.' }, { status: 404 });
     }
 
     await dbQuery(

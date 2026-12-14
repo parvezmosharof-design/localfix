@@ -6,6 +6,7 @@ import {
 } from '@/components/BookPageClient';
 import { getVerifiedActiveUser } from '@/lib/auth';
 import { dbQuery } from '@/lib/db';
+import { parsePositiveIntId } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,9 +16,9 @@ export default async function BookPage({
   searchParams: Promise<{ category?: string; service?: string; provider?: string }>;
 }) {
   const sp = await searchParams;
-  const initialCategoryId = Number.parseInt(sp.category ?? '0', 10) || 0;
-  const initialServiceId = Number.parseInt(sp.service ?? '0', 10) || 0;
-  const initialProviderId = Number.parseInt(sp.provider ?? '0', 10) || 0;
+  const initialCategoryId = parsePositiveIntId(sp.category) ?? 0;
+  const initialServiceId = parsePositiveIntId(sp.service) ?? 0;
+  const initialProviderId = parsePositiveIntId(sp.provider) ?? 0;
 
   const user = await getVerifiedActiveUser().catch(() => null);
   const savedPhone = user?.phone ?? '';
@@ -26,7 +27,15 @@ export default async function BookPage({
   let services: BookServiceOption[] = [];
 
   try {
-    const [catsRes, svcsRes] = await Promise.all([
+    const cpPromise =
+      user?.role === 'customer'
+        ? dbQuery<{ address: string | null; city: string | null }>(
+            'SELECT address, city FROM public.customer_profiles WHERE user_id = $1 LIMIT 1',
+            [user.id]
+          ).catch(() => null)
+        : Promise.resolve(null);
+
+    const [catsRes, svcsRes, cpRes] = await Promise.all([
       dbQuery<{ id: number; name: string; icon: string }>(
         `SELECT id, name, COALESCE(icon, '🔧') AS icon
            FROM public.service_categories
@@ -51,6 +60,7 @@ export default async function BookPage({
           WHERE s.status = 'active'
           ORDER BY c.sort_order ASC, s.name ASC`
       ),
+      cpPromise,
     ]);
 
     categories = catsRes.rows.map((c) => ({
@@ -68,15 +78,9 @@ export default async function BookPage({
       basePrice: Number(s.base_price) || 0,
     }));
 
-    if (user?.role === 'customer') {
-      const cpRes = await dbQuery<{ address: string | null; city: string | null }>(
-        'SELECT address, city FROM public.customer_profiles WHERE user_id = $1 LIMIT 1',
-        [user.id]
-      );
-      const cp = cpRes.rows[0];
-      if (cp) {
-        savedAddress = [cp.address, cp.city].filter(Boolean).join(', ');
-      }
+    const cp = cpRes?.rows[0];
+    if (cp) {
+      savedAddress = [cp.address, cp.city].filter(Boolean).join(', ');
     }
   } catch (err) {
     console.error('[LocalFix v2] /book load error:', err);

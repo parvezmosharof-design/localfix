@@ -1,0 +1,66 @@
+export const MAX_PG_INT = 2_147_483_647;
+
+const POSITIVE_INT_RE = /^[1-9]\d*$/;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Parses a positive 32-bit PostgreSQL integer ID strictly.
+ * Rejects partial numeric strings (e.g. "12abc"), <= 0, and > INT4 max.
+ */
+export function parsePositiveIntId(value: unknown): number | null {
+  if (typeof value === 'number') {
+    if (!Number.isInteger(value) || value < 1 || value > MAX_PG_INT) {
+      return null;
+    }
+    return value;
+  }
+
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!POSITIVE_INT_RE.test(trimmed)) {
+      return null;
+    }
+    const num = Number(trimmed);
+    if (!Number.isSafeInteger(num) || num < 1 || num > MAX_PG_INT) {
+      return null;
+    }
+    return num;
+  }
+
+  return null;
+}
+
+/**
+ * Validates YYYY-MM-DD syntax and real calendar existence (e.g. rejects 2026-02-31)
+ * without imposing any past/future or time-slot restrictions.
+ */
+export function isValidIsoCalendarDate(value: string): boolean {
+  if (!ISO_DATE_RE.test(value)) {
+    return false;
+  }
+  const [yStr, mStr, dStr] = value.split('-');
+  const y = Number(yStr);
+  const m = Number(mStr);
+  const d = Number(dStr);
+  if (m < 1 || m > 12 || d < 1 || d > 31) {
+    return false;
+  }
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
+
+/**
+ * Checks whether an unknown thrown error carries a specific PostgreSQL SQLSTATE code.
+ */
+export function hasPgErrorCode(err: unknown, code: string): boolean {
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    'code' in err &&
+    (err as { code?: unknown }).code === code
+  );
+}

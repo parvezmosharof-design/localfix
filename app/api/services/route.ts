@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { dbQuery } from '@/lib/db';
+import { parsePositiveIntId } from '@/lib/validation';
 
 interface CategoryApiRow {
   id: number;
@@ -27,21 +28,8 @@ interface ServiceApiRow {
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const categoryId = Number.parseInt(searchParams.get('category') ?? '0', 10) || 0;
+    const categoryId = parsePositiveIntId(searchParams.get('category')) ?? 0;
     const q = (searchParams.get('q') ?? '').trim();
-
-    const catsRes = await dbQuery<CategoryApiRow>(
-      `SELECT c.id,
-              c.name,
-              c.icon,
-              c.description,
-              c.sort_order,
-              COUNT(s.id) AS service_count
-         FROM public.service_categories c
-         LEFT JOIN public.services s ON s.category_id = c.id AND s.status = 'active'
-        GROUP BY c.id, c.name, c.icon, c.description, c.sort_order
-        ORDER BY c.sort_order ASC, c.name ASC`
-    );
 
     const whereClauses = ["s.status = 'active'"];
     const params: unknown[] = [];
@@ -57,36 +45,50 @@ export async function GET(req: NextRequest) {
       whereClauses.push(`(s.name ILIKE $${idx} OR s.description ILIKE $${idx} OR c.name ILIKE $${idx})`);
     }
 
-    const servicesRes = await dbQuery<ServiceApiRow>(
-      `SELECT s.id,
-              s.category_id,
-              s.name,
-              s.description,
-              s.base_price,
-              s.duration_minutes,
-              c.name AS category_name,
-              COALESCE(c.icon, '🔧') AS category_icon,
-              COALESCE(offers.provider_count, 0) AS provider_count,
-              COALESCE(offers.min_price, s.base_price) AS min_price,
-              COALESCE(offers.max_price, s.base_price) AS max_price
-         FROM public.services s
-         JOIN public.service_categories c ON c.id = s.category_id
-         LEFT JOIN LATERAL (
-           SELECT COUNT(DISTINCT ps.provider_id) AS provider_count,
-                  MIN(ps.price) AS min_price,
-                  MAX(ps.price) AS max_price
-             FROM public.provider_services ps
-             JOIN public.provider_profiles pp ON pp.id = ps.provider_id
-             JOIN public.users u ON u.id = pp.user_id
-            WHERE ps.service_id = s.id
-              AND pp.verification_status = 'verified'
-              AND u.status = 'active'
-              AND u.role = 'provider'
-         ) offers ON TRUE
-        WHERE ${whereClauses.join(' AND ')}
-        ORDER BY c.sort_order ASC, offers.provider_count DESC, s.name ASC`,
-      params
-    );
+    const [catsRes, servicesRes] = await Promise.all([
+      dbQuery<CategoryApiRow>(
+        `SELECT c.id,
+                c.name,
+                c.icon,
+                c.description,
+                c.sort_order,
+                COUNT(s.id) AS service_count
+           FROM public.service_categories c
+           LEFT JOIN public.services s ON s.category_id = c.id AND s.status = 'active'
+          GROUP BY c.id, c.name, c.icon, c.description, c.sort_order
+          ORDER BY c.sort_order ASC, c.name ASC`
+      ),
+      dbQuery<ServiceApiRow>(
+        `SELECT s.id,
+                s.category_id,
+                s.name,
+                s.description,
+                s.base_price,
+                s.duration_minutes,
+                c.name AS category_name,
+                COALESCE(c.icon, '🔧') AS category_icon,
+                COALESCE(offers.provider_count, 0) AS provider_count,
+                COALESCE(offers.min_price, s.base_price) AS min_price,
+                COALESCE(offers.max_price, s.base_price) AS max_price
+           FROM public.services s
+           JOIN public.service_categories c ON c.id = s.category_id
+           LEFT JOIN LATERAL (
+             SELECT COUNT(DISTINCT ps.provider_id) AS provider_count,
+                    MIN(ps.price) AS min_price,
+                    MAX(ps.price) AS max_price
+               FROM public.provider_services ps
+               JOIN public.provider_profiles pp ON pp.id = ps.provider_id
+               JOIN public.users u ON u.id = pp.user_id
+              WHERE ps.service_id = s.id
+                AND pp.verification_status = 'verified'
+                AND u.status = 'active'
+                AND u.role = 'provider'
+           ) offers ON TRUE
+          WHERE ${whereClauses.join(' AND ')}
+          ORDER BY c.sort_order ASC, offers.provider_count DESC, s.name ASC`,
+        params
+      ),
+    ]);
 
     return NextResponse.json({
       ok: true,

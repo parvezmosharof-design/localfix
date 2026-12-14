@@ -134,8 +134,12 @@ export const DICTIONARY: Record<string, string> = {
   Pending: 'অপেক্ষমাণ',
   Confirmed: 'নিশ্চিত',
   'On the way': 'রওনা দিয়েছে',
+  'On the Way': 'রওনা দিয়েছি',
   Declined: 'প্রত্যাখ্যাত',
   Cancelled: 'বাতিল',
+  'Verification Status': 'ভেরিফিকেশন অবস্থা',
+  'Customers see you once an admin approves your profile.':
+    'অ্যাডমিন আপনার প্রোফাইল অনুমোদন করলে গ্রাহকরা আপনাকে দেখতে পাবেন।',
 
   // Auth & Legacy Dashboards
   'Sign in to LocalFix': 'LocalFix-এ সাইন ইন করুন',
@@ -266,6 +270,7 @@ export const DICTIONARY: Record<string, string> = {
   Resolved: 'সমাধান হয়েছে',
   Dismissed: 'বাতিল / প্রত্যাখ্যাত',
   'Admin Note': 'অ্যাডমিন নোট',
+  'View booking': 'বুকিং দেখুন',
   'Write response shown to the user...': 'ব্যবহারকারীকে দেখানোর জন্য উত্তর লিখুন...',
   'Mark associated payment as refunded': 'সংশ্লিষ্ট পেমেন্ট ফেরত (Refunded) হিসেবে চিহ্নিত করুন',
   'Save Decision': 'সিদ্ধান্ত সংরক্ষণ করুন',

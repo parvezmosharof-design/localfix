@@ -116,7 +116,10 @@ export default async function ProviderBookingsPage({
         categoryName: r.category_name,
         durationMinutes: r.duration_minutes,
         customerName: r.customer_name,
-        customerPhone: r.status === 'pending' ? null : r.customer_phone,
+        customerPhone:
+          r.status === 'confirmed' || r.status === 'in_progress' || r.status === 'completed'
+            ? r.customer_phone
+            : null,
         distanceKm:
           bLat !== null && bLng !== null
             ? haversineKm(proCoords.lat, proCoords.lng, bLat, bLng)

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
 import { dbQuery } from '@/lib/db';
 import { DHAKA_CENTER, haversineKm, resolveProviderCoords, toFiniteCoord } from '@/lib/locations';
+import { parsePositiveIntId } from '@/lib/validation';
 import type { BookingStatus, ComplaintStatus, PaymentStatus } from '@/lib/schema-types';
 
 interface BookingDetailRow {
@@ -66,8 +67,8 @@ export async function GET(
     }
 
     const { id: rawId } = await context.params;
-    const bookingId = Number.parseInt(rawId, 10);
-    if (!Number.isInteger(bookingId) || bookingId <= 0) {
+    const bookingId = parsePositiveIntId(rawId);
+    if (!bookingId) {
       return NextResponse.json({ ok: false, error: 'Invalid booking ID.' }, { status: 400 });
     }
 
@@ -255,7 +256,13 @@ export async function GET(
               createdAt: row.review_created_at,
             }
           : null,
-        complaints: complaintsRes.rows,
+        complaints: complaintsRes.rows.map((c) => ({
+          id: c.id,
+          subject: c.subject,
+          message: c.message,
+          status: c.status,
+          adminResponse: c.admin_response,
+        })),
       },
     });
   } catch (err) {

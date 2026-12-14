@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
 import { withTransaction } from '@/lib/db';
+import { parsePositiveIntId } from '@/lib/validation';
 
 export async function POST(
   req: NextRequest,
@@ -13,8 +14,8 @@ export async function POST(
     }
 
     const { id: rawId } = await context.params;
-    const bookingId = Number.parseInt(rawId, 10);
-    if (!Number.isInteger(bookingId) || bookingId <= 0) {
+    const bookingId = parsePositiveIntId(rawId);
+    if (!bookingId) {
       return NextResponse.json({ ok: false, error: 'Invalid booking ID.' }, { status: 400 });
     }
 

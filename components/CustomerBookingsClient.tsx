@@ -195,7 +195,10 @@ export function CustomerBookingsClient({
                   <div className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">
                     ৳{Math.round(b.estimatedPrice)}
                   </div>
-                  {b.providerPhone && b.status !== 'pending' && b.status !== 'cancelled' && (
+                  {b.providerPhone &&
+                    (b.status === 'confirmed' ||
+                      b.status === 'in_progress' ||
+                      b.status === 'completed') && (
                     <a
                       href={`tel:${b.providerPhone}`}
                       className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-700 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-300"

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
 import { withTransaction } from '@/lib/db';
+import { parsePositiveIntId } from '@/lib/validation';
 import type { ComplaintStatus } from '@/lib/schema-types';
 
 function normalizeComplaintStatus(raw: unknown): { dbStatus: ComplaintStatus; dismissed: boolean } | null {
@@ -27,8 +28,8 @@ export async function PATCH(
     }
 
     const { id: rawId } = await context.params;
-    const complaintId = Number.parseInt(rawId, 10);
-    if (!Number.isInteger(complaintId) || complaintId <= 0) {
+    const complaintId = parsePositiveIntId(rawId);
+    if (!complaintId) {
       return NextResponse.json({ ok: false, error: 'Invalid complaint ID.' }, { status: 400 });
     }
 

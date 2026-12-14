@@ -44,9 +44,14 @@ export default function BookingTrackingMap({
   const layerRef = useRef<L.LayerGroup | null>(null);
 
   useEffect(() => {
-    const el = containerRef.current;
+    const el = containerRef.current as (HTMLDivElement & { _leaflet_id?: number }) | null;
     if (!el || mapRef.current) return;
 
+    if (el._leaflet_id) {
+      delete el._leaflet_id;
+    }
+
+    let disposed = false;
     const tileUrl =
       process.env.NEXT_PUBLIC_OSM_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
@@ -65,16 +70,22 @@ export default function BookingTrackingMap({
     mapRef.current = map;
     layerRef.current = group;
 
-    const t1 = window.setTimeout(() => map.invalidateSize(), 120);
-    const t2 = window.setTimeout(() => map.invalidateSize(), 420);
+    const safeInvalidate = () => {
+      if (disposed || !mapRef.current || !el.isConnected) return;
+      map.invalidateSize({ animate: false });
+    };
+
+    const t1 = window.setTimeout(safeInvalidate, 120);
+    const t2 = window.setTimeout(safeInvalidate, 420);
 
     let observer: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(() => map.invalidateSize());
+      observer = new ResizeObserver(safeInvalidate);
       observer.observe(el);
     }
 
     return () => {
+      disposed = true;
       window.clearTimeout(t1);
       window.clearTimeout(t2);
       observer?.disconnect();
@@ -122,8 +133,10 @@ export default function BookingTrackingMap({
       [customerLat, customerLng],
       [providerLat, providerLng],
     ]);
-    map.fitBounds(bounds, { padding: [46, 46], maxZoom: 15, animate: true });
-    map.invalidateSize();
+    map.fitBounds(bounds, { padding: [46, 46], maxZoom: 15, animate: false });
+    if (containerRef.current?.isConnected) {
+      map.invalidateSize({ animate: false });
+    }
   }, [customerLat, customerLng, customerLabel, providerLat, providerLng, providerLabel, providerOnline]);
 
   return (

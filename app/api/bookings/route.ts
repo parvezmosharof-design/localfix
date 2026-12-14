@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
 import { withTransaction } from '@/lib/db';
 import { toFiniteCoord } from '@/lib/locations';
+import { isValidIsoCalendarDate, parsePositiveIntId } from '@/lib/validation';
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const TIME_RE = /^\d{2}:\d{2}(:\d{2})?$/;
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 
 export async function POST(req: NextRequest) {
   try {
@@ -24,8 +24,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: 'Invalid booking payload.' }, { status: 400 });
     }
 
-    const providerId = Number(body.providerId);
-    const serviceId = Number(body.serviceId);
+    const providerId = parsePositiveIntId(body.providerId);
+    const serviceId = parsePositiveIntId(body.serviceId);
     const bookingDateRaw = typeof body.bookingDate === 'string' ? body.bookingDate.trim() : '';
     const bookingTimeRaw = typeof body.bookingTime === 'string' ? body.bookingTime.trim() : '';
     const address = typeof body.address === 'string' ? body.address.trim() : '';
@@ -37,15 +37,29 @@ export async function POST(req: NextRequest) {
     const lng = toFiniteCoord(body.longitude, -180, 180);
 
     // Zero timing barriers: allow ANY valid calendar date & time without slot conflicts or lead-time limits.
-    const todayIso = new Date().toISOString().slice(0, 10);
-    const bookingDate = DATE_RE.test(bookingDateRaw) ? bookingDateRaw : todayIso;
-    const bookingTime = TIME_RE.test(bookingTimeRaw)
-      ? bookingTimeRaw.length === 5
-        ? `${bookingTimeRaw}:00`
-        : bookingTimeRaw
-      : '11:00:00';
+    if (bookingDateRaw !== '' && !isValidIsoCalendarDate(bookingDateRaw)) {
+      return NextResponse.json(
+        { ok: false, error: 'Please enter a valid booking date.' },
+        { status: 400 }
+      );
+    }
+    if (bookingTimeRaw !== '' && !TIME_RE.test(bookingTimeRaw)) {
+      return NextResponse.json(
+        { ok: false, error: 'Please enter a valid booking time.' },
+        { status: 400 }
+      );
+    }
 
-    if (!Number.isInteger(providerId) || providerId <= 0 || !Number.isInteger(serviceId) || serviceId <= 0) {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const bookingDate = bookingDateRaw !== '' ? bookingDateRaw : todayIso;
+    const bookingTime =
+      bookingTimeRaw !== ''
+        ? bookingTimeRaw.length === 5
+          ? `${bookingTimeRaw}:00`
+          : bookingTimeRaw
+        : '11:00:00';
+
+    if (!providerId || !serviceId) {
       return NextResponse.json(
         { ok: false, error: 'Please choose a valid provider and service.' },
         { status: 400 }

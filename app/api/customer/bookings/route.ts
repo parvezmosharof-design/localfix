@@ -51,63 +51,64 @@ export async function GET(req: NextRequest) {
       where.push("b.status IN ('rejected','cancelled')");
     }
 
-    const countsRes = await dbQuery<{
-      all_cnt: string;
-      active_cnt: string;
-      pending_cnt: string;
-      completed_cnt: string;
-      closed_cnt: string;
-    }>(
-      `SELECT COUNT(*) AS all_cnt,
-              COALESCE(SUM(CASE WHEN status IN ('pending','confirmed','in_progress') THEN 1 ELSE 0 END), 0) AS active_cnt,
-              COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending_cnt,
-              COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0) AS completed_cnt,
-              COALESCE(SUM(CASE WHEN status IN ('rejected','cancelled') THEN 1 ELSE 0 END), 0) AS closed_cnt
-         FROM public.bookings
-        WHERE customer_id = $1`,
-      [user.id]
-    );
-
-    const listRes = await dbQuery<CustomerBookingRow>(
-      `SELECT b.id,
-              b.provider_id,
-              b.service_id,
-              TO_CHAR(b.booking_date, 'YYYY-MM-DD') AS booking_date,
-              b.booking_time::text AS booking_time,
-              b.address,
-              b.problem_description,
-              b.estimated_price,
-              b.status,
-              b.payment_status,
-              b.provider_note,
-              b.cancel_reason,
-              b.created_at,
-              b.accepted_at,
-              b.started_at,
-              b.completed_at,
-              b.cancelled_at,
-              s.name AS service_name,
-              c.name AS category_name,
-              COALESCE(c.icon, '🔧') AS service_icon,
-              pu.name AS provider_name,
-              pu.phone AS provider_phone,
-              pp.service_area AS provider_area
-         FROM public.bookings b
-         JOIN public.services s ON s.id = b.service_id
-         JOIN public.service_categories c ON c.id = s.category_id
-         JOIN public.provider_profiles pp ON pp.id = b.provider_id
-         JOIN public.users pu ON pu.id = pp.user_id
-        WHERE ${where.join(' AND ')}
-        ORDER BY CASE b.status
-                   WHEN 'in_progress' THEN 1
-                   WHEN 'confirmed' THEN 2
-                   WHEN 'pending' THEN 3
-                   WHEN 'completed' THEN 4
-                   ELSE 5
-                 END,
-                 b.created_at DESC`,
-      [user.id]
-    );
+    const [countsRes, listRes] = await Promise.all([
+      dbQuery<{
+        all_cnt: string;
+        active_cnt: string;
+        pending_cnt: string;
+        completed_cnt: string;
+        closed_cnt: string;
+      }>(
+        `SELECT COUNT(*) AS all_cnt,
+                COALESCE(SUM(CASE WHEN status IN ('pending','confirmed','in_progress') THEN 1 ELSE 0 END), 0) AS active_cnt,
+                COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pending_cnt,
+                COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0) AS completed_cnt,
+                COALESCE(SUM(CASE WHEN status IN ('rejected','cancelled') THEN 1 ELSE 0 END), 0) AS closed_cnt
+           FROM public.bookings
+          WHERE customer_id = $1`,
+        [user.id]
+      ),
+      dbQuery<CustomerBookingRow>(
+        `SELECT b.id,
+                b.provider_id,
+                b.service_id,
+                TO_CHAR(b.booking_date, 'YYYY-MM-DD') AS booking_date,
+                b.booking_time::text AS booking_time,
+                b.address,
+                b.problem_description,
+                b.estimated_price,
+                b.status,
+                b.payment_status,
+                b.provider_note,
+                b.cancel_reason,
+                b.created_at,
+                b.accepted_at,
+                b.started_at,
+                b.completed_at,
+                b.cancelled_at,
+                s.name AS service_name,
+                c.name AS category_name,
+                COALESCE(c.icon, '🔧') AS service_icon,
+                pu.name AS provider_name,
+                pu.phone AS provider_phone,
+                pp.service_area AS provider_area
+           FROM public.bookings b
+           JOIN public.services s ON s.id = b.service_id
+           JOIN public.service_categories c ON c.id = s.category_id
+           JOIN public.provider_profiles pp ON pp.id = b.provider_id
+           JOIN public.users pu ON pu.id = pp.user_id
+          WHERE ${where.join(' AND ')}
+          ORDER BY CASE b.status
+                     WHEN 'in_progress' THEN 1
+                     WHEN 'confirmed' THEN 2
+                     WHEN 'pending' THEN 3
+                     WHEN 'completed' THEN 4
+                     ELSE 5
+                   END,
+                   b.created_at DESC`,
+        [user.id]
+      ),
+    ]);
 
     const c = countsRes.rows[0];
     return NextResponse.json({
@@ -141,7 +142,10 @@ export async function GET(req: NextRequest) {
         categoryName: row.category_name,
         serviceIcon: row.service_icon || '🔧',
         providerName: row.provider_name,
-        providerPhone: row.provider_phone,
+        providerPhone:
+          row.status === 'confirmed' || row.status === 'in_progress' || row.status === 'completed'
+            ? row.provider_phone
+            : null,
         providerArea: row.provider_area,
       })),
     });

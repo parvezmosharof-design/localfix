@@ -25,7 +25,34 @@ export default async function CustomerDashboardPage() {
   let savedPros: SavedProSummary[] = [];
 
   try {
-    const [aggRes, nextRes] = await Promise.all([
+    const favPromise = dbQuery<{
+      provider_id: number;
+      name: string;
+      service_area: string | null;
+      city: string | null;
+      is_online: boolean;
+      rating: string;
+      min_price: string | null;
+    }>(
+      `SELECT pp.id AS provider_id,
+              u.name,
+              pp.service_area,
+              pp.city,
+              COALESCE(pp.is_online, FALSE) AS is_online,
+              COALESCE((SELECT AVG(r.rating) FROM public.reviews r WHERE r.provider_id = pp.id), 0) AS rating,
+              (SELECT MIN(ps.price) FROM public.provider_services ps WHERE ps.provider_id = pp.id) AS min_price
+         FROM public.favorite_providers fp
+         JOIN public.provider_profiles pp ON pp.id = fp.provider_id
+         JOIN public.users u ON u.id = pp.user_id
+        WHERE fp.customer_id = $1
+          AND pp.verification_status = 'verified'
+          AND u.status = 'active'
+        ORDER BY fp.created_at DESC
+        LIMIT 6`,
+      [user.id]
+    ).catch(() => null);
+
+    const [aggRes, nextRes, favRes] = await Promise.all([
       dbQuery<{ total: string; active: string; completed: string }>(
         `SELECT COUNT(*) AS total,
                 COALESCE(SUM(CASE WHEN status IN ('pending','confirmed','in_progress') THEN 1 ELSE 0 END), 0) AS active,
@@ -71,6 +98,7 @@ export default async function CustomerDashboardPage() {
           LIMIT 1`,
         [user.id]
       ),
+      favPromise,
     ]);
 
     const agg = aggRes.rows[0];
@@ -95,34 +123,7 @@ export default async function CustomerDashboardPage() {
       };
     }
 
-    try {
-      const favRes = await dbQuery<{
-        provider_id: number;
-        name: string;
-        service_area: string | null;
-        city: string | null;
-        is_online: boolean;
-        rating: string;
-        min_price: string | null;
-      }>(
-        `SELECT pp.id AS provider_id,
-                u.name,
-                pp.service_area,
-                pp.city,
-                COALESCE(pp.is_online, FALSE) AS is_online,
-                COALESCE((SELECT AVG(r.rating) FROM public.reviews r WHERE r.provider_id = pp.id), 0) AS rating,
-                (SELECT MIN(ps.price) FROM public.provider_services ps WHERE ps.provider_id = pp.id) AS min_price
-           FROM public.favorite_providers fp
-           JOIN public.provider_profiles pp ON pp.id = fp.provider_id
-           JOIN public.users u ON u.id = pp.user_id
-          WHERE fp.customer_id = $1
-            AND pp.verification_status = 'verified'
-            AND u.status = 'active'
-          ORDER BY fp.created_at DESC
-          LIMIT 6`,
-        [user.id]
-      );
-
+    if (favRes) {
       savedPros = favRes.rows.map((f) => ({
         providerId: f.provider_id,
         name: f.name,
@@ -132,8 +133,6 @@ export default async function CustomerDashboardPage() {
         minPrice: f.min_price !== null ? Number(f.min_price) : null,
       }));
       stats.saved = savedPros.length;
-    } catch {
-      // Optional favorites table fallback.
     }
   } catch (err) {
     console.error('[LocalFix v2] /customer dashboard error:', err);

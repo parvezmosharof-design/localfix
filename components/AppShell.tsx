@@ -87,12 +87,19 @@ export function AppShell({
   >([]);
   const [loadingBell, setLoadingBell] = useState(false);
   const bellWrapRef = useRef<HTMLDivElement | null>(null);
+  const notifAbortRef = useRef<AbortController | null>(null);
 
   const loadNotifications = useCallback(async () => {
     if (!user) return;
+    notifAbortRef.current?.abort();
+    const controller = new AbortController();
+    notifAbortRef.current = controller;
     setLoadingBell(true);
     try {
-      const res = await fetch('/api/notifications', { credentials: 'same-origin' });
+      const res = await fetch('/api/notifications', {
+        credentials: 'same-origin',
+        signal: controller.signal,
+      });
       const data = (await res.json().catch(() => null)) as {
         ok?: boolean;
         unreadCount?: number;
@@ -105,16 +112,18 @@ export function AppShell({
           createdAt: string;
         }>;
       } | null;
-      if (res.ok && data?.ok) {
+      if (!controller.signal.aborted && res.ok && data?.ok) {
         setUnreadCount(Number(data.unreadCount ?? 0));
         if (Array.isArray(data.notifications)) {
           setNotifications(data.notifications);
         }
       }
     } catch {
-      // Ignore silent header poll error.
+      // Ignore abort / silent header poll error.
     } finally {
-      setLoadingBell(false);
+      if (!controller.signal.aborted) {
+        setLoadingBell(false);
+      }
     }
   }, [user]);
 
@@ -122,6 +131,9 @@ export function AppShell({
     if (user) {
       void loadNotifications();
     }
+    return () => {
+      notifAbortRef.current?.abort();
+    };
   }, [loadNotifications, user]);
 
   useEffect(() => {

@@ -145,7 +145,10 @@ export async function GET() {
         serviceIcon: r.service_icon || '🔧',
         categoryName: r.category_name,
         customerName: r.customer_name,
-        customerPhone: r.status === 'pending' ? null : r.customer_phone,
+        customerPhone:
+          r.status === 'confirmed' || r.status === 'in_progress' || r.status === 'completed'
+            ? r.customer_phone
+            : null,
         distanceKm,
       };
     };

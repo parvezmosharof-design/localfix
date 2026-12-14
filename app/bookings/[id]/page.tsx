@@ -8,6 +8,7 @@ import {
 import { dashboardPathForRole, getVerifiedActiveUser } from '@/lib/auth';
 import { dbQuery } from '@/lib/db';
 import { DHAKA_CENTER, haversineKm, resolveProviderCoords, toFiniteCoord } from '@/lib/locations';
+import { parsePositiveIntId } from '@/lib/validation';
 import type { BookingStatus, ComplaintStatus, PaymentStatus } from '@/lib/schema-types';
 
 export const dynamic = 'force-dynamic';
@@ -23,8 +24,8 @@ export default async function BookingDetailPage({
   }
 
   const { id: rawId } = await params;
-  const bookingId = Number.parseInt(rawId, 10);
-  if (!Number.isInteger(bookingId) || bookingId <= 0) {
+  const bookingId = parsePositiveIntId(rawId);
+  if (!bookingId) {
     notFound();
   }
 

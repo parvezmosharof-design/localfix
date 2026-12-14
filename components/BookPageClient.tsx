@@ -119,7 +119,13 @@ export function BookPageClient({
   const [submitting, setSubmitting] = useState<boolean>(false);
 
   const fetchNearby = useCallback(
-    async (lat: number, lng: number, svcId: number, catId: number) => {
+    async (
+      lat: number,
+      lng: number,
+      svcId: number,
+      catId: number,
+      signal?: AbortSignal
+    ) => {
       setLoadingProviders(true);
       try {
         const qs = new URLSearchParams({
@@ -131,28 +137,42 @@ export function BookPageClient({
 
         const res = await fetch(`/api/providers/nearby?${qs.toString()}`, {
           credentials: 'same-origin',
+          signal,
         });
         const data = (await res.json().catch(() => null)) as {
           ok?: boolean;
           providers?: NearbyProviderItem[];
         } | null;
 
+        if (signal?.aborted) return;
+
         if (data?.ok && Array.isArray(data.providers)) {
           setProviders(data.providers);
         } else {
           setProviders([]);
         }
-      } catch {
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
         setProviders([]);
       } finally {
-        setLoadingProviders(false);
+        if (!signal?.aborted) {
+          setLoadingProviders(false);
+        }
       }
     },
     []
   );
 
   useEffect(() => {
-    fetchNearby(origin.lat, origin.lng, selectedServiceId, selectedCategoryId);
+    const controller = new AbortController();
+    void fetchNearby(
+      origin.lat,
+      origin.lng,
+      selectedServiceId,
+      selectedCategoryId,
+      controller.signal
+    );
+    return () => controller.abort();
   }, [fetchNearby, origin.lat, origin.lng, selectedServiceId, selectedCategoryId]);
 
   const openBookingForProvider = useCallback(

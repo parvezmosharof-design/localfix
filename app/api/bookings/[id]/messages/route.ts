@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
 import { dbQuery } from '@/lib/db';
+import { parsePositiveIntId } from '@/lib/validation';
 
 interface BookingPartyRow {
   id: number;
@@ -48,8 +49,8 @@ export async function GET(
     }
 
     const { id: rawId } = await context.params;
-    const bookingId = Number.parseInt(rawId, 10);
-    if (!Number.isInteger(bookingId) || bookingId <= 0) {
+    const bookingId = parsePositiveIntId(rawId);
+    if (!bookingId) {
       return NextResponse.json({ ok: false, error: 'Invalid booking ID.' }, { status: 400 });
     }
 
@@ -62,7 +63,7 @@ export async function GET(
     }
 
     const { searchParams } = new URL(req.url);
-    const afterId = Number.parseInt(searchParams.get('after_id') ?? '0', 10) || 0;
+    const afterId = parsePositiveIntId(searchParams.get('after_id')) ?? 0;
 
     const params: unknown[] = [bookingId];
     let afterSql = '';
@@ -109,8 +110,8 @@ export async function POST(
     }
 
     const { id: rawId } = await context.params;
-    const bookingId = Number.parseInt(rawId, 10);
-    if (!Number.isInteger(bookingId) || bookingId <= 0) {
+    const bookingId = parsePositiveIntId(rawId);
+    if (!bookingId) {
       return NextResponse.json({ ok: false, error: 'Invalid booking ID.' }, { status: 400 });
     }
 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
 import { dbQuery } from '@/lib/db';
+import { parsePositiveIntId } from '@/lib/validation';
 
 interface NotificationApiRow {
   id: number;
@@ -93,8 +94,8 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ ok: true, unreadCount: 0 });
     }
 
-    const id = Number(body?.id);
-    if (Number.isInteger(id) && id > 0) {
+    const id = parsePositiveIntId(body?.id);
+    if (id) {
       await dbQuery('UPDATE public.notifications SET is_read = 1 WHERE id = $1 AND user_id = $2', [
         id,
         user.id,

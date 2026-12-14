@@ -92,7 +92,10 @@ export default async function CustomerBookingsPage({
       categoryName: r.category_name,
       serviceIcon: r.service_icon || '🔧',
       providerName: r.provider_name,
-      providerPhone: r.provider_phone,
+      providerPhone:
+        r.status === 'confirmed' || r.status === 'in_progress' || r.status === 'completed'
+          ? r.provider_phone
+          : null,
     }));
   } catch (err) {
     console.error('[LocalFix v2] /customer/bookings error:', err);
