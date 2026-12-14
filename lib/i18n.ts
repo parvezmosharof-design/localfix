@@ -2,7 +2,7 @@ export type Lang = 'en' | 'bn';
 export type Theme = 'light' | 'dark';
 
 export const DICTIONARY: Record<string, string> = {
-  // Brand & Top Bar
+  // Brand & Navigation
   LocalFix: 'LocalFix',
   Home: 'হোম',
   Jobs: 'কাজ',
@@ -22,11 +22,13 @@ export const DICTIONARY: Record<string, string> = {
   Provider: 'প্রোভাইডার',
   Admin: 'অ্যাডমিন',
 
-  // Landing Hero & Actions
+  // Landing Hero & Visual Categories
   'Trusted Local Marketplace · Dhaka': 'ঢাকা জুড়ে বিশ্বস্ত সেবা · লাইভ',
   'Book a trusted pro in minutes, without hassle.': 'কয়েক মিনিটেই বিশ্বস্ত প্রোভাইডার বুক করুন, ঝামেলা ছাড়াই।',
   'Electricians, plumbers, AC technicians & cleaners across Dhaka with clear BDT pricing and instant mobile booking.':
     'ঢাকা জুড়ে যাচাইকৃত ইলেকট্রিশিয়ান, প্লাম্বার, এসি টেকনিশিয়ান ও ক্লিনার — স্বচ্ছ মূল্য ও সহজ মোবাইল বুকিং।',
+  'Find Nearby Pro': 'কাছের টেকনিশিয়ান খুঁজুন',
+  'Browse Services': 'সব সার্ভিস দেখুন',
   'Open Dashboard': 'ড্যাশবোর্ডে যান',
   'Find a Service Pro': 'প্রোভাইডার খুঁজুন',
   'Join as a Pro': 'প্রোভাইডার হিসেবে যোগ দিন',
@@ -34,23 +36,111 @@ export const DICTIONARY: Record<string, string> = {
   'All Categories': 'সব ক্যাটাগরি',
   'Why LocalFix v2': 'কেন LocalFix v2',
   'Fast & Mobile-First': 'দ্রুত ও মোবাইল-বান্ধব',
-  'Built for 1-hand smartphone use with clear Bengali & English labels.': 'এক হাতে ব্যবহারযোগ্য সহজ বাংলা ও ইংরেজি ইন্টারফেস।',
+  'Built for 1-hand smartphone use with clear Bengali & English labels.':
+    'এক হাতে ব্যবহারযোগ্য সহজ বাংলা ও ইংরেজি ইন্টারফেস।',
   'Verified Professionals': 'যাচাইকৃত প্রোভাইডার',
-  'ID-checked local technicians across Dhaka neighborhoods.': 'ঢাকার প্রতিটি এলাকায় এনআইডি-যাচাইকৃত টেকনিশিয়ান।',
+  'ID-checked local technicians across Dhaka neighborhoods.':
+    'ঢাকার প্রতিটি এলাকায় এনআইডি-যাচাইকৃত টেকনিশিয়ান।',
   'Same Supabase Database': 'বিদ্যমান ডেটাবেস সংযুক্ত',
-  'Zero downtime upgrade with instant login for existing accounts.': 'আপনার পুরনো সব অ্যাকাউন্ট দিয়েই সরাসরি লগইন করুন।',
+  'Zero downtime upgrade with instant login for existing accounts.':
+    'আপনার পুরনো সব অ্যাকাউন্ট দিয়েই সরাসরি লগইন করুন।',
 
   // Categories
   Electrical: 'ইলেকট্রিক্যাল',
   Plumbing: 'প্লাম্বিং',
   'AC Repair': 'এসি মেরামত',
   Cleaning: 'ক্লিনিং',
+  Mechanic: 'মেকানিক',
   Painting: 'পেইন্টিং',
   Carpentry: 'কার্পেন্ট্রি',
 
-  // Auth Pages
+  // /services page
+  'Service Catalogue': 'সার্ভিস তালিকা',
+  'Pick a service to see nearby verified pros with upfront BDT rates.':
+    'সার্ভিস বেছে নিয়ে কাছের যাচাইকৃত প্রোভাইডার ও নির্ধারিত মূল্য দেখুন।',
+  All: 'সব',
+  'Search services...': 'সার্ভিস খুঁজুন...',
+  From: 'শুরু',
+  'Book Now': 'বুক করুন',
+  pros: 'জন প্রো',
+  min: 'মিনিট',
+  'No services matched your search.': 'আপনার খোঁজা কোনো সার্ভিস পাওয়া যায়নি।',
+  'Show all services': 'সব সার্ভিস দেখুন',
+
+  // /book Pathao-style Live Map & Booking Drawer
+  'Find & Book Nearby Pro': 'কাছের প্রোভাইডার খুঁজুন ও বুক করুন',
+  'Tap a location or area to see available technicians around you.':
+    'আপনার এলাকার নাম বা লোকেশন বাছুন, কাছের প্রোভাইডার সাথে সাথেই দেখতে পাবেন।',
+  'Use My Location': 'আমার লোকেশন',
+  'Locating...': 'লোকেশন খোঁজা হচ্ছে...',
+  'Location permission denied. Pick a Dhaka area chip instead.':
+    'লোকেশন অনুমতি মেলেনি। নিচ থেকে ঢাকার যেকোনো এলাকা বেছে নিন।',
+  'All services': 'সব সার্ভিস',
+  'Nearby Technicians': 'কাছের টেকনিশিয়ান',
+  Online: 'অনলাইন',
+  Verified: 'যাচাইকৃত',
+  'km away': 'কিমি দূরে',
+  jobs: 'টি কাজ',
+  'New pro': 'নতুন প্রো',
+  'Select & Book': 'নির্বাচন করুন',
+  'No providers matched this filter. Try clearing the service or area filter.':
+    'এই ফিল্টারে কোনো প্রোভাইডার পাওয়া যায়নি। অন্য এলাকা বা সার্ভিস চেষ্টা করুন।',
+  'Clear filters': 'ফিল্টার মুছুন',
+  'Confirm Booking': 'বুকিং নিশ্চিত করুন',
+  Service: 'সার্ভিস',
+  Date: 'তারিখ',
+  Time: 'সময়',
+  'Service address': 'সার্ভিসের ঠিকানা',
+  'Enter house, road, flat or landmark': 'বাড়ি, রোড, ফ্ল্যাট বা কাছের পরিচিত স্থান লিখুন',
+  'Contact phone': 'মোবাইল নম্বর',
+  'Notes (optional)': 'সমস্যার বিবরণ (ঐচ্ছিক)',
+  'Describe the issue briefly...': 'সমস্যা সম্পর্কে সংক্ষেপে লিখুন...',
+  'Estimated price': 'সম্ভাব্য মূল্য',
+  'Book any date or time — no slot restrictions.':
+    'যেকোনো তারিখ ও সময়ে বুক করুন — কোনো সময়-সীমা নেই।',
+  'Confirm & Request Pro': 'বুকিং নিশ্চিত করুন',
+  'Sending request...': 'অনুরোধ পাঠানো হচ্ছে...',
+  'Sign in to Confirm': 'বুক করতে সাইন ইন করুন',
+  Save: 'সংরক্ষণ করুন',
+  Saved: 'সংরক্ষিত',
+  Close: 'বন্ধ করুন',
+
+  // Customer Dashboard & Bookings
+  'Customer Dashboard': 'গ্রাহক ড্যাশবোর্ড',
+  'Manage your home service requests and re-book trusted pros.':
+    'আপনার সব সার্ভিস বুকিং দেখুন এবং পছন্দের প্রোভাইডার আবার বুক করুন।',
+  '+ Book New Service': '+ নতুন সার্ভিস বুক করুন',
+  'Total Bookings': 'মোট বুকিং',
+  'Active Now': 'চলমান',
+  'Completed Jobs': 'সম্পন্ন কাজ',
+  'Saved Pros': 'পছন্দের প্রো',
+  'Active Booking': 'চলমান বুকিং',
+  'No active bookings right now.': 'এই মুহূর্তে কোনো চলমান বুকিং নেই।',
+  'Book a pro in 2 taps using the live map.': 'লাইভ ম্যাপ থেকে মাত্র ২ ট্যাপে প্রো বুক করুন।',
+  'View all bookings': 'সব বুকিং দেখুন',
+  'My Bookings': 'আমার বুকিংসমূহ',
+  'Track booking status or cancel pending requests.':
+    'বুকিংয়ের অগ্রগতি দেখুন বা অপেক্ষমাণ অনুরোধ বাতিল করুন।',
+  Active: 'চলমান',
+  Completed: 'সম্পন্ন',
+  'Booking created! Waiting for provider confirmation.':
+    'বুকিং সম্পন্ন হয়েছে! প্রোভাইডারের সম্মতির অপেক্ষায় আছে।',
+  'Cancel Booking': 'বুকিং বাতিল করুন',
+  'Cancelling...': 'বাতিল হচ্ছে...',
+  'Re-book': 'আবার বুক করুন',
+  'No bookings in this view yet.': 'এই তালিকায় এখনো কোনো বুকিং নেই।',
+
+  // Status Stepper
+  Pending: 'অপেক্ষমাণ',
+  Confirmed: 'নিশ্চিত',
+  'On the way': 'রওনা দিয়েছে',
+  Declined: 'প্রত্যাখ্যাত',
+  Cancelled: 'বাতিল',
+
+  // Auth & Legacy Dashboards
   'Sign in to LocalFix': 'LocalFix-এ সাইন ইন করুন',
-  'Access your customer bookings, provider jobs, or admin tools.': 'আপনার বুকিং, কাজ বা অ্যাডমিন প্যানেল দেখুন।',
+  'Access your customer bookings, provider jobs, or admin tools.':
+    'আপনার বুকিং, কাজ বা অ্যাডমিন প্যানেল দেখুন।',
   'Email address': 'ইমেইল ঠিকানা',
   Password: 'পাসওয়ার্ড',
   'Confirm password': 'পাসওয়ার্ড নিশ্চিত করুন',
@@ -65,30 +155,20 @@ export const DICTIONARY: Record<string, string> = {
   'Creating account...': 'অ্যাকাউন্ট তৈরি হচ্ছে...',
   "Don't have an account?": 'অ্যাকাউন্ট নেই?',
   'Already registered?': 'আগে থেকেই অ্যাকাউন্ট আছে?',
-  'Quick Demo Sign-In': 'দ্রুত ডেমো লগইন',
   'Account created! Redirecting...': 'অ্যাকাউন্ট তৈরি হয়েছে! ড্যাশবোর্ডে নেওয়া হচ্ছে...',
-
-  // Dashboard Shells (Phase 1)
   'Phase 1 Connected': 'ফেজ ১ সংযুক্ত',
   'Connected to Supabase PostgreSQL via Next.js App Router + stateless signed cookie auth.':
     'Next.js App Router ও নিরাপদ সেশন কুকির মাধ্যমে Supabase PostgreSQL-এর সাথে সংযুক্ত।',
-  'Customer Dashboard': 'গ্রাহক ড্যাশবোর্ড',
   'Provider Dashboard': 'প্রোভাইডার ড্যাশবোর্ড',
   'Admin Overview': 'অ্যাডমিন ওভারভিউ',
   'Signed in as': 'লগইন করেছেন',
   Role: 'ভূমিকা',
-  'Verification Status': 'যাচাই অবস্থা',
   'Online Status': 'অনলাইন অবস্থা',
-  Online: 'অনলাইন',
   Offline: 'অফলাইন',
-  Verified: 'যাচাইকৃত',
-  Pending: 'অপেক্ষমাণ',
   Rejected: 'বাতিল',
-  'Total Bookings': 'মোট বুকিং',
   'Active Services': 'সক্রিয় সেবা',
   'Active Users': 'সক্রিয় ব্যবহারকারী',
   'Pending Pros': 'অপেক্ষমাণ প্রো',
-  'Next Steps in v2': 'পরবর্তী ধাপসমূহ',
 };
 
 export function translate(key: string, lang: Lang): string {

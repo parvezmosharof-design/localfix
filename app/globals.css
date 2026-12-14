@@ -26,3 +26,8 @@
     }
   }
 }
+
+.leaflet-container {
+  z-index: 1;
+  isolation: isolate;
+}

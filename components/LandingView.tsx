@@ -76,31 +76,28 @@ export function LandingView({
           </p>
 
           <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center">
+            <Link
+              href="/book"
+              className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-6 py-3 text-sm font-extrabold text-white shadow-lg transition hover:brightness-110"
+            >
+              <span>📍 {t('Find Nearby Pro')}</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
             {user ? (
               <Link
                 href={dashboardHref}
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-lg transition hover:brightness-110"
+                className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/20"
               >
                 <span>{t('Open Dashboard')}</span>
-                <ArrowRight className="h-4 w-4" />
               </Link>
             ) : (
-              <>
-                <Link
-                  href="/login"
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-lg transition hover:brightness-110"
-                >
-                  <span>{t('Find a Service Pro')}</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link
-                  href="/register?role=provider"
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/20"
-                >
-                  <Sparkles className="h-4 w-4 text-emerald-300" />
-                  <span>{t('Join as a Pro')}</span>
-                </Link>
-              </>
+              <Link
+                href="/services"
+                className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/20"
+              >
+                <Sparkles className="h-4 w-4 text-amber-300" />
+                <span>{t('Browse Services')}</span>
+              </Link>
             )}
           </div>
         </div>
@@ -112,17 +109,20 @@ export function LandingView({
           <h2 className="text-lg font-extrabold text-slate-900 dark:text-white sm:text-xl">
             {t('Popular Categories')}
           </h2>
-          <span className="text-xs font-semibold text-blue-600 dark:text-blue-400">
-            {t('All Categories')}
-          </span>
+          <Link
+            href="/services"
+            className="text-xs font-bold text-blue-600 hover:underline dark:text-blue-400"
+          >
+            {t('Browse Services')} →
+          </Link>
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {categories.map((cat) => (
             <Link
               key={cat.id}
-              href={user ? dashboardHref : `/login`}
-              className={`group flex min-h-[112px] flex-col justify-between rounded-2xl border p-4 transition hover:-translate-y-0.5 hover:shadow-md ${getCategoryStyle(cat.name)}`}
+              href={`/book?category=${cat.id}`}
+              className={`group flex min-h-[116px] flex-col justify-between rounded-2xl border p-4 transition hover:-translate-y-0.5 hover:shadow-md ${getCategoryStyle(cat.name)}`}
             >
               <span className="text-3xl leading-none" aria-hidden="true">
                 {cat.icon}

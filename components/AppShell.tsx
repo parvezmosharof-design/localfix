@@ -15,7 +15,6 @@ import {
   ShieldCheck,
   Sun,
   User as UserIcon,
-  UserPlus,
   Wrench,
 } from 'lucide-react';
 import { useAppPreferences } from './AppProviders';
@@ -39,9 +38,9 @@ function getMobileNavItems(user: SessionUser | null): NavItem[] {
   if (user?.role === 'customer') {
     return [
       { label: 'Home', href: '/', icon: Home },
-      { label: 'Find Pro', href: '/#categories', icon: MapPin },
-      { label: 'Bookings', href: '/customer', icon: CalendarCheck },
-      { label: 'Profile', href: '/customer#account', icon: UserIcon },
+      { label: 'Find Pro', href: '/book', icon: MapPin },
+      { label: 'Bookings', href: '/customer/bookings', icon: CalendarCheck },
+      { label: 'Profile', href: '/customer', icon: UserIcon },
     ];
   }
   if (user?.role === 'admin') {
@@ -54,9 +53,9 @@ function getMobileNavItems(user: SessionUser | null): NavItem[] {
   }
   return [
     { label: 'Home', href: '/', icon: Home },
-    { label: 'Services', href: '/#categories', icon: Grid2X2 },
+    { label: 'Services', href: '/services', icon: Grid2X2 },
+    { label: 'Find Pro', href: '/book', icon: MapPin },
     { label: 'Sign in', href: '/login', icon: LogIn },
-    { label: 'Create account', href: '/register', icon: UserPlus },
   ];
 }
 
@@ -121,10 +120,24 @@ export function AppShell({
                 {t('Home')}
               </Link>
               <Link
-                href="/#categories"
-                className="rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                href="/services"
+                className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
+                  pathname.startsWith('/services')
+                    ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
+                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                }`}
               >
                 {t('Services')}
+              </Link>
+              <Link
+                href="/book"
+                className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
+                  pathname.startsWith('/book')
+                    ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
+                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                }`}
+              >
+                {t('Find Pro')}
               </Link>
               {user && (
                 <Link
