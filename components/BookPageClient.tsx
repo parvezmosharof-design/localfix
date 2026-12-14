@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAppPreferences } from './AppProviders';
 import { LiveProviderMapDynamic } from './LiveProviderMapDynamic';
+import { UserAvatar } from './UserAvatar';
 import { DHAKA_AREAS, DHAKA_CENTER } from '@/lib/locations';
 import type { SessionUser } from '@/lib/schema-types';
 
@@ -39,6 +40,7 @@ export interface NearbyProviderItem {
   id: number;
   name: string;
   phone: string | null;
+  avatarUrl?: string | null;
   bio: string | null;
   experienceYears: number;
   area: string;
@@ -491,39 +493,42 @@ export function BookPageClient({
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="truncate text-base font-extrabold text-slate-900 dark:text-white">
-                            {p.name}
-                          </h3>
-                          {p.isOnline ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
-                              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-                              {t('Online')}
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-bold text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300">
-                              {t('Verified')}
-                            </span>
-                          )}
-                        </div>
+                      <div className="flex min-w-0 items-start gap-3">
+                        <UserAvatar name={p.name} avatarUrl={p.avatarUrl} size="md" className="mt-0.5" />
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="truncate text-base font-extrabold text-slate-900 dark:text-white">
+                              {p.name}
+                            </h3>
+                            {p.isOnline ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
+                                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                                {t('Online')}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-bold text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300">
+                                {t('Verified')}
+                              </span>
+                            )}
+                          </div>
 
-                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-slate-500 dark:text-slate-400">
-                          <span className="inline-flex items-center gap-1">
-                            <MapPin className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
-                            {p.distanceKm.toFixed(1)} {t('km away')}
-                          </span>
-                          <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
-                            <Star className="h-3.5 w-3.5 fill-current" />
-                            {p.reviewCount > 0 ? `${p.rating.toFixed(1)} (${p.reviewCount})` : t('New pro')}
-                          </span>
-                          <span>
-                            {p.completedCount} {t('jobs')}
-                          </span>
+                          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+                            <span className="inline-flex items-center gap-1">
+                              <MapPin className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+                              {p.distanceKm.toFixed(1)} {t('km away')}
+                            </span>
+                            <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                              <Star className="h-3.5 w-3.5 fill-current" />
+                              {p.reviewCount > 0 ? `${p.rating.toFixed(1)} (${p.reviewCount})` : t('New pro')}
+                            </span>
+                            <span>
+                              {p.completedCount} {t('jobs')}
+                            </span>
+                          </div>
+                          <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
+                            {p.area}
+                          </p>
                         </div>
-                        <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
-                          {p.area}
-                        </p>
                       </div>
 
                       {(!user || user.role === 'customer') && (

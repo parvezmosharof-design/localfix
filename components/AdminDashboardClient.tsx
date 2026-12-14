@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   AlertTriangle,
   CheckCircle2,
+  Database,
   Loader2,
   MessageSquareWarning,
   ShieldCheck,
@@ -68,6 +69,8 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminOvervi
   );
   const [busyProviderId, setBusyProviderId] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
+  const [syncingDemo, setSyncingDemo] = useState(false);
+  const [syncSuccessMsg, setSyncSuccessMsg] = useState('');
 
   // Complaint modal state
   const [activeComplaint, setActiveComplaint] = useState<
@@ -92,6 +95,41 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminOvervi
         latestBookings: json.latestBookings,
         openComplaints: json.openComplaints,
       });
+    }
+  }
+
+  async function handleSyncDemoProviders() {
+    if (syncingDemo) return;
+    setErrorMsg('');
+    setSyncSuccessMsg('');
+    setSyncingDemo(true);
+    try {
+      const res = await fetch('/api/admin/seed-demo', {
+        method: 'POST',
+        credentials: 'same-origin',
+      });
+      const json = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+        summary?: {
+          seededProvidersCount: number;
+          activeServicesCount: number;
+          bookingsInserted: number;
+        };
+      } | null;
+
+      if (!res.ok || !json?.ok || !json.summary) {
+        setErrorMsg(json?.error || 'Could not sync demo providers.');
+      } else {
+        setSyncSuccessMsg(
+          `${json.summary.seededProvidersCount} ${t('demo providers synced across')} ${json.summary.activeServicesCount} ${t('Services')}`
+        );
+        await refreshOverview();
+      }
+    } catch {
+      setErrorMsg('Network error syncing demo providers.');
+    } finally {
+      setSyncingDemo(false);
     }
   }
 
@@ -191,6 +229,19 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminOvervi
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={syncingDemo}
+            onClick={handleSyncDemoProviders}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-3.5 text-xs font-extrabold text-white shadow-sm transition hover:brightness-110 disabled:opacity-60"
+          >
+            {syncingDemo ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Database className="h-3.5 w-3.5" />
+            )}
+            <span>{syncingDemo ? t('Syncing...') : t('Sync Demo Providers')}</span>
+          </button>
           <Link
             href="/admin/providers"
             className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
@@ -253,6 +304,16 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminOvervi
               </span>
             </button>
           )}
+        </div>
+      )}
+
+      {syncSuccessMsg && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm font-bold text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-200"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>{syncSuccessMsg}</span>
         </div>
       )}
 

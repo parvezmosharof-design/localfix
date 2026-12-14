@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useAppPreferences } from './AppProviders';
 import { DemoRoleSwitcher } from './DemoRoleSwitcher';
+import { UserAvatar } from './UserAvatar';
 import type { SessionUser } from '@/lib/schema-types';
 
 interface NavItem {
@@ -496,9 +497,7 @@ export function AppShell({
                     aria-label={t('Profile')}
                     className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 sm:px-3"
                   >
-                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
-                      {user.name.slice(0, 1).toUpperCase()}
-                    </span>
+                    <UserAvatar name={user.name} avatarUrl={user.avatarUrl} size="xs" />
                     <span className="hidden max-w-[110px] truncate sm:inline">
                       {user.name.split(' ')[0]}
                     </span>
@@ -515,9 +514,7 @@ export function AppShell({
                       className="fixed left-4 right-4 top-16 z-50 space-y-3 rounded-3xl border border-slate-200 bg-white p-3.5 shadow-2xl dark:border-slate-700 dark:bg-navy-900 sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-72"
                     >
                       <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3 dark:border-slate-800">
-                        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-sm font-extrabold text-white">
-                          {user.name.slice(0, 1).toUpperCase()}
-                        </span>
+                        <UserAvatar name={user.name} avatarUrl={user.avatarUrl} size="md" />
                         <div className="min-w-0 flex-1">
                           <div className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
                             {user.name}

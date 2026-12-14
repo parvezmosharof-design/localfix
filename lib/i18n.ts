@@ -295,6 +295,25 @@ export const DICTIONARY: Record<string, string> = {
   'Book services, pay and review': 'সার্ভিস বুকিং, পেমেন্ট ও রিভিউ',
   'Accept jobs and set prices': 'কাজ গ্রহণ ও নিজস্ব রেট নির্ধারণ',
   'Verify pros and manage users': 'প্রোভাইডার যাচাই ও ব্যবহারকারী পরিচালনা',
+
+  // Feature Update 1: Demo Seed Sync, Profile Avatar & Password Change
+  'Sync Demo Providers': 'ডেমো প্রোভাইডার সিঙ্ক',
+  'Syncing...': 'সিঙ্ক হচ্ছে...',
+  'demo providers synced across': 'জন ডেমো প্রোভাইডার যুক্ত হয়েছে মোট',
+  'Upload Photo': 'ছবি আপলোড',
+  'Uploading...': 'আপলোড হচ্ছে...',
+  'Remove photo': 'ছবি সরান',
+  'JPG, PNG or WebP · resized to 256×256': 'JPG, PNG বা WebP · স্বয়ংক্রিয়ভাবে ২৫৬×২৫৬ সাইজে সংরক্ষণ হবে',
+  'Profile photo updated!': 'প্রোফাইল ছবি আপডেট হয়েছে!',
+  'Profile photo removed.': 'প্রোফাইল ছবি সরানো হয়েছে।',
+  'Change Password': 'পাসওয়ার্ড পরিবর্তন',
+  'Current password': 'বর্তমান পাসওয়ার্ড',
+  'New password': 'নতুন পাসওয়ার্ড',
+  'Confirm new password': 'নতুন পাসওয়ার্ড নিশ্চিত করুন',
+  'Minimum 6 characters': 'কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন',
+  'Update Password': 'পাসওয়ার্ড আপডেট করুন',
+  'Updating...': 'আপডেট হচ্ছে...',
+  'Password updated successfully.': 'পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে।',
 };
 
 export function translate(key: string, lang: Lang): string {

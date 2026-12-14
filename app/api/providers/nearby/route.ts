@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/auth';
-import { dbQuery } from '@/lib/db';
+import { dbQuery, ensureCoreExtensions } from '@/lib/db';
 import { DHAKA_CENTER, haversineKm, resolveProviderCoords, toFiniteCoord } from '@/lib/locations';
 import { parsePositiveIntId } from '@/lib/validation';
 
@@ -17,6 +17,7 @@ interface NearbyProviderDbRow {
   provider_id: number;
   name: string;
   phone: string | null;
+  avatar_url: string | null;
   bio: string | null;
   experience_years: number;
   service_area: string | null;
@@ -41,6 +42,7 @@ interface NearbyProviderDbRow {
 
 export async function GET(req: NextRequest) {
   try {
+    await ensureCoreExtensions();
     const { searchParams } = new URL(req.url);
     const lat = toFiniteCoord(searchParams.get('lat'), -90, 90) ?? DHAKA_CENTER.lat;
     const lng = toFiniteCoord(searchParams.get('lng'), -180, 180) ?? DHAKA_CENTER.lng;
@@ -126,6 +128,7 @@ export async function GET(req: NextRequest) {
         `SELECT pp.id AS provider_id,
                 u.name,
                 u.phone,
+                u.avatar_url,
                 pp.bio,
                 pp.experience_years,
                 pp.service_area,
@@ -224,6 +227,7 @@ export async function GET(req: NextRequest) {
           id: row.provider_id,
           name: row.name,
           phone: row.phone,
+          avatarUrl: row.avatar_url ?? null,
           bio: row.bio,
           experienceYears: row.experience_years,
           area: row.service_area || row.city || 'Dhaka',

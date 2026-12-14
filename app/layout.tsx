@@ -4,7 +4,9 @@ import Script from 'next/script';
 import { AppProviders } from '@/components/AppProviders';
 import { AppShell } from '@/components/AppShell';
 import { getSessionUser } from '@/lib/auth';
+import { dbQuery, ensureCoreExtensions } from '@/lib/db';
 import type { Lang, Theme } from '@/lib/i18n';
+import type { SessionUser, UserRole } from '@/lib/schema-types';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -21,7 +23,36 @@ export default async function RootLayout({
   const cookieStore = await cookies();
   const initialLang: Lang = cookieStore.get('lf_lang')?.value === 'bn' ? 'bn' : 'en';
   const initialTheme: Theme = cookieStore.get('lf_theme')?.value === 'dark' ? 'dark' : 'light';
-  const user = await getSessionUser();
+  let user: SessionUser | null = await getSessionUser();
+
+  if (user) {
+    try {
+      await ensureCoreExtensions();
+      const fresh = await dbQuery<{
+        name: string;
+        phone: string | null;
+        role: UserRole;
+        status: string;
+        avatar_url: string | null;
+      }>('SELECT name, phone, role, status, avatar_url FROM public.users WHERE id = $1 LIMIT 1', [
+        user.id,
+      ]);
+      const row = fresh.rows[0];
+      if (!row || row.status !== 'active') {
+        user = null;
+      } else {
+        user = {
+          ...user,
+          name: row.name,
+          phone: row.phone,
+          role: row.role,
+          avatarUrl: row.avatar_url ?? null,
+        };
+      }
+    } catch {
+      // Keep cookie-derived session fallback if transient DB lookup fails on public pages.
+    }
+  }
 
   return (
     <html

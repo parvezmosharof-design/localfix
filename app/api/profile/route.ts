@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { attachSessionCookie, getVerifiedActiveUser } from '@/lib/auth';
-import { dbQuery, withTransaction } from '@/lib/db';
+import { dbQuery, ensureCoreExtensions, withTransaction } from '@/lib/db';
 
 const PHONE_RE = /^[0-9+\-\s]{6,20}$/;
+const AVATAR_DATA_URL_RE = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const MAX_AVATAR_LENGTH = 120_000;
 
 export async function GET() {
   try {
+    await ensureCoreExtensions();
     const user = await getVerifiedActiveUser();
     if (!user) {
       return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
@@ -46,6 +49,7 @@ export async function GET() {
         name: user.name,
         email: user.email,
         phone: user.phone ?? '',
+        avatarUrl: user.avatarUrl ?? '',
         role: user.role,
         city,
         address,
@@ -61,6 +65,7 @@ export async function GET() {
 
 export async function PATCH(req: NextRequest) {
   try {
+    await ensureCoreExtensions();
     const user = await getVerifiedActiveUser();
     if (!user) {
       return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
@@ -77,6 +82,33 @@ export async function PATCH(req: NextRequest) {
     const address = typeof body.address === 'string' ? body.address.trim() : '';
     const serviceArea = typeof body.serviceArea === 'string' ? body.serviceArea.trim() : '';
     const bio = typeof body.bio === 'string' ? body.bio.trim() : '';
+
+    const hasAvatarUpdate = Object.hasOwn(body, 'avatarUrl');
+    let nextAvatarValue: string | null = null;
+    if (hasAvatarUpdate) {
+      if (body.avatarUrl === null || body.avatarUrl === '') {
+        nextAvatarValue = null;
+      } else if (typeof body.avatarUrl === 'string') {
+        const trimmedAvatar = body.avatarUrl.trim();
+        if (trimmedAvatar === '') {
+          nextAvatarValue = null;
+        } else if (trimmedAvatar.length > MAX_AVATAR_LENGTH) {
+          return NextResponse.json(
+            { ok: false, error: 'Profile photo is too large. Please choose a smaller image.' },
+            { status: 400 }
+          );
+        } else if (!AVATAR_DATA_URL_RE.test(trimmedAvatar)) {
+          return NextResponse.json(
+            { ok: false, error: 'Unsupported photo format. Use JPG, PNG, or WebP.' },
+            { status: 400 }
+          );
+        } else {
+          nextAvatarValue = trimmedAvatar;
+        }
+      } else {
+        return NextResponse.json({ ok: false, error: 'Invalid avatar format.' }, { status: 400 });
+      }
+    }
 
     if (name.length < 3 || name.length > 120) {
       return NextResponse.json(
@@ -98,13 +130,15 @@ export async function PATCH(req: NextRequest) {
         email: string;
         phone: string | null;
         role: 'customer' | 'provider' | 'admin';
+        avatar_url: string | null;
       }>(
         `UPDATE public.users
             SET name = $1,
-                phone = $2
-          WHERE id = $3
-          RETURNING id, name, email, phone, role`,
-        [name, phone !== '' ? phone : null, user.id]
+                phone = $2,
+                avatar_url = CASE WHEN $4::boolean THEN $3 ELSE avatar_url END
+          WHERE id = $5
+          RETURNING id, name, email, phone, role, avatar_url`,
+        [name, phone !== '' ? phone : null, nextAvatarValue, hasAvatarUpdate, user.id]
       );
 
       if (user.role === 'customer') {
@@ -138,8 +172,19 @@ export async function PATCH(req: NextRequest) {
       return uRes.rows[0];
     });
 
-    const res = NextResponse.json({ ok: true, user: updatedUser });
-    attachSessionCookie(res, updatedUser);
+    const cookieSafeUser = {
+      id: updatedUser.id,
+      name: updatedUser.name,
+      email: updatedUser.email,
+      phone: updatedUser.phone,
+      role: updatedUser.role,
+    };
+    const res = NextResponse.json({
+      ok: true,
+      user: { ...cookieSafeUser, avatarUrl: updatedUser.avatar_url ?? null },
+      avatarUrl: updatedUser.avatar_url ?? '',
+    });
+    attachSessionCookie(res, cookieSafeUser);
     return res;
   } catch (err) {
     console.error('[LocalFix v2] PATCH /api/profile error:', err);

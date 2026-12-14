@@ -16,6 +16,7 @@ export interface UserRow {
   name: string;
   email: string;
   phone: string | null;
+  avatar_url?: string | null;
   password: string;
   role: UserRole;
   status: UserStatus;
@@ -178,4 +179,5 @@ export interface SessionUser {
   email: string;
   phone: string | null;
   role: UserRole;
+  avatarUrl?: string | null;
 }

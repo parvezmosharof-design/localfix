@@ -42,6 +42,7 @@ CREATE TABLE public.users (
   name          VARCHAR(120) NOT NULL,
   email         VARCHAR(150) NOT NULL,
   phone         VARCHAR(30)  NULL,
+  avatar_url    TEXT         NULL,
   password      VARCHAR(255) NOT NULL,
   role          VARCHAR(20)  NOT NULL DEFAULT 'customer' CHECK (role IN ('customer','provider','admin')),
   status        VARCHAR(20)  NOT NULL DEFAULT 'active' CHECK (status IN ('active','blocked')),

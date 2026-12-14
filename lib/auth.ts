@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { dbQuery } from './db';
+import { dbQuery, ensureCoreExtensions } from './db';
 import type { SessionUser, UserRole } from './schema-types';
 
 export const SESSION_COOKIE_NAME = 'lf_session';
@@ -133,6 +133,8 @@ export async function getVerifiedActiveUser(allowedRoles?: UserRole[]): Promise<
     return null;
   }
 
+  await ensureCoreExtensions();
+
   const res = await dbQuery<{
     id: number;
     name: string;
@@ -140,8 +142,9 @@ export async function getVerifiedActiveUser(allowedRoles?: UserRole[]): Promise<
     phone: string | null;
     role: UserRole;
     status: string;
+    avatar_url: string | null;
   }>(
-    'SELECT id, name, email, phone, role, status FROM public.users WHERE id = $1 LIMIT 1',
+    'SELECT id, name, email, phone, role, status, avatar_url FROM public.users WHERE id = $1 LIMIT 1',
     [session.id]
   );
 
@@ -159,6 +162,7 @@ export async function getVerifiedActiveUser(allowedRoles?: UserRole[]): Promise<
     email: row.email,
     phone: row.phone,
     role: row.role,
+    avatarUrl: row.avatar_url ?? null,
   };
 }
 

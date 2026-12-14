@@ -17,6 +17,7 @@ export default async function ProfilePage() {
     name: user.name,
     email: user.email,
     phone: user.phone ?? '',
+    avatarUrl: user.avatarUrl ?? '',
     role: user.role,
     city: '',
     address: '',

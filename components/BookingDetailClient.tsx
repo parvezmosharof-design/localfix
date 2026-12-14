@@ -18,6 +18,7 @@ import {
 import { useAppPreferences } from './AppProviders';
 import { BookingStepper } from './BookingStepper';
 import { BookingTrackingMapDynamic } from './BookingTrackingMapDynamic';
+import { UserAvatar } from './UserAvatar';
 import type { BookingStatus, ComplaintStatus, PaymentStatus, UserRole } from '@/lib/schema-types';
 
 export interface BookingMessageItem {
@@ -51,6 +52,7 @@ export interface BookingDetailModel {
     id: number;
     name: string;
     phone: string | null;
+    avatarUrl?: string | null;
     lat: number;
     lng: number;
   };
@@ -59,6 +61,7 @@ export interface BookingDetailModel {
     userId: number;
     name: string;
     phone: string | null;
+    avatarUrl?: string | null;
     area: string;
     isOnline: boolean;
     lat: number;
@@ -129,6 +132,8 @@ export function BookingDetailClient({
     viewerRole === 'provider' ? booking.customer.phone : booking.provider.phone;
   const otherPartyName =
     viewerRole === 'provider' ? booking.customer.name : booking.provider.name;
+  const otherPartyAvatar =
+    viewerRole === 'provider' ? booking.customer.avatarUrl : booking.provider.avatarUrl;
 
   const backHref =
     viewerRole === 'provider'
@@ -510,21 +515,35 @@ export function BookingDetailClient({
               <div className="mt-4 space-y-5 border-t border-slate-100 pt-4 dark:border-slate-800">
                 {/* Summary Info */}
                 <dl className="grid gap-2.5 text-sm sm:grid-cols-2">
-                  <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-950/60">
-                    <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                      {t('Customer')}
-                    </dt>
-                    <dd className="mt-0.5 font-bold text-slate-900 dark:text-white">
-                      {booking.customer.name}
-                    </dd>
+                  <div className="flex items-center gap-2.5 rounded-2xl bg-slate-50 p-3 dark:bg-slate-950/60">
+                    <UserAvatar
+                      name={booking.customer.name}
+                      avatarUrl={booking.customer.avatarUrl}
+                      size="md"
+                    />
+                    <div className="min-w-0">
+                      <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        {t('Customer')}
+                      </dt>
+                      <dd className="mt-0.5 truncate font-bold text-slate-900 dark:text-white">
+                        {booking.customer.name}
+                      </dd>
+                    </div>
                   </div>
-                  <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-950/60">
-                    <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                      {t('Provider')}
-                    </dt>
-                    <dd className="mt-0.5 font-bold text-slate-900 dark:text-white">
-                      {booking.provider.name}
-                    </dd>
+                  <div className="flex items-center gap-2.5 rounded-2xl bg-slate-50 p-3 dark:bg-slate-950/60">
+                    <UserAvatar
+                      name={booking.provider.name}
+                      avatarUrl={booking.provider.avatarUrl}
+                      size="md"
+                    />
+                    <div className="min-w-0">
+                      <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        {t('Provider')}
+                      </dt>
+                      <dd className="mt-0.5 truncate font-bold text-slate-900 dark:text-white">
+                        {booking.provider.name}
+                      </dd>
+                    </div>
                   </div>
                   {booking.problemDescription && (
                     <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-950/60 sm:col-span-2">
@@ -720,12 +739,17 @@ export function BookingDetailClient({
           className="flex flex-col rounded-3xl border border-slate-200 bg-white p-4 shadow-soft dark:border-slate-800 dark:bg-navy-900 sm:p-5 lg:col-span-5"
         >
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3.5 dark:border-slate-800">
-            <div>
-              <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-white">
-                <MessageCircle className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                <span>{t('Booking Inbox')}</span>
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">{otherPartyName}</p>
+            <div className="flex min-w-0 items-center gap-2.5">
+              <UserAvatar name={otherPartyName} avatarUrl={otherPartyAvatar} size="md" />
+              <div className="min-w-0">
+                <h2 className="flex items-center gap-1.5 text-base font-extrabold text-slate-900 dark:text-white">
+                  <MessageCircle className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                  <span>{t('Booking Inbox')}</span>
+                </h2>
+                <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                  {otherPartyName}
+                </p>
+              </div>
             </div>
 
             {otherPartyPhone ? (

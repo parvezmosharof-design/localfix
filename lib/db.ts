@@ -2,6 +2,7 @@ import { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
 
 declare global {
   var __localfixPgPool: Pool | undefined;
+  var __localfixCoreExtPromise: Promise<void> | undefined;
 }
 
 interface ResolvedDbConfig {
@@ -93,6 +94,31 @@ export async function dbQuery<T extends QueryResultRow = QueryResultRow>(
   params: unknown[] = []
 ): Promise<QueryResult<T>> {
   return getPool().query<T>(text, params);
+}
+
+/**
+ * Ensures additive runtime schema extensions exist once per cold start
+ * so live serverless deployments stay crash-free before manual SQL runs.
+ */
+export async function ensureCoreExtensions(): Promise<void> {
+  if (!global.__localfixCoreExtPromise) {
+    global.__localfixCoreExtPromise = Promise.all([
+      dbQuery('ALTER TABLE public.users ADD COLUMN IF NOT EXISTS avatar_url TEXT NULL'),
+      dbQuery(
+        `ALTER TABLE public.provider_profiles
+           ADD COLUMN IF NOT EXISTS is_online BOOLEAN NOT NULL DEFAULT FALSE,
+           ADD COLUMN IF NOT EXISTS current_lat DOUBLE PRECISION NULL,
+           ADD COLUMN IF NOT EXISTS current_lng DOUBLE PRECISION NULL,
+           ADD COLUMN IF NOT EXISTS location_updated_at TIMESTAMPTZ NULL`
+      ),
+    ])
+      .then(() => undefined)
+      .catch((err) => {
+        global.__localfixCoreExtPromise = undefined;
+        console.warn('[LocalFix v2] ensureCoreExtensions warning:', err);
+      });
+  }
+  return global.__localfixCoreExtPromise;
 }
 
 export async function withTransaction<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {

@@ -6,7 +6,7 @@ import {
   type BookingMessageItem,
 } from '@/components/BookingDetailClient';
 import { dashboardPathForRole, getVerifiedActiveUser } from '@/lib/auth';
-import { dbQuery } from '@/lib/db';
+import { dbQuery, ensureCoreExtensions } from '@/lib/db';
 import { DHAKA_CENTER, haversineKm, resolveProviderCoords, toFiniteCoord } from '@/lib/locations';
 import { parsePositiveIntId } from '@/lib/validation';
 import type { BookingStatus, ComplaintStatus, PaymentStatus } from '@/lib/schema-types';
@@ -23,6 +23,7 @@ export default async function BookingDetailPage({
     redirect('/login');
   }
 
+  await ensureCoreExtensions();
   const { id: rawId } = await params;
   const bookingId = parsePositiveIntId(rawId);
   if (!bookingId) {
@@ -52,10 +53,12 @@ export default async function BookingDetailPage({
     category_icon: string;
     customer_name: string;
     customer_phone: string | null;
+    customer_avatar_url: string | null;
     customer_profile_lat: string | null;
     customer_profile_lng: string | null;
     provider_name: string;
     provider_phone: string | null;
+    provider_avatar_url: string | null;
     provider_area: string | null;
     provider_city: string | null;
     provider_address: string | null;
@@ -95,10 +98,12 @@ export default async function BookingDetailPage({
             COALESCE(c.icon, '🔧') AS category_icon,
             cu.name AS customer_name,
             cu.phone AS customer_phone,
+            cu.avatar_url AS customer_avatar_url,
             cp.latitude AS customer_profile_lat,
             cp.longitude AS customer_profile_lng,
             pu.name AS provider_name,
             pu.phone AS provider_phone,
+            pu.avatar_url AS provider_avatar_url,
             pp.service_area AS provider_area,
             pp.city AS provider_city,
             pp.address AS provider_address,
@@ -227,6 +232,7 @@ export default async function BookingDetailPage({
       id: row.customer_id,
       name: row.customer_name,
       phone: canRevealPhones || isCustomer ? row.customer_phone : null,
+      avatarUrl: row.customer_avatar_url ?? null,
       lat: cLat,
       lng: cLng,
     },
@@ -235,6 +241,7 @@ export default async function BookingDetailPage({
       userId: row.provider_user_id,
       name: row.provider_name,
       phone: canRevealPhones || isProvider ? row.provider_phone : null,
+      avatarUrl: row.provider_avatar_url ?? null,
       area: row.provider_area || row.provider_city || 'Dhaka',
       isOnline: Boolean(row.provider_is_online),
       lat: proCoords.lat,
