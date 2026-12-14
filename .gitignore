@@ -9,9 +9,17 @@
 /DEMO_CREDENTIALS.local.md
 *.local.md
 
-# PHP and application logs
+# Next.js & Node
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Application logs
 *.log
 *.log.*
+npm-debug.log*
 error_log
 php_errorlog
 logs/
