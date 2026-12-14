@@ -207,9 +207,13 @@ include __DIR__ . '/includes/header.php';
 
 <!-- Quick category & area chips -->
 <div class="chip-row mb-4">
-  <a class="badge-filter<?= $cat === 0 ? ' active' : '' ?>" href="<?= e(base_url(url_with(['category' => '', 'page' => '']))) ?>">All categories</a>
-  <?php foreach ($cats as $c): ?>
-    <a class="badge-filter<?= $cat === (int)$c['id'] ? ' active' : '' ?>"
+  <a class="badge-filter<?= $cat === 0 ? ' active' : '' ?>" href="<?= e(base_url(url_with(['category' => '', 'page' => '']))) ?>" data-i18n="All"><?= e(lf_t('All')) ?></a>
+  <?php foreach ($cats as $c):
+    $chipTheme = lf_category_theme((string)$c['name'], (string)$c['icon']);
+    $isSelectedCat = $cat === (int)$c['id'];
+  ?>
+    <a class="badge-filter<?= $isSelectedCat ? ' active' : '' ?>"
+       <?= !$isSelectedCat ? 'style="background:' . e($chipTheme['bg']) . ';color:' . e($chipTheme['fg']) . ';border-color:' . e($chipTheme['border']) . '"' : '' ?>
        href="<?= e(base_url(url_with(['category' => $c['id'], 'page' => '']))) ?>">
       <?= e($c['icon'] . ' ' . $c['name']) ?>
     </a>
@@ -233,19 +237,27 @@ include __DIR__ . '/includes/header.php';
       if ($area !== '') {
           $proLinkParams['area'] = $area;
       }
+      $svcTheme = lf_category_theme((string)($s['category_name'] ?? ''), (string)($s['icon'] ?? '🔧'));
       ?>
       <div class="col-md-6 col-lg-4">
         <div class="card card-hover h-100 p-4 d-flex flex-column">
-          <h2 class="h6 fw-semibold mb-1"><?= e($s['name']) ?></h2>
-          <div class="small text-muted-2 mb-3">
-            <?= e($s['icon'] . ' ' . $s['category_name']) ?>
-            <?php if ((float)$s['avg_rating'] > 0): ?> · ★ <?= e(number_format((float)$s['avg_rating'], 1)) ?><?php endif; ?>
-            <?php if ((int)$s['provider_count'] > 0): ?> · <?= (int)$s['provider_count'] ?> pro<?= (int)$s['provider_count'] === 1 ? '' : 's' ?><?php endif; ?>
+          <div class="d-flex align-items-start gap-3 mb-3">
+            <span class="lf-cat-badge" style="background:<?= e($svcTheme['bg']) ?>;color:<?= e($svcTheme['fg']) ?>;border-color:<?= e($svcTheme['border']) ?>">
+              <?= e($s['icon'] ?: '🔧') ?>
+            </span>
+            <div class="min-w-0">
+              <h2 class="h6 fw-bold mb-1"><?= e($s['name']) ?></h2>
+              <div class="small text-muted-2">
+                <?= e($s['category_name']) ?>
+                <?php if ((float)$s['avg_rating'] > 0): ?> · ★ <?= e(number_format((float)$s['avg_rating'], 1)) ?><?php endif; ?>
+                <?php if ((int)$s['provider_count'] > 0): ?> · <?= (int)$s['provider_count'] ?> pro<?= (int)$s['provider_count'] === 1 ? '' : 's' ?><?php endif; ?>
+              </div>
+            </div>
           </div>
           <div class="mt-auto d-flex justify-content-between align-items-center gap-2 pt-3 border-top">
-            <span class="fw-bold text-brand">From <?= e(money($s['display_price'])) ?></span>
+            <span class="lf-price-pill"><?= e(money($s['display_price'])) ?></span>
             <?php if ((int)$s['provider_count'] > 0): ?>
-              <a class="btn btn-sm btn-primary" href="<?= e(base_url('providers.php?' . http_build_query($proLinkParams))) ?>" data-i18n="Book now"><?= e(lf_t('Book now')) ?></a>
+              <a class="btn btn-primary btn-touch px-3" href="<?= e(base_url('providers.php?' . http_build_query($proLinkParams))) ?>" data-i18n="Book now"><?= e(lf_t('Book now')) ?></a>
             <?php else: ?>
               <span class="badge bg-light text-muted border">Coming soon</span>
             <?php endif; ?>

@@ -103,24 +103,22 @@ if ($lf_role === 'admin') {
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔧</text></svg>">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-<link rel="stylesheet" href="<?= e(asset('css/style.css') . '?v=20261210b') ?>">
+<link rel="stylesheet" href="<?= e(asset('css/style.css') . '?v=20261214') ?>">
 <?php if (!empty($include_location_map)): ?>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <?php endif; ?>
 </head>
 <body>
 
-<nav class="navbar navbar-expand-lg navbar-lf sticky-top">
+<nav class="navbar navbar-expand-md navbar-lf sticky-top">
   <div class="container">
     <a class="navbar-brand d-flex align-items-center gap-2" href="<?= e(base_url()) ?>">
       <span class="brand-mark">🔧</span> LocalFix
     </a>
-    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#lfNav"
-            aria-controls="lfNav" aria-expanded="false" aria-label="Toggle navigation">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="lfNav">
-      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+
+    <!-- Desktop nav links (hidden on mobile because sticky bottom nav handles mobile navigation cleanly) -->
+    <div class="collapse navbar-collapse d-none d-md-flex" id="lfNav">
+      <ul class="navbar-nav me-auto mb-0">
         <?php foreach ($lf_nav as $item): ?>
           <?php if (!empty($item['children'])): ?>
             <?php
@@ -148,101 +146,105 @@ if ($lf_role === 'admin') {
           <?php endif; ?>
         <?php endforeach; ?>
       </ul>
-      <ul class="navbar-nav align-items-lg-center gap-1">
-        <li class="nav-item d-flex align-items-center me-lg-1">
-          <div class="lf-lang-pill" role="group" aria-label="Language switch">
-            <button type="button" class="lf-lang-btn<?= lf_lang() === 'bn' ? ' is-active' : '' ?>" data-lang-choice="bn">বাংলা</button>
-            <span class="lf-lang-sep" aria-hidden="true">|</span>
-            <button type="button" class="lf-lang-btn<?= lf_lang() === 'en' ? ' is-active' : '' ?>" data-lang-choice="en">EN</button>
+    </div>
+
+    <!-- Always-visible single-row right controls (mobile & desktop): বাংলা|EN, Sun/Moon, Bell, User/Auth -->
+    <ul class="navbar-nav flex-row align-items-center gap-1 gap-md-2 ms-auto">
+      <li class="nav-item d-flex align-items-center">
+        <div class="lf-lang-pill" role="group" aria-label="Language switch">
+          <button type="button" class="lf-lang-btn<?= lf_lang() === 'bn' ? ' is-active' : '' ?>" data-lang-choice="bn">বাংলা</button>
+          <span class="lf-lang-sep" aria-hidden="true">|</span>
+          <button type="button" class="lf-lang-btn<?= lf_lang() === 'en' ? ' is-active' : '' ?>" data-lang-choice="en">EN</button>
+        </div>
+      </li>
+      <li class="nav-item d-flex align-items-center">
+        <button type="button" class="btn btn-sm lf-theme-btn" data-theme-toggle
+                aria-label="Toggle dark or light theme" title="Dark / Light theme">
+          <span data-theme-icon aria-hidden="true"><?= lf_theme() === 'dark' ? '☀️' : '🌙' ?></span>
+        </button>
+      </li>
+      <?php if ($lf_user): ?>
+        <?php
+        $lf_req_uri = (string)($_SERVER['REQUEST_URI'] ?? 'notifications.php');
+        if (BASE_PATH !== '' && str_starts_with($lf_req_uri, BASE_PATH . '/')) {
+            $lf_req_uri = substr($lf_req_uri, strlen(BASE_PATH));
+        }
+        $lf_return_to = ltrim($lf_req_uri, '/');
+        if (!is_safe_internal_link($lf_return_to)) {
+            $lf_return_to = 'notifications.php';
+        }
+        ?>
+        <li class="nav-item dropdown"
+            data-notif-dropdown
+            data-feed-url="<?= e(base_url('notifications_feed.php')) ?>"
+            data-action-url="<?= e(base_url('notifications.php')) ?>">
+          <a class="nav-link px-2" href="<?= e(base_url('notifications.php')) ?>"
+             data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+             aria-label="Notifications<?= $lf_unread ? ", $lf_unread unread" : '' ?>">
+            <span class="nav-icon-wrap" aria-hidden="true">🔔<?php if ($lf_unread): ?><span class="nav-badge" data-notif-badge><?= $lf_unread > 99 ? '99+' : $lf_unread ?></span><?php endif; ?></span>
+          </a>
+          <div class="dropdown-menu dropdown-menu-end shadow lf-notif-menu">
+            <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center gap-2">
+              <span class="fw-semibold small" data-notif-heading data-i18n="Notifications">
+                <?= e(lf_t('Notifications')) ?><?= $lf_unread ? ' (' . $lf_unread . ')' : '' ?>
+              </span>
+              <?php if ($lf_unread > 0): ?>
+                <form method="post" action="<?= e(base_url('notifications.php')) ?>" class="m-0">
+                  <?= csrf_field() ?>
+                  <input type="hidden" name="return_to" value="<?= e($lf_return_to) ?>">
+                  <button class="btn btn-link btn-sm p-0 text-decoration-none" name="action" value="read_all" data-i18n="Mark all read"><?= e(lf_t('Mark all read')) ?></button>
+                </form>
+              <?php endif; ?>
+            </div>
+            <div data-notif-list style="max-height:320px;overflow-y:auto">
+              <div class="px-3 py-3 text-center small text-muted-2">Loading updates...</div>
+            </div>
+            <div class="px-3 py-2 border-top bg-light text-center">
+              <a class="small fw-semibold text-decoration-none" href="<?= e(base_url('notifications.php')) ?>" data-i18n="View all notifications →">
+                <?= e(lf_t('View all notifications →')) ?>
+              </a>
+            </div>
           </div>
         </li>
-        <li class="nav-item d-flex align-items-center me-lg-1">
-          <button type="button" class="btn btn-sm lf-theme-btn" data-theme-toggle
-                  aria-label="Toggle dark or light theme" title="Dark / Light theme">
-            <span data-theme-icon aria-hidden="true"><?= lf_theme() === 'dark' ? '☀️' : '🌙' ?></span>
-          </button>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle d-flex align-items-center gap-2 px-1 px-md-2" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+            <?= avatar($lf_user['name'], 'sm') ?>
+            <span class="d-none d-lg-inline"><?= e(explode(' ', $lf_user['name'])[0]) ?></span>
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end shadow" style="min-width:230px">
+            <li class="px-3 py-2 border-bottom">
+              <div class="fw-semibold text-truncate"><?= e($lf_user['name']) ?></div>
+              <div class="small text-muted-2 text-truncate"><?= e($lf_user['email']) ?></div>
+              <div class="mt-1"><?= role_badge($lf_role) ?></div>
+            </li>
+            <li><a class="dropdown-item" href="<?= e(base_url('profile.php')) ?>" data-i18n="My profile"><?= e(lf_t('My profile')) ?></a></li>
+            <?php if ($lf_role === 'customer'): ?>
+              <li><a class="dropdown-item" href="<?= e(base_url('providers.php')) ?>" data-i18n="Browse pros"><?= e(lf_t('Browse pros')) ?></a></li>
+              <li><a class="dropdown-item" href="<?= e(base_url('customer/payments.php')) ?>" data-i18n="Payments"><?= e(lf_t('Payments')) ?></a></li>
+            <?php elseif ($lf_role === 'provider'): ?>
+              <li><a class="dropdown-item" href="<?= e(base_url('provider/services.php')) ?>" data-i18n="Services & pricing"><?= e(lf_t('Services & pricing')) ?></a></li>
+            <?php endif; ?>
+            <li><a class="dropdown-item" href="<?= e(base_url('notifications.php')) ?>" data-i18n="Notifications"><?= e(lf_t('Notifications')) ?><?= $lf_unread ? ' (' . $lf_unread . ')' : '' ?></a></li>
+            <li><a class="dropdown-item" href="<?= e(base_url($lf_role === 'admin' ? 'admin/complaints.php' : 'complaint.php')) ?>" data-i18n="Support & complaints"><?= e(lf_t('Support & complaints')) ?></a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form method="post" action="<?= e(base_url('logout.php')) ?>">
+                <?= csrf_field() ?>
+                <button type="submit" class="dropdown-item text-danger" data-i18n="Sign out"><?= e(lf_t('Sign out')) ?></button>
+              </form>
+            </li>
+          </ul>
         </li>
-        <?php if ($lf_user): ?>
-          <?php
-          $lf_req_uri = (string)($_SERVER['REQUEST_URI'] ?? 'notifications.php');
-          if (BASE_PATH !== '' && str_starts_with($lf_req_uri, BASE_PATH . '/')) {
-              $lf_req_uri = substr($lf_req_uri, strlen(BASE_PATH));
-          }
-          $lf_return_to = ltrim($lf_req_uri, '/');
-          if (!is_safe_internal_link($lf_return_to)) {
-              $lf_return_to = 'notifications.php';
-          }
-          ?>
-          <li class="nav-item dropdown"
-              data-notif-dropdown
-              data-feed-url="<?= e(base_url('notifications_feed.php')) ?>"
-              data-action-url="<?= e(base_url('notifications.php')) ?>">
-            <a class="nav-link" href="<?= e(base_url('notifications.php')) ?>"
-               data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
-               aria-label="Notifications<?= $lf_unread ? ", $lf_unread unread" : '' ?>">
-              <span class="nav-icon-wrap" aria-hidden="true">🔔<?php if ($lf_unread): ?><span class="nav-badge" data-notif-badge><?= $lf_unread > 99 ? '99+' : $lf_unread ?></span><?php endif; ?></span>
-              <span class="d-lg-none ms-1">Notifications<?= $lf_unread ? ' (' . $lf_unread . ')' : '' ?></span>
-            </a>
-            <div class="dropdown-menu dropdown-menu-end shadow lf-notif-menu">
-              <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center gap-2">
-                <span class="fw-semibold small" data-notif-heading data-i18n="Notifications">
-                  <?= e(lf_t('Notifications')) ?><?= $lf_unread ? ' (' . $lf_unread . ')' : '' ?>
-                </span>
-                <?php if ($lf_unread > 0): ?>
-                  <form method="post" action="<?= e(base_url('notifications.php')) ?>" class="m-0">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="return_to" value="<?= e($lf_return_to) ?>">
-                    <button class="btn btn-link btn-sm p-0 text-decoration-none" name="action" value="read_all" data-i18n="Mark all read"><?= e(lf_t('Mark all read')) ?></button>
-                  </form>
-                <?php endif; ?>
-              </div>
-              <div data-notif-list style="max-height:320px;overflow-y:auto">
-                <div class="px-3 py-3 text-center small text-muted-2">Loading updates...</div>
-              </div>
-              <div class="px-3 py-2 border-top bg-light text-center">
-                <a class="small fw-semibold text-decoration-none" href="<?= e(base_url('notifications.php')) ?>" data-i18n="View all notifications →">
-                  <?= e(lf_t('View all notifications →')) ?>
-                </a>
-              </div>
-            </div>
-          </li>
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" data-bs-toggle="dropdown" aria-expanded="false">
-              <?= avatar($lf_user['name'], 'sm') ?>
-              <span class="d-none d-lg-inline"><?= e(explode(' ', $lf_user['name'])[0]) ?></span>
-            </a>
-            <ul class="dropdown-menu dropdown-menu-end shadow" style="min-width:230px">
-              <li class="px-3 py-2 border-bottom">
-                <div class="fw-semibold text-truncate"><?= e($lf_user['name']) ?></div>
-                <div class="small text-muted-2 text-truncate"><?= e($lf_user['email']) ?></div>
-                <div class="mt-1"><?= role_badge($lf_role) ?></div>
-              </li>
-              <li><a class="dropdown-item" href="<?= e(base_url('profile.php')) ?>" data-i18n="My profile"><?= e(lf_t('My profile')) ?></a></li>
-              <?php if ($lf_role === 'customer'): ?>
-                <li><a class="dropdown-item" href="<?= e(base_url('providers.php')) ?>" data-i18n="Browse pros"><?= e(lf_t('Browse pros')) ?></a></li>
-                <li><a class="dropdown-item" href="<?= e(base_url('customer/payments.php')) ?>" data-i18n="Payments"><?= e(lf_t('Payments')) ?></a></li>
-              <?php elseif ($lf_role === 'provider'): ?>
-                <li><a class="dropdown-item" href="<?= e(base_url('provider/services.php')) ?>" data-i18n="Services & pricing"><?= e(lf_t('Services & pricing')) ?></a></li>
-              <?php endif; ?>
-              <li><a class="dropdown-item" href="<?= e(base_url('notifications.php')) ?>" data-i18n="Notifications"><?= e(lf_t('Notifications')) ?><?= $lf_unread ? ' (' . $lf_unread . ')' : '' ?></a></li>
-              <li><a class="dropdown-item" href="<?= e(base_url($lf_role === 'admin' ? 'admin/complaints.php' : 'complaint.php')) ?>" data-i18n="Support & complaints"><?= e(lf_t('Support & complaints')) ?></a></li>
-              <li><hr class="dropdown-divider"></li>
-              <li>
-                <form method="post" action="<?= e(base_url('logout.php')) ?>">
-                  <?= csrf_field() ?>
-                  <button type="submit" class="dropdown-item text-danger" data-i18n="Sign out"><?= e(lf_t('Sign out')) ?></button>
-                </form>
-              </li>
-            </ul>
-          </li>
-        <?php else: ?>
-          <li class="nav-item"><a class="nav-link" href="<?= e(base_url('login.php')) ?>" data-i18n="Sign in"><?= e(lf_t('Sign in')) ?></a></li>
-          <li class="nav-item ms-lg-1 mt-2 mt-lg-0">
-            <a class="btn btn-primary w-100" href="<?= e(base_url('register.php')) ?>" data-i18n="Create account"><?= e(lf_t('Create account')) ?></a>
-          </li>
-        <?php endif; ?>
-      </ul>
-    </div>
+      <?php else: ?>
+        <li class="nav-item d-none d-md-block"><a class="nav-link" href="<?= e(base_url('login.php')) ?>" data-i18n="Sign in"><?= e(lf_t('Sign in')) ?></a></li>
+        <li class="nav-item">
+          <a class="btn btn-primary btn-sm px-3" href="<?= e(base_url($lf_here === '/login.php' ? 'register.php' : 'login.php')) ?>"
+             data-i18n="<?= $lf_here === '/login.php' ? 'Create account' : 'Sign in' ?>">
+            <?= e(lf_t($lf_here === '/login.php' ? 'Create account' : 'Sign in')) ?>
+          </a>
+        </li>
+      <?php endif; ?>
+    </ul>
   </div>
 </nav>
 

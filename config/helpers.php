@@ -100,6 +100,35 @@ function booking_status_badge(string $status, bool $hasDispute = false): string 
     return $badge;
 }
 
+/**
+ * Returns cheerful color accent classes/tokens for service categories so everyday users
+ * recognize Electrical, Plumbing, AC, Cleaning, Painting, and Carpentry at a glance.
+ *
+ * @return array{bg:string,fg:string,border:string}
+ */
+function lf_category_theme(string $name, string $icon = ''): array {
+    $haystack = strtolower($name . ' ' . $icon);
+    if (str_contains($haystack, 'elect') || str_contains($icon, '⚡')) {
+        return ['bg' => '#FEF3C7', 'fg' => '#B45309', 'border' => '#FDE68A'];
+    }
+    if (str_contains($haystack, 'plumb') || str_contains($icon, '🔧') || str_contains($icon, '🚰')) {
+        return ['bg' => '#E0F2FE', 'fg' => '#0369A1', 'border' => '#BAE6FD'];
+    }
+    if (str_contains($haystack, 'ac') || str_contains($haystack, 'cool') || str_contains($icon, '❄')) {
+        return ['bg' => '#CFFAFE', 'fg' => '#0E7490', 'border' => '#A5F3FC'];
+    }
+    if (str_contains($haystack, 'clean') || str_contains($icon, '🧹')) {
+        return ['bg' => '#D1FAE5', 'fg' => '#047857', 'border' => '#A7F3D0'];
+    }
+    if (str_contains($haystack, 'paint') || str_contains($icon, '🎨')) {
+        return ['bg' => '#EDE9FE', 'fg' => '#6D28D9', 'border' => '#DDD6FE'];
+    }
+    if (str_contains($haystack, 'carp') || str_contains($haystack, 'wood') || str_contains($icon, '🪚') || str_contains($icon, '🔨')) {
+        return ['bg' => '#FFEDD5', 'fg' => '#C2410C', 'border' => '#FED7AA'];
+    }
+    return ['bg' => '#EFF6FF', 'fg' => '#1D4ED8', 'border' => '#BFDBFE'];
+}
+
 function payment_status_badge(string $status): string {
     $map = ['unpaid' => ['Unpaid', 'warning'], 'paid' => ['Paid', 'success'], 'refunded' => ['Refunded', 'secondary']];
     [$text, $color] = $map[$status] ?? [label($status), 'secondary'];

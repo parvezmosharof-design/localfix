@@ -45,10 +45,13 @@ $serviceCount = (int)($agg['service_count'] ?? 0);
 
 $requestsSt = $pdo->prepare(
     "SELECT b.id, b.booking_date, b.booking_time, b.estimated_price, b.address, b.status,
-            s.name AS service_name, u.name AS customer_name
+            b.latitude, b.longitude,
+            s.name AS service_name, s.icon AS service_icon, c.name AS category_name,
+            u.name AS customer_name, u.phone AS customer_phone
        FROM bookings b
-       JOIN services s ON s.id = b.service_id
-       JOIN users u    ON u.id = b.customer_id
+       JOIN services s           ON s.id = b.service_id
+       JOIN service_categories c ON c.id = s.category_id
+       JOIN users u              ON u.id = b.customer_id
       WHERE b.provider_id = ? AND b.status = 'pending'
       ORDER BY b.booking_date, b.booking_time
       LIMIT 6"
@@ -57,17 +60,24 @@ $requestsSt->execute([$pid]);
 $requests = $requestsSt->fetchAll();
 
 $todaySt = $pdo->prepare(
-    "SELECT b.*, s.name AS service_name, u.name AS customer_name, u.phone AS customer_phone,
+    "SELECT b.*, s.name AS service_name, s.icon AS service_icon, c.name AS category_name,
+            u.name AS customer_name, u.phone AS customer_phone,
             EXISTS (SELECT 1 FROM complaints cp WHERE cp.booking_id = b.id AND cp.status IN ('open', 'investigating')) AS has_dispute
        FROM bookings b
-       JOIN services s ON s.id = b.service_id
-       JOIN users u    ON u.id = b.customer_id
+       JOIN services s           ON s.id = b.service_id
+       JOIN service_categories c ON c.id = s.category_id
+       JOIN users u              ON u.id = b.customer_id
       WHERE b.provider_id = ? AND b.status IN ('confirmed','in_progress')
       ORDER BY b.booking_date, b.booking_time
       LIMIT 8"
 );
 $todaySt->execute([$pid]);
 $activeJobs = $todaySt->fetchAll();
+
+$proLat = ($hasLiveCols && $profile['current_lat'] !== null) ? (float)$profile['current_lat']
+        : ($profile['latitude'] !== null ? (float)$profile['latitude'] : null);
+$proLng = ($hasLiveCols && $profile['current_lng'] !== null) ? (float)$profile['current_lng']
+        : ($profile['longitude'] !== null ? (float)$profile['longitude'] : null);
 
 $firstName  = explode(' ', current_user()['name'])[0];
 $isVerified = $profile['verification_status'] === 'verified';
@@ -88,46 +98,58 @@ include __DIR__ . '/../includes/header.php';
   </div>
 <?php endif; ?>
 
-<!-- Prominent Pathao-style Go Online / Share Location Control -->
-<div class="card p-3 p-md-4 mb-4" data-provider-online-widget data-endpoint="<?= e(base_url('provider/live_status.php')) ?>">
-  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-    <div>
-      <div class="d-flex align-items-center gap-2 mb-1">
-        <h1 class="h4 page-title mb-0">Hello, <?= e($firstName) ?></h1>
+<!-- Giant Pathao-Rider / bKash Online & GPS Banner -->
+<div class="lf-status-hero <?= $isOnline ? 'is-online' : 'is-offline' ?> mb-4"
+     data-provider-online-widget
+     data-endpoint="<?= e(base_url('provider/live_status.php')) ?>">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+    <div class="min-w-0">
+      <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+        <span class="small fw-semibold opacity-75"><?= e($firstName) ?></span>
         <span class="lf-online-pill <?= $isOnline ? 'is-online' : 'is-offline' ?>" data-online-pill>
           <span class="lf-dot-live" aria-hidden="true"></span>
           <span data-online-pill-text data-i18n="<?= $isOnline ? 'Online' : 'Offline' ?>"><?= e(lf_t($isOnline ? 'Online' : 'Offline')) ?></span>
         </span>
       </div>
-      <div class="small text-muted-2" data-online-hint>
+      <h1 class="h4 fw-bold mb-1" data-online-hero-title data-i18n="<?= $isOnline ? 'You are Online — Receiving jobs' : 'You are Offline — Tap to go Online' ?>">
+        <?= e(lf_t($isOnline ? 'You are Online — Receiving jobs' : 'You are Offline — Tap to go Online')) ?>
+      </h1>
+      <div class="small opacity-75" data-online-hint>
         <?= $hasLiveCols
-            ? 'Turn Online to broadcast your live location for nearby customers.'
+            ? e(lf_t('Turn Online to broadcast your live location for nearby customers.'))
             : 'Run the live-map SQL migration in Supabase to enable live location sharing.' ?>
       </div>
     </div>
 
-    <div class="d-flex align-items-center gap-3 flex-wrap">
-      <form data-online-form class="d-flex align-items-center gap-2 m-0">
+    <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2 w-100 w-lg-auto">
+      <button type="button"
+              class="lf-big-switch-btn w-100 w-sm-auto"
+              data-online-hero-btn
+              <?= !$hasLiveCols ? 'disabled' : '' ?>>
+        <span data-i18n="<?= $isOnline ? 'Go Offline' : 'Turn On Online & GPS' ?>">
+          <?= e(lf_t($isOnline ? 'Go Offline' : 'Turn On Online & GPS')) ?>
+        </span>
+      </button>
+      <?php if ($hasLiveCols): ?>
+        <button type="button" class="btn btn-light btn-touch fw-semibold border" data-share-live-loc>
+          📍 <span data-i18n="Update GPS Location"><?= e(lf_t('Update GPS Location')) ?></span>
+        </button>
+      <?php endif; ?>
+      <form data-online-form class="d-flex align-items-center gap-2 m-0 ms-sm-1">
         <?= csrf_field() ?>
         <div class="form-check form-switch m-0">
           <input class="form-check-input" type="checkbox" role="switch" id="proOnlineSwitch"
+                 style="width:2.75rem;height:1.45rem;cursor:pointer"
+                 aria-label="<?= e(lf_t('Go Online / Share Location')) ?>"
                  data-online-toggle<?= $isOnline ? ' checked' : '' ?><?= !$hasLiveCols ? ' disabled' : '' ?>>
-          <label class="form-check-label fw-semibold small" for="proOnlineSwitch" data-i18n="Go Online / Share Location">
-            <?= e(lf_t('Go Online / Share Location')) ?>
-          </label>
         </div>
       </form>
-      <?php if ($hasLiveCols): ?>
-        <button type="button" class="btn btn-sm btn-outline-primary" data-share-live-loc data-i18n="Share Live Location">
-          📍 <?= e(lf_t('Share Live Location')) ?>
-        </button>
-      <?php endif; ?>
     </div>
   </div>
 </div>
 
-<!-- Compact Stats -->
-<div class="row g-3 mb-4">
+<!-- Compact Mobile Stat Tiles -->
+<div class="row g-2 g-md-3 mb-4">
   <?php
   $cards = [
       ['📥', 'primary',  (int)$stats['pending'],   'New requests', 'provider/bookings.php?filter=pending'],
@@ -150,45 +172,90 @@ include __DIR__ . '/../includes/header.php';
   <?php endforeach; ?>
 </div>
 
-<!-- Incoming Requests (Prominent top block with 1-click Accept/Decline) -->
+<!-- Incoming Job Requests (Colorful mobile cards + Big Accept / Decline) -->
 <?php if ($requests): ?>
-  <div class="card p-4 mb-4 border-primary-subtle">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <h2 class="h6 fw-semibold mb-0" data-i18n="Incoming requests"><?= e(lf_t('Incoming requests')) ?> (<?= count($requests) ?>)</h2>
-      <a class="small" href="<?= e(base_url('provider/bookings.php?filter=pending')) ?>" data-i18n="All bookings"><?= e(lf_t('All bookings')) ?> →</a>
+  <div class="mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h2 class="h6 fw-bold mb-0">
+        🔔 <span data-i18n="Incoming Job Requests"><?= e(lf_t('Incoming Job Requests')) ?></span> (<?= count($requests) ?>)
+      </h2>
+      <a class="small fw-semibold text-decoration-none" href="<?= e(base_url('provider/bookings.php?filter=pending')) ?>" data-i18n="All bookings">
+        <?= e(lf_t('All bookings')) ?> →
+      </a>
     </div>
-    <div class="d-grid gap-2">
-      <?php foreach ($requests as $r): ?>
-        <div class="p-3 rounded-3 border d-flex justify-content-between align-items-center flex-wrap gap-2">
-          <div class="min-w-0">
-            <a class="fw-semibold text-decoration-none d-block" href="<?= e(base_url('booking.php?id=' . (int)$r['id'])) ?>">
-              <?= e($r['service_name']) ?> · <?= e(money($r['estimated_price'])) ?>
-            </a>
-            <div class="small text-muted-2">
-              <?= e($r['customer_name']) ?> · <?= e(nice_date($r['booking_date'], 'D d M')) ?> at <?= e(nice_time($r['booking_time'])) ?>
+    <div class="d-grid gap-3">
+      <?php foreach ($requests as $r):
+        $catTheme = lf_category_theme((string)($r['category_name'] ?? ''), (string)($r['service_icon'] ?? '🔧'));
+        $distKm = ($proLat !== null && $proLng !== null && $r['latitude'] !== null && $r['longitude'] !== null)
+            ? haversine_km($proLat, $proLng, (float)$r['latitude'], (float)$r['longitude'])
+            : null;
+      ?>
+        <div class="lf-job-card is-incoming">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div class="d-flex align-items-start gap-2 min-w-0">
+              <span class="lf-cat-badge" style="background:<?= e($catTheme['bg']) ?>;color:<?= e($catTheme['fg']) ?>;border-color:<?= e($catTheme['border']) ?>">
+                <?= e($r['service_icon'] ?: '🔧') ?>
+              </span>
+              <div class="min-w-0">
+                <a class="fw-bold text-decoration-none d-block text-truncate" href="<?= e(base_url('booking.php?id=' . (int)$r['id'])) ?>">
+                  <?= e($r['service_name']) ?>
+                </a>
+                <div class="small text-muted-2">
+                  👤 <?= e($r['customer_name']) ?>
+                  <?php if ($distKm !== null): ?>
+                    · 📍 <?= e(number_format($distKm, 1)) ?> km
+                  <?php endif; ?>
+                </div>
+                <div class="small text-muted-2">
+                  🕒 <?= e(nice_date($r['booking_date'], 'D d M')) ?> · <?= e(nice_time($r['booking_time'])) ?>
+                </div>
+              </div>
+            </div>
+            <span class="lf-price-pill flex-shrink-0"><?= e(money($r['estimated_price'])) ?></span>
+          </div>
+
+          <div class="row g-2 mt-3">
+            <div class="col-6">
+              <form method="post" action="<?= e(base_url('provider/bookings.php')) ?>">
+                <?= csrf_field() ?>
+                <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+                <input type="hidden" name="from_dashboard" value="1">
+                <button class="btn btn-success btn-touch w-100 fw-bold" name="to_status" value="confirmed">
+                  ✓ <span data-i18n="Accept"><?= e(lf_t('Accept')) ?></span>
+                </button>
+              </form>
+            </div>
+            <div class="col-6">
+              <form method="post" action="<?= e(base_url('provider/bookings.php')) ?>" data-confirm="Decline this booking request?">
+                <?= csrf_field() ?>
+                <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+                <input type="hidden" name="from_dashboard" value="1">
+                <button class="btn btn-outline-danger btn-touch w-100 fw-bold" name="to_status" value="rejected">
+                  ✕ <span data-i18n="Decline"><?= e(lf_t('Decline')) ?></span>
+                </button>
+              </form>
             </div>
           </div>
-          <div class="d-flex gap-2">
-            <form method="post" action="<?= e(base_url('provider/bookings.php')) ?>" class="d-inline">
-              <?= csrf_field() ?>
-              <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
-              <input type="hidden" name="from_dashboard" value="1">
-              <button class="btn btn-sm btn-success" name="to_status" value="confirmed" data-i18n="Accept"><?= e(lf_t('Accept')) ?></button>
-            </form>
-            <form method="post" action="<?= e(base_url('provider/bookings.php')) ?>" class="d-inline" data-confirm="Decline this booking request?">
-              <?= csrf_field() ?>
-              <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
-              <input type="hidden" name="from_dashboard" value="1">
-              <button class="btn btn-sm btn-outline-danger" name="to_status" value="rejected" data-i18n="Decline"><?= e(lf_t('Decline')) ?></button>
-            </form>
-          </div>
+
+          <details class="lf-more-details mt-2">
+            <summary><span data-i18n="More details"><?= e(lf_t('More details')) ?></span> ▾</summary>
+            <div class="small text-muted-2 pt-2 border-top mt-1">
+              <div>📍 <?= e(excerpt($r['address'], 90)) ?></div>
+              <div class="mt-1 d-flex justify-content-between align-items-center">
+                <span>#<?= (int)$r['id'] ?></span>
+                <a class="fw-semibold text-decoration-none" href="<?= e(base_url('booking.php?id=' . (int)$r['id'])) ?>" data-i18n="Details">
+                  <?= e(lf_t('Details')) ?> →
+                </a>
+              </div>
+            </div>
+          </details>
         </div>
       <?php endforeach; ?>
     </div>
   </div>
 <?php endif; ?>
 
-<!-- Clean Tabs for Active Schedule vs Secondary Earnings & Profile -->
+<!-- Clean Tabs for Active Jobs vs Earnings & Profile -->
 <ul class="nav nav-pills mb-3 gap-2" role="tablist">
   <li class="nav-item" role="presentation">
     <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#pro-schedule" type="button" role="tab">
@@ -204,48 +271,93 @@ include __DIR__ . '/../includes/header.php';
 
 <div class="tab-content">
   <div class="tab-pane fade show active" id="pro-schedule" role="tabpanel">
-    <div class="card p-4">
-      <?php if (!$activeJobs): ?>
-        <p class="small text-muted-2 mb-0">No active jobs right now.</p>
-      <?php else: ?>
-        <div class="d-grid gap-3">
-          <?php foreach ($activeJobs as $j): ?>
-            <div class="border rounded-3 p-3">
-              <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                <div>
-                  <a class="fw-semibold text-decoration-none" href="<?= e(base_url('booking.php?id=' . (int)$j['id'])) ?>">
-                    <?= e(nice_date($j['booking_date'], 'd M')) ?> · <?= e(nice_time($j['booking_time'])) ?> · <?= e($j['service_name']) ?>
+    <?php if (!$activeJobs): ?>
+      <div class="card p-4">
+        <p class="small text-muted-2 mb-0" data-i18n="No active jobs right now."><?= e(lf_t('No active jobs right now.')) ?></p>
+      </div>
+    <?php else: ?>
+      <div class="d-grid gap-3">
+        <?php foreach ($activeJobs as $j):
+          $catTheme = lf_category_theme((string)($j['category_name'] ?? ''), (string)($j['service_icon'] ?? '🔧'));
+          $telDigits = preg_replace('/[^+\d]/', '', (string)($j['customer_phone'] ?? ''));
+        ?>
+          <div class="lf-job-card is-active">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+              <div class="d-flex align-items-start gap-2 min-w-0">
+                <span class="lf-cat-badge" style="background:<?= e($catTheme['bg']) ?>;color:<?= e($catTheme['fg']) ?>;border-color:<?= e($catTheme['border']) ?>">
+                  <?= e($j['service_icon'] ?: '🔧') ?>
+                </span>
+                <div class="min-w-0">
+                  <a class="fw-bold text-decoration-none d-block text-truncate" href="<?= e(base_url('booking.php?id=' . (int)$j['id'])) ?>">
+                    <?= e($j['service_name']) ?>
                   </a>
-                  <div class="small text-muted-2"><?= e($j['customer_name']) ?> · <?= e(money($j['estimated_price'])) ?></div>
+                  <div class="small text-muted-2">
+                    👤 <?= e($j['customer_name']) ?> · <?= e(nice_date($j['booking_date'], 'd M')) ?>, <?= e(nice_time($j['booking_time'])) ?>
+                  </div>
                 </div>
-                <?= booking_status_badge($j['status'], !empty($j['has_dispute'])) ?>
               </div>
-              <div class="mb-2"><?= render_booking_stepper($j, !empty($j['has_dispute']), true) ?></div>
-              <div class="d-flex justify-content-between align-items-center gap-2">
-                <a class="small text-decoration-none" href="<?= e(base_url('booking.php?id=' . (int)$j['id'])) ?>" data-i18n="Booking Inbox">
-                  <?= e(lf_t('Booking Inbox')) ?> &amp; Map →
-                </a>
-                <?php if ($j['status'] === 'confirmed'): ?>
-                  <form method="post" action="<?= e(base_url('provider/bookings.php')) ?>">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="id" value="<?= (int)$j['id'] ?>">
-                    <input type="hidden" name="from_dashboard" value="1">
-                    <button class="btn btn-sm btn-primary" name="to_status" value="in_progress" data-i18n="Start work"><?= e(lf_t('Start work')) ?></button>
-                  </form>
-                <?php elseif ($j['status'] === 'in_progress'): ?>
-                  <form method="post" action="<?= e(base_url('provider/bookings.php')) ?>">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="id" value="<?= (int)$j['id'] ?>">
-                    <input type="hidden" name="from_dashboard" value="1">
-                    <button class="btn btn-sm btn-success" name="to_status" value="completed" data-i18n="Mark completed"><?= e(lf_t('Mark completed')) ?></button>
-                  </form>
-                <?php endif; ?>
+              <div class="text-end flex-shrink-0">
+                <div class="lf-price-pill mb-1"><?= e(money($j['estimated_price'])) ?></div>
+                <div><?= booking_status_badge($j['status'], !empty($j['has_dispute'])) ?></div>
               </div>
             </div>
-          <?php endforeach; ?>
-        </div>
-      <?php endif; ?>
-    </div>
+
+            <div class="mb-3"><?= render_booking_stepper($j, !empty($j['has_dispute']), true) ?></div>
+
+            <?php if ($j['status'] === 'confirmed'): ?>
+              <form method="post" action="<?= e(base_url('provider/bookings.php')) ?>" class="mb-2">
+                <?= csrf_field() ?>
+                <input type="hidden" name="id" value="<?= (int)$j['id'] ?>">
+                <input type="hidden" name="from_dashboard" value="1">
+                <button class="btn btn-primary btn-touch w-100 fw-bold" name="to_status" value="in_progress">
+                  🚀 <span data-i18n="Start work"><?= e(lf_t('Start work')) ?></span>
+                </button>
+              </form>
+            <?php elseif ($j['status'] === 'in_progress'): ?>
+              <form method="post" action="<?= e(base_url('provider/bookings.php')) ?>" class="mb-2">
+                <?= csrf_field() ?>
+                <input type="hidden" name="id" value="<?= (int)$j['id'] ?>">
+                <input type="hidden" name="from_dashboard" value="1">
+                <button class="btn btn-success btn-touch w-100 fw-bold" name="to_status" value="completed">
+                  ✅ <span data-i18n="Mark Done"><?= e(lf_t('Mark Done')) ?></span>
+                </button>
+              </form>
+            <?php endif; ?>
+
+            <div class="lf-action-grid">
+              <?php if ($telDigits !== ''): ?>
+                <a class="lf-action-tile is-call" href="tel:<?= e($telDigits) ?>">
+                  📞 <span data-i18n="Call"><?= e(lf_t('Call')) ?></span>
+                </a>
+              <?php else: ?>
+                <a class="lf-action-tile is-call" href="<?= e(base_url('booking.php?id=' . (int)$j['id'] . '#inbox')) ?>">
+                  📞 <span data-i18n="Call"><?= e(lf_t('Call')) ?></span>
+                </a>
+              <?php endif; ?>
+              <a class="lf-action-tile is-chat" href="<?= e(base_url('booking.php?id=' . (int)$j['id'] . '#inbox')) ?>">
+                💬 <span data-i18n="Chat"><?= e(lf_t('Chat')) ?></span>
+              </a>
+              <a class="lf-action-tile is-map" href="<?= e(base_url('booking.php?id=' . (int)$j['id'] . '#live-map')) ?>">
+                📍 <span data-i18n="Map"><?= e(lf_t('Map')) ?></span>
+              </a>
+            </div>
+
+            <details class="lf-more-details mt-2">
+              <summary><span data-i18n="More details"><?= e(lf_t('More details')) ?></span> ▾</summary>
+              <div class="small text-muted-2 pt-2 border-top mt-1">
+                <div>📍 <?= e($j['address']) ?></div>
+                <div class="mt-1 d-flex justify-content-between align-items-center">
+                  <span>#<?= (int)$j['id'] ?></span>
+                  <a class="fw-semibold text-decoration-none" href="<?= e(base_url('booking.php?id=' . (int)$j['id'])) ?>" data-i18n="Full details">
+                    <?= e(lf_t('Full details')) ?> →
+                  </a>
+                </div>
+              </div>
+            </details>
+          </div>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
   </div>
 
   <div class="tab-pane fade" id="pro-more" role="tabpanel">

@@ -247,8 +247,8 @@ include __DIR__ . '/includes/header.php';
           <h2 class="h4 fw-bold mb-1" data-i18n="Find nearby providers on the map"><?= e(lf_t('Find nearby providers on the map')) ?></h2>
           <div class="small text-muted-2" data-live-status>Loading nearby verified pros...</div>
         </div>
-        <button type="button" class="btn btn-primary btn-sm" data-live-locate data-i18n="Use My Location">
-          <?= e(lf_t('Use My Location')) ?>
+        <button type="button" class="btn btn-primary btn-touch px-3" data-live-locate>
+          📍 <span data-i18n="Use My Location"><?= e(lf_t('Use My Location')) ?></span>
         </button>
       </div>
 
@@ -308,13 +308,17 @@ include __DIR__ . '/includes/header.php';
       </div>
       <a class="btn btn-sm btn-outline-primary" href="<?= e(base_url('services.php')) ?>" data-i18n="All services →"><?= e(lf_t('All services →')) ?></a>
     </div>
-    <div class="row g-3">
-      <?php foreach ($cats as $c): ?>
+    <div class="row g-2 g-md-3">
+      <?php foreach ($cats as $c):
+        $catTheme = lf_category_theme((string)$c['name'], (string)$c['icon']);
+      ?>
         <div class="col-6 col-md-3">
-          <a class="card card-hover p-3 h-100 text-decoration-none text-dark" href="<?= e(base_url('services.php?category=' . (int)$c['id'])) ?>">
-            <div class="fs-3 mb-2" aria-hidden="true"><?= e($c['icon']) ?></div>
-            <div class="fw-semibold"><?= e($c['name']) ?></div>
-            <div class="small text-muted-2"><?= (int)$c['service_count'] ?> service<?= (int)$c['service_count'] === 1 ? '' : 's' ?></div>
+          <a class="card lf-cat-tile p-3 h-100 text-decoration-none"
+             style="--cat-bg:<?= e($catTheme['bg']) ?>;--cat-fg:<?= e($catTheme['fg']) ?>;--cat-border:<?= e($catTheme['border']) ?>"
+             href="<?= e(base_url('services.php?category=' . (int)$c['id'])) ?>">
+            <div class="fs-2 mb-2" aria-hidden="true"><?= e($c['icon']) ?></div>
+            <div class="fw-bold"><?= e($c['name']) ?></div>
+            <div class="small opacity-75"><?= (int)$c['service_count'] ?> service<?= (int)$c['service_count'] === 1 ? '' : 's' ?></div>
           </a>
         </div>
       <?php endforeach; ?>

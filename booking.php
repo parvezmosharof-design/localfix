@@ -187,7 +187,7 @@ include __DIR__ . '/includes/header.php';
     <div class="row g-4">
       <div class="col-lg-7 d-grid gap-4 align-content-start">
         <?php if ($showLiveMap): ?>
-          <div class="card p-4"
+          <div class="card p-4" id="live-map"
                data-live-booking-map
                data-tile-url="<?= e(location_tile_url()) ?>"
                data-customer-lat="<?= e((string)($bookingLocation['latitude'] ?? '')) ?>"
@@ -255,7 +255,7 @@ include __DIR__ . '/includes/header.php';
       </div>
 
       <!-- Booking Inbox: Direct Call + AJAX Chat -->
-      <div class="col-lg-5">
+      <div class="col-lg-5" id="inbox">
         <div class="card p-4"
              data-booking-chat
              data-endpoint="<?= e(base_url('booking_chat.php')) ?>"

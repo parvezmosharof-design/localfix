@@ -99,9 +99,11 @@ include __DIR__ . '/../includes/header.php';
     <h1 class="h3 page-title mb-1"><?= e($greeting) ?>, <?= e($firstName) ?></h1>
     <p class="text-muted-2 mb-0">Here is what needs your attention today.</p>
   </div>
-  <div class="d-flex gap-2 flex-wrap">
-    <a class="btn btn-outline-primary" href="<?= e(base_url('book.php')) ?>" data-i18n="Find nearby providers on the map">📍 <?= e(lf_t('Find nearby providers on the map')) ?></a>
-    <a class="btn btn-primary" href="<?= e(base_url('services.php')) ?>" data-i18n="+ Book a service"><?= e(lf_t('+ Book a service')) ?></a>
+  <div class="d-flex gap-2 flex-wrap w-100 w-md-auto">
+    <a class="btn btn-outline-primary btn-touch flex-grow-1 flex-md-grow-0" href="<?= e(base_url('book.php')) ?>">
+      📍 <span data-i18n="Find nearby providers on the map"><?= e(lf_t('Find nearby providers on the map')) ?></span>
+    </a>
+    <a class="btn btn-primary btn-touch flex-grow-1 flex-md-grow-0" href="<?= e(base_url('services.php')) ?>" data-i18n="+ Book a service"><?= e(lf_t('+ Book a service')) ?></a>
   </div>
 </div>
 
@@ -113,7 +115,7 @@ include __DIR__ . '/../includes/header.php';
 <?php endif; ?>
 
 <!-- Compact Stats -->
-<div class="row g-3 mb-4">
+<div class="row g-2 g-md-3 mb-4">
   <?php
   $cards = [
       ['📋', 'primary',  (int)$stats['total'],     'Total bookings', 'customer/bookings.php'],
@@ -173,9 +175,9 @@ include __DIR__ . '/../includes/header.php';
       <div class="d-flex align-items-center gap-2">
         <?= booking_status_badge($next['status'], !empty($next['has_dispute'])) ?>
         <?php if (is_payable($next)): ?>
-          <a class="btn btn-sm btn-success" href="<?= e(base_url('payment.php?booking=' . (int)$next['id'])) ?>" data-i18n="Pay now"><?= e(lf_t('Pay now')) ?></a>
+          <a class="btn btn-success btn-touch px-3" href="<?= e(base_url('payment.php?booking=' . (int)$next['id'])) ?>" data-i18n="Pay now"><?= e(lf_t('Pay now')) ?></a>
         <?php else: ?>
-          <a class="btn btn-sm btn-primary" href="<?= e(base_url('booking.php?id=' . (int)$next['id'])) ?>" data-i18n="View booking"><?= e(lf_t('View booking')) ?></a>
+          <a class="btn btn-primary btn-touch px-3" href="<?= e(base_url('booking.php?id=' . (int)$next['id'])) ?>" data-i18n="View booking"><?= e(lf_t('View booking')) ?></a>
         <?php endif; ?>
       </div>
     </div>

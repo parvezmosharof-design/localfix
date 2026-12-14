@@ -15,7 +15,7 @@
   --lf-ink:       #0F172A;
   --lf-muted:     #64748B;
   --lf-line:      #E2E8F0;
-  --lf-bg:        #F8FAFC;
+  --lf-bg:        #F4F7FB;
   --lf-surface:   #FFFFFF;
   --lf-star:      #F59E0B;
   --lf-radius:    16px;
@@ -32,6 +32,11 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+}
+
+html, body {
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
 main { flex: 1 0 auto; }
@@ -1274,4 +1279,289 @@ html[data-theme="dark"] .footer-lf { background: #070B14; border-top: 1px solid 
   .lf-cta { padding: 1.75rem 1.25rem; }
   .lf-cta .btn-lg { font-size: 1rem; padding: .6rem 1.1rem; }
   .lf-pro, .lf-svc, .lf-cat { padding: 1.1rem; }
+}
+
+/* ==========================================================================
+   Mobile-First App-Like Polish, Bottom Nav & Vibrant Bangladeshi UX
+   ========================================================================== */
+
+/* Sticky Bottom Navigation Bar (mobile < 768px) */
+.lf-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1040;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  background: rgba(255, 255, 255, .96);
+  border-top: 1px solid var(--lf-line);
+  box-shadow: 0 -6px 24px rgba(15, 23, 42, .08);
+  padding: .35rem .25rem calc(.35rem + env(safe-area-inset-bottom));
+  backdrop-filter: blur(10px);
+}
+
+.lf-bottom-nav-item {
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .15rem;
+  border: 0;
+  background: transparent;
+  color: var(--lf-muted);
+  text-decoration: none;
+  font-size: .72rem;
+  font-weight: 600;
+  line-height: 1.15;
+  padding: .25rem .2rem;
+  border-radius: 12px;
+  transition: color .15s ease, background-color .15s ease;
+}
+
+.lf-bottom-nav-item i {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.lf-bottom-nav-item.is-active,
+.lf-bottom-nav-item:hover {
+  color: var(--lf-primary);
+  background: rgba(37, 99, 235, .08);
+}
+
+html[data-theme="dark"] .lf-bottom-nav {
+  background: rgba(11, 17, 32, .96);
+  border-top-color: rgba(148, 163, 184, .18);
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, .45);
+}
+
+html[data-theme="dark"] .lf-bottom-nav-item {
+  color: #94A3B8;
+}
+
+html[data-theme="dark"] .lf-bottom-nav-item.is-active,
+html[data-theme="dark"] .lf-bottom-nav-item:hover {
+  color: #60A5FA;
+  background: rgba(59, 130, 246, .16);
+}
+
+/* Provider Pathao-Rider / bKash Giant Online/Offline Banner */
+.lf-status-hero {
+  border-radius: 20px;
+  padding: 1.25rem;
+  border: 2px solid transparent;
+  box-shadow: var(--lf-shadow);
+  transition: background .2s ease, border-color .2s ease, color .2s ease;
+}
+
+.lf-status-hero.is-online {
+  background: linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%);
+  border-color: #10B981;
+  color: #064E3B;
+}
+
+.lf-status-hero.is-offline {
+  background: linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 100%);
+  border-color: #F59E0B;
+  color: #7C2D12;
+}
+
+html[data-theme="dark"] .lf-status-hero.is-online {
+  background: linear-gradient(135deg, rgba(6, 78, 59, .75) 0%, rgba(4, 120, 87, .55) 100%);
+  border-color: #10B981;
+  color: #ECFDF5;
+}
+
+html[data-theme="dark"] .lf-status-hero.is-offline {
+  background: linear-gradient(135deg, rgba(124, 45, 18, .68) 0%, rgba(154, 52, 18, .52) 100%);
+  border-color: #F59E0B;
+  color: #FFF7ED;
+}
+
+.lf-big-switch-btn {
+  min-height: 52px;
+  padding: .75rem 1.25rem;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 1rem;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, .14);
+  transition: transform .15s ease, filter .15s ease;
+}
+
+.lf-status-hero.is-offline .lf-big-switch-btn {
+  background: #10B981;
+  color: #FFFFFF;
+}
+
+.lf-status-hero.is-online .lf-big-switch-btn {
+  background: #FFFFFF;
+  color: #B91C1C;
+  border: 1px solid rgba(185, 28, 28, .25);
+}
+
+html[data-theme="dark"] .lf-status-hero.is-online .lf-big-switch-btn {
+  background: rgba(15, 23, 42, .85);
+  color: #FCA5A5;
+  border-color: rgba(248, 113, 113, .45);
+}
+
+.lf-big-switch-btn:active { transform: scale(.98); }
+
+/* Provider Card-Based Jobs & Services */
+.lf-job-card {
+  background: var(--lf-surface);
+  border: 1px solid var(--lf-line);
+  border-left: 5px solid var(--lf-primary);
+  border-radius: 16px;
+  padding: 1rem;
+  box-shadow: var(--lf-shadow);
+}
+
+.lf-job-card.is-incoming {
+  border-left-color: #F59E0B;
+  background: linear-gradient(180deg, rgba(254, 243, 199, .35) 0%, var(--lf-surface) 60%);
+}
+
+.lf-job-card.is-active {
+  border-left-color: #10B981;
+}
+
+html[data-theme="dark"] .lf-job-card.is-incoming {
+  background: linear-gradient(180deg, rgba(245, 158, 11, .12) 0%, var(--lf-surface) 65%);
+}
+
+.lf-cat-badge {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  border: 1px solid transparent;
+}
+
+.lf-price-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: .3rem .7rem;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, .14);
+  color: #047857;
+  font-weight: 800;
+  font-size: .95rem;
+}
+
+html[data-theme="dark"] .lf-price-pill {
+  background: rgba(16, 185, 129, .22);
+  color: #6EE7B7;
+}
+
+.lf-action-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+}
+
+.lf-action-tile {
+  min-height: 48px;
+  border-radius: 12px;
+  padding: .45rem .35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  font-weight: 700;
+  font-size: .88rem;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: transform .12s ease, opacity .12s ease;
+}
+
+.lf-action-tile.is-call { background: #ECFDF5; color: #047857; border-color: #A7F3D0; }
+.lf-action-tile.is-chat { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
+.lf-action-tile.is-map  { background: #F5F3FF; color: #6D28D9; border-color: #DDD6FE; }
+
+html[data-theme="dark"] .lf-action-tile.is-call { background: rgba(16, 185, 129, .16); color: #6EE7B7; border-color: rgba(16, 185, 129, .35); }
+html[data-theme="dark"] .lf-action-tile.is-chat { background: rgba(59, 130, 246, .16); color: #93C5FD; border-color: rgba(59, 130, 246, .35); }
+html[data-theme="dark"] .lf-action-tile.is-map  { background: rgba(139, 92, 246, .16); color: #C4B5FD; border-color: rgba(139, 92, 246, .35); }
+
+.lf-cat-tile {
+  border-radius: 18px;
+  border: 1.5px solid var(--cat-border, var(--lf-line));
+  background: var(--cat-bg, var(--lf-surface));
+  color: var(--cat-fg, var(--lf-ink));
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+
+.lf-cat-tile:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--lf-shadow);
+}
+
+html[data-theme="dark"] .lf-cat-tile {
+  background: var(--lf-surface);
+  color: var(--lf-ink);
+  border-color: var(--cat-border, var(--lf-line));
+}
+
+.lf-more-details > summary {
+  cursor: pointer;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  font-size: .84rem;
+  font-weight: 600;
+  color: var(--lf-primary);
+  padding: .35rem 0;
+}
+
+.lf-more-details > summary::-webkit-details-marker { display: none; }
+
+@media (max-width: 767.98px) {
+  body {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea,
+  .form-control,
+  .form-select {
+    font-size: 16px !important;
+    min-height: 48px;
+  }
+
+  .btn-touch,
+  .lf-big-switch-btn,
+  .lf-action-tile,
+  .lf-bottom-nav-item {
+    min-height: 48px;
+  }
+
+  .btn:not(.btn-sm):not(.lf-lang-btn):not(.lf-theme-btn):not(.lf-fav-btn):not(.btn-close) {
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+  }
+
+  .location-map,
+  .location-map [data-map-canvas],
+  .location-map [data-live-map-canvas],
+  .location-map .leaflet-container {
+    height: 300px;
+    min-height: 300px;
+  }
 }

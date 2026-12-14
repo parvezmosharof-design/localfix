@@ -162,7 +162,7 @@ include __DIR__ . '/../includes/header.php';
     <h1 class="h3 page-title mb-1">My Bookings</h1>
     <p class="text-muted-2 mb-0"><?= e($counts['all']) ?> booking<?= $counts['all'] === 1 ? '' : 's' ?> in total</p>
   </div>
-  <a class="btn btn-primary" href="<?= e(base_url('services.php')) ?>">+ Book a service</a>
+  <a class="btn btn-primary btn-touch px-3" href="<?= e(base_url('services.php')) ?>" data-i18n="+ Book a service"><?= e(lf_t('+ Book a service')) ?></a>
 </div>
 
 <!-- Filter tabs -->
@@ -230,50 +230,57 @@ include __DIR__ . '/../includes/header.php';
 
           <div class="col-lg-5">
             <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
-              <a class="btn btn-sm btn-outline-secondary" href="<?= e(base_url('booking.php?id=' . (int)$r['id'])) ?>">
-                Details
-              </a>
-
               <?php if (is_payable($r)): ?>
-                <a class="btn btn-sm btn-success" href="<?= e(base_url('payment.php?booking=' . (int)$r['id'])) ?>">
-                  Pay <?= e(money($r['estimated_price'])) ?>
+                <a class="btn btn-success btn-touch px-3 flex-grow-1 flex-lg-grow-0" href="<?= e(base_url('payment.php?booking=' . (int)$r['id'])) ?>">
+                  <span data-i18n="Pay now"><?= e(lf_t('Pay now')) ?></span> · <?= e(money($r['estimated_price'])) ?>
                 </a>
-              <?php endif; ?>
-
-              <?php if ($r['status'] === 'completed'): ?>
-                <a class="btn btn-sm btn-<?= $r['reviewed'] ? 'outline-primary' : 'primary' ?>"
+              <?php elseif ($r['status'] === 'completed'): ?>
+                <a class="btn btn-<?= $r['reviewed'] ? 'outline-primary' : 'primary' ?> btn-touch px-3 flex-grow-1 flex-lg-grow-0"
                    href="<?= e(base_url('review.php?booking=' . (int)$r['id'])) ?>">
                   <?= $r['reviewed'] ? 'Edit review' : '★ Leave a review' ?>
                 </a>
-              <?php endif; ?>
-
-              <?php if (customer_can_cancel($r['status'])): ?>
-                <form method="post" class="d-inline d-flex gap-1"
-                      data-confirm="Cancel booking #<?= (int)$r['id'] ?>? This cannot be undone.">
-                  <?= csrf_field() ?>
-                  <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
-                  <input class="form-control form-control-sm cancel-reason" name="cancel_reason" maxlength="255"
-                         placeholder="Reason (optional)"
-                         aria-label="Reason for cancelling booking <?= (int)$r['id'] ?>">
-                  <button class="btn btn-sm btn-outline-danger text-nowrap" name="action" value="cancel">Cancel</button>
-                </form>
-              <?php endif; ?>
-
-              <?php if (in_array($r['status'], ['rejected', 'cancelled'], true) && $r['payment_status'] === 'unpaid'): ?>
-                <form method="post" class="d-inline"
-                      data-confirm="Remove booking #<?= (int)$r['id'] ?> from your history?">
-                  <?= csrf_field() ?>
-                  <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
-                  <button class="btn btn-sm btn-outline-secondary" name="action" value="delete">Remove</button>
-                </form>
-              <?php endif; ?>
-
-              <?php if ($r['status'] === 'completed' || $r['status'] === 'rejected' || $r['status'] === 'cancelled'): ?>
-                <a class="btn btn-sm btn-outline-danger" href="<?= e(base_url('complaint.php?booking=' . (int)$r['id'])) ?>">
-                  Report issue
+              <?php else: ?>
+                <a class="btn btn-primary btn-touch px-3 flex-grow-1 flex-lg-grow-0" href="<?= e(base_url('booking.php?id=' . (int)$r['id'])) ?>" data-i18n="View booking">
+                  <?= e(lf_t('View booking')) ?>
                 </a>
               <?php endif; ?>
             </div>
+
+            <details class="lf-more-details mt-2 text-lg-end">
+              <summary><span data-i18n="More details"><?= e(lf_t('More details')) ?></span> ▾</summary>
+              <div class="pt-2 mt-2 border-top d-flex flex-wrap gap-2 justify-content-lg-end align-items-center text-start">
+                <a class="btn btn-sm btn-outline-secondary" href="<?= e(base_url('booking.php?id=' . (int)$r['id'])) ?>" data-i18n="Details">
+                  <?= e(lf_t('Details')) ?>
+                </a>
+
+                <?php if (customer_can_cancel($r['status'])): ?>
+                  <form method="post" class="d-inline d-flex gap-1"
+                        data-confirm="Cancel booking #<?= (int)$r['id'] ?>? This cannot be undone.">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+                    <input class="form-control form-control-sm cancel-reason" name="cancel_reason" maxlength="255"
+                           placeholder="Reason (optional)"
+                           aria-label="Reason for cancelling booking <?= (int)$r['id'] ?>">
+                    <button class="btn btn-sm btn-outline-danger text-nowrap" name="action" value="cancel" data-i18n="Cancel"><?= e(lf_t('Cancel')) ?></button>
+                  </form>
+                <?php endif; ?>
+
+                <?php if (in_array($r['status'], ['rejected', 'cancelled'], true) && $r['payment_status'] === 'unpaid'): ?>
+                  <form method="post" class="d-inline"
+                        data-confirm="Remove booking #<?= (int)$r['id'] ?> from your history?">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+                    <button class="btn btn-sm btn-outline-secondary" name="action" value="delete" data-i18n="Remove"><?= e(lf_t('Remove')) ?></button>
+                  </form>
+                <?php endif; ?>
+
+                <?php if ($r['status'] === 'completed' || $r['status'] === 'rejected' || $r['status'] === 'cancelled'): ?>
+                  <a class="btn btn-sm btn-outline-danger" href="<?= e(base_url('complaint.php?booking=' . (int)$r['id'])) ?>">
+                    Report issue
+                  </a>
+                <?php endif; ?>
+              </div>
+            </details>
           </div>
         </div>
       </div>

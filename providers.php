@@ -618,19 +618,19 @@ include __DIR__ . '/includes/header.php';
               <div class="small text-muted-2"><?= (int)$pr['completed_count'] ?> jobs done</div>
             </div>
             <?php if ($service && $canBook): ?>
-              <a class="btn btn-sm btn-primary"
+              <a class="btn btn-primary btn-touch px-3"
                  href="<?= e(base_url('book.php?provider=' . (int)$pr['id'] . '&service=' . (int)$service['id'])) ?>"
                  data-i18n="Book now">
                 <?= e(lf_t('Book now')) ?>
               </a>
             <?php elseif ($service && !$canBook): ?>
-              <a class="btn btn-sm btn-outline-primary"
+              <a class="btn btn-outline-primary btn-touch px-3"
                  href="<?= e(base_url('login.php?' . http_build_query(['return' => 'book.php?provider=' . (int)$pr['id'] . '&service=' . (int)$service['id']]))) ?>"
                  data-i18n="Sign in">
                 <?= e(lf_t('Sign in')) ?>
               </a>
             <?php else: ?>
-              <a class="btn btn-sm btn-primary"
+              <a class="btn btn-primary btn-touch px-3"
                  href="<?= e(base_url('provider.php?id=' . (int)$pr['id'])) ?>"
                  data-i18n="View profile">
                 <?= e(lf_t('View profile')) ?>

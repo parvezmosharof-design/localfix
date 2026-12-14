@@ -1335,6 +1335,8 @@
     document.querySelectorAll('[data-provider-online-widget]').forEach(function (widget) {
       var toggle = widget.querySelector('[data-online-toggle]');
       var shareBtn = widget.querySelector('[data-share-live-loc]');
+      var heroBtn = widget.querySelector('[data-online-hero-btn]');
+      var heroTitle = widget.querySelector('[data-online-hero-title]');
       var pill = widget.querySelector('[data-online-pill]');
       var pillText = widget.querySelector('[data-online-pill-text]');
       var hint = widget.querySelector('[data-online-hint]');
@@ -1342,6 +1344,31 @@
       var csrfInput = form ? form.querySelector('input[name="csrf_token"]') : null;
       var endpoint = widget.dataset.endpoint || 'live_status.php';
       if (!toggle || !form) { return; }
+
+      var applyOnlineVisuals = function (isOnline) {
+        widget.classList.toggle('is-online', !!isOnline);
+        widget.classList.toggle('is-offline', !isOnline);
+        if (pill) {
+          pill.classList.toggle('is-online', !!isOnline);
+          pill.classList.toggle('is-offline', !isOnline);
+        }
+        if (pillText) {
+          var pKey = isOnline ? 'Online' : 'Offline';
+          pillText.dataset.i18n = pKey;
+          pillText.textContent = lfT(pKey);
+        }
+        if (heroTitle) {
+          var hKey = isOnline ? 'You are Online — Receiving jobs' : 'You are Offline — Tap to go Online';
+          heroTitle.dataset.i18n = hKey;
+          heroTitle.textContent = lfT(hKey);
+        }
+        if (heroBtn) {
+          var btnLabel = heroBtn.querySelector('[data-i18n]') || heroBtn;
+          var bKey = isOnline ? 'Go Offline' : 'Turn On Online & GPS';
+          btnLabel.dataset.i18n = bKey;
+          btnLabel.textContent = lfT(bKey);
+        }
+      };
 
       var sendState = function (isOnline, lat, lng) {
         var fd = new FormData();
@@ -1351,7 +1378,8 @@
           fd.append('latitude', String(lat.toFixed(7)));
           fd.append('longitude', String(lng.toFixed(7)));
         }
-        if (hint) { hint.textContent = 'Updating...'; }
+        if (hint) { hint.textContent = lfT('Updating...'); }
+        if (heroBtn) { heroBtn.disabled = true; }
         fetch(endpoint, {
           method: 'POST',
           body: fd,
@@ -1360,22 +1388,20 @@
         }).then(function (resp) {
           return resp.json().catch(function () { return null; });
         }).then(function (data) {
+          if (heroBtn) { heroBtn.disabled = false; }
           if (!data || !data.ok) {
             toggle.checked = !isOnline;
+            applyOnlineVisuals(toggle.checked);
             if (hint) { hint.textContent = (data && data.message) ? data.message : 'Could not update status.'; }
             return;
           }
-          if (pill) {
-            pill.classList.toggle('is-online', !!data.is_online);
-            pill.classList.toggle('is-offline', !data.is_online);
-          }
-          if (pillText) {
-            pillText.dataset.i18n = data.is_online ? 'Online' : 'Offline';
-            pillText.textContent = lfT(data.is_online ? 'Online' : 'Offline');
-          }
+          toggle.checked = !!data.is_online;
+          applyOnlineVisuals(!!data.is_online);
           if (hint) { hint.textContent = data.message || ''; }
         }).catch(function () {
+          if (heroBtn) { heroBtn.disabled = false; }
           toggle.checked = !isOnline;
+          applyOnlineVisuals(toggle.checked);
           if (hint) { hint.textContent = 'Network error. Please retry.'; }
         });
       };
@@ -1386,6 +1412,7 @@
           return;
         }
         if (hint) { hint.textContent = lfT('Detecting your location...'); }
+        if (heroBtn) { heroBtn.disabled = true; }
         navigator.geolocation.getCurrentPosition(function (pos) {
           sendState(true, pos.coords.latitude, pos.coords.longitude);
         }, function () {
@@ -1396,8 +1423,16 @@
       toggle.addEventListener('change', function () {
         triggerWithGeo(toggle.checked);
       });
+      if (heroBtn) {
+        heroBtn.addEventListener('click', function () {
+          if (toggle.disabled) { return; }
+          toggle.checked = !toggle.checked;
+          triggerWithGeo(toggle.checked);
+        });
+      }
       if (shareBtn) {
         shareBtn.addEventListener('click', function () {
+          if (toggle.disabled) { return; }
           toggle.checked = true;
           triggerWithGeo(true);
         });

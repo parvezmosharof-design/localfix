@@ -139,9 +139,56 @@ include __DIR__ . '/../includes/header.php';
 <?php else: ?>
   <div class="card mb-4">
     <div class="card-header bg-white p-3">
-      <h2 class="h6 fw-semibold mb-0">Services you offer</h2>
+      <h2 class="h6 fw-semibold mb-0" data-i18n="Services you offer"><?= e(lf_t('Services you offer')) ?></h2>
     </div>
-    <div class="table-responsive">
+
+    <!-- Mobile Stacked Cards (< 768px) -->
+    <div class="d-md-none p-3 d-grid gap-3">
+      <?php foreach ($mine as $m):
+        $catTheme = lf_category_theme((string)($m['category_name'] ?? ''), (string)($m['icon'] ?? '🔧'));
+      ?>
+        <div class="lf-job-card">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div class="d-flex align-items-start gap-2 min-w-0">
+              <span class="lf-cat-badge" style="background:<?= e($catTheme['bg']) ?>;color:<?= e($catTheme['fg']) ?>;border-color:<?= e($catTheme['border']) ?>">
+                <?= e($m['icon'] ?: '🔧') ?>
+              </span>
+              <div class="min-w-0">
+                <div class="fw-bold"><?= e($m['name']) ?></div>
+                <div class="small text-muted-2"><?= e($m['category_name']) ?> · <?= (int)$m['duration_minutes'] ?> min</div>
+              </div>
+            </div>
+            <span class="lf-price-pill flex-shrink-0"><?= e(money($m['price'])) ?></span>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center gap-2 mt-3">
+            <?php if ((int)$m['active_bookings'] > 0): ?>
+              <span class="badge status-badge bg-warning"><?= (int)$m['active_bookings'] ?> active</span>
+            <?php else: ?>
+              <span class="small text-muted-2"><?= (int)$m['completed_jobs'] ?> done</span>
+            <?php endif; ?>
+            <form method="post" class="d-inline"
+                  data-confirm="Remove <?= e($m['name']) ?> from your services? Customers will stop seeing it.">
+              <?= csrf_field() ?>
+              <input type="hidden" name="action" value="remove">
+              <input type="hidden" name="service_id" value="<?= (int)$m['service_id'] ?>">
+              <button class="btn btn-sm btn-outline-danger" name="action" value="remove" data-i18n="Remove"><?= e(lf_t('Remove')) ?></button>
+            </form>
+          </div>
+
+          <details class="lf-more-details mt-2">
+            <summary><span data-i18n="More details"><?= e(lf_t('More details')) ?></span> ▾</summary>
+            <div class="small text-muted-2 pt-2 border-top mt-1 d-flex justify-content-between">
+              <span>Platform base price</span>
+              <span><?= e(money($m['base_price'])) ?></span>
+            </div>
+          </details>
+        </div>
+      <?php endforeach; ?>
+    </div>
+
+    <!-- Desktop Table (>= 768px) -->
+    <div class="table-responsive d-none d-md-block">
       <table class="table">
         <thead>
           <tr><th>Service</th><th>Category</th><th>Your price</th><th>Platform price</th><th>Jobs</th><th></th></tr>

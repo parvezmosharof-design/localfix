@@ -207,14 +207,16 @@ $counts = [
 ];
 
 $st = $pdo->prepare(
-    "SELECT b.*, s.name AS service_name, s.duration_minutes,
+    "SELECT b.*, s.name AS service_name, s.icon AS service_icon, s.duration_minutes,
+            c.name AS category_name,
             u.name AS customer_name, u.phone AS customer_phone,
             (r.id IS NOT NULL) AS reviewed,
             EXISTS (SELECT 1 FROM complaints cp WHERE cp.booking_id = b.id AND cp.status IN ('open', 'investigating')) AS has_dispute
        FROM bookings b
-       JOIN services s        ON s.id = b.service_id
-       JOIN users u           ON u.id = b.customer_id
-       LEFT JOIN reviews r    ON r.booking_id = b.id
+       JOIN services s           ON s.id = b.service_id
+       JOIN service_categories c ON c.id = s.category_id
+       JOIN users u              ON u.id = b.customer_id
+       LEFT JOIN reviews r       ON r.booking_id = b.id
       WHERE $whereSql
       ORDER BY CASE b.status
                  WHEN 'pending' THEN 1
@@ -276,77 +278,128 @@ include __DIR__ . '/../includes/header.php';
   </div>
 <?php else: ?>
   <div class="d-grid gap-3">
-    <?php foreach ($rows as $r): ?>
-      <?php
-      $actions = [
-          'pending'     => [['confirmed', 'Accept', 'success', ''], ['rejected', 'Decline', 'outline-danger', 'Decline this request? The customer will be notified.'], ['cancelled', 'Cancel', 'outline-secondary', 'Cancel this booking?']],
-          'confirmed'   => [['in_progress', 'Start work', 'primary', ''], ['cancelled', 'Cancel', 'outline-secondary', 'Cancel this booking?']],
-          'in_progress' => [['completed', 'Mark completed', 'success', '']],
-      ][$r['status']] ?? [];
-      ?>
-      <div class="card p-3 p-lg-4">
-        <div class="row g-3">
-          <div class="col-lg-8">
-            <div class="d-flex gap-3 align-items-start flex-wrap">
-              <?= avatar($r['customer_name'], 'lg') ?>
-              <div class="min-w-0 flex-grow-1">
-                <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
-                  <span class="fw-semibold"><?= e($r['service_name']) ?></span>
-                  <?= booking_status_badge($r['status'], !empty($r['has_dispute'])) ?>
-                  <?= payment_status_badge($r['payment_status']) ?>
-                </div>
-                <div class="small text-muted-2">
-                  Booking #<?= (int)$r['id'] ?> · <?= e($r['customer_name']) ?>
-                  · <?= e(nice_date($r['booking_date'], 'D, d M Y')) ?> at <?= e(nice_time($r['booking_time'])) ?>
-                  · about <?= (int)$r['duration_minutes'] ?> min
-                </div>
-                <div class="small mt-1 fw-semibold"><?= e(money($r['estimated_price'])) ?></div>
-
-                <div class="small text-muted-2 mt-2">
-                  <?php if (in_array($r['status'], ['confirmed', 'in_progress', 'completed'], true)): ?>
-                    📍 <?= e($r['address']) ?>
-                  <?php else: ?>
-                    📍 Full address and map are available after accepting the booking.
-                  <?php endif; ?>
-                </div>
-                <?php if ($r['problem_description']): ?>
-                  <div class="small mt-1"><b>Reported:</b> <?= e(excerpt($r['problem_description'], 160)) ?></div>
-                <?php endif; ?>
-                <?php if ($r['provider_note']): ?>
-                  <div class="small text-muted-2 mt-1 fst-italic">Your note: <?= e($r['provider_note']) ?></div>
-                <?php endif; ?>
-                <?php if ($r['cancel_reason']): ?>
-                  <div class="small text-danger mt-1">Reason: <?= e($r['cancel_reason']) ?></div>
-                <?php endif; ?>
-                <div class="mt-2"><?= render_booking_stepper($r, !empty($r['has_dispute']), true) ?></div>
+    <?php foreach ($rows as $r):
+      $catTheme  = lf_category_theme((string)($r['category_name'] ?? ''), (string)($r['service_icon'] ?? '🔧'));
+      $telDigits = preg_replace('/[^+\d]/', '', (string)($r['customer_phone'] ?? ''));
+      $isIncoming = $r['status'] === 'pending';
+      $isActive   = in_array($r['status'], ['confirmed', 'in_progress'], true);
+    ?>
+      <div class="lf-job-card<?= $isIncoming ? ' is-incoming' : ($isActive ? ' is-active' : '') ?>">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <div class="d-flex align-items-start gap-2 min-w-0">
+            <span class="lf-cat-badge" style="background:<?= e($catTheme['bg']) ?>;color:<?= e($catTheme['fg']) ?>;border-color:<?= e($catTheme['border']) ?>">
+              <?= e($r['service_icon'] ?: '🔧') ?>
+            </span>
+            <div class="min-w-0">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <a class="fw-bold text-decoration-none" href="<?= e(base_url('booking.php?id=' . (int)$r['id'])) ?>">
+                  <?= e($r['service_name']) ?>
+                </a>
+                <?= booking_status_badge($r['status'], !empty($r['has_dispute'])) ?>
+                <?= payment_status_badge($r['payment_status']) ?>
+              </div>
+              <div class="small text-muted-2 mt-1">
+                👤 <?= e($r['customer_name']) ?> · 🕒 <?= e(nice_date($r['booking_date'], 'D, d M')) ?> · <?= e(nice_time($r['booking_time'])) ?>
               </div>
             </div>
           </div>
+          <span class="lf-price-pill flex-shrink-0"><?= e(money($r['estimated_price'])) ?></span>
+        </div>
 
-          <div class="col-lg-4">
-            <div class="d-flex flex-wrap gap-2 justify-content-lg-end mb-2">
-              <a class="btn btn-sm btn-outline-secondary" href="<?= e(base_url('booking.php?id=' . (int)$r['id'])) ?>">
-                Full details
-              </a>
-              <?php if ($r['customer_phone']): ?>
-                <a class="btn btn-sm btn-outline-secondary" href="tel:<?= e($r['customer_phone']) ?>">📞 Call</a>
-              <?php endif; ?>
-            </div>
+        <div class="mb-3"><?= render_booking_stepper($r, !empty($r['has_dispute']), true) ?></div>
 
-            <?php if ($actions): ?>
-              <form method="post" class="d-flex flex-wrap gap-2 justify-content-lg-end">
+        <?php if ($r['status'] === 'pending'): ?>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <form method="post">
                 <?= csrf_field() ?>
                 <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
-                <input class="form-control form-control-sm mb-2" name="provider_note" maxlength="255"
-                       placeholder="Optional note for the customer" style="max-width:100%">
-                <?php foreach ($actions as [$to, $label, $color, $confirm]): ?>
-                  <button class="btn btn-sm btn-<?= e($color) ?>" name="to_status" value="<?= e($to) ?>"
-                          <?= $confirm ? 'data-confirm="' . e($confirm) . '"' : '' ?>><?= e($label) ?></button>
-                <?php endforeach; ?>
+                <button class="btn btn-success btn-touch w-100 fw-bold" name="to_status" value="confirmed">
+                  ✓ <span data-i18n="Accept"><?= e(lf_t('Accept')) ?></span>
+                </button>
               </form>
+            </div>
+            <div class="col-6">
+              <form method="post" data-confirm="Decline this request? The customer will be notified.">
+                <?= csrf_field() ?>
+                <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+                <button class="btn btn-outline-danger btn-touch w-100 fw-bold" name="to_status" value="rejected">
+                  ✕ <span data-i18n="Decline"><?= e(lf_t('Decline')) ?></span>
+                </button>
+              </form>
+            </div>
+          </div>
+        <?php elseif ($r['status'] === 'confirmed'): ?>
+          <form method="post" class="mb-2">
+            <?= csrf_field() ?>
+            <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+            <button class="btn btn-primary btn-touch w-100 fw-bold" name="to_status" value="in_progress">
+              🚀 <span data-i18n="Start work"><?= e(lf_t('Start work')) ?></span>
+            </button>
+          </form>
+        <?php elseif ($r['status'] === 'in_progress'): ?>
+          <form method="post" class="mb-2">
+            <?= csrf_field() ?>
+            <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+            <button class="btn btn-success btn-touch w-100 fw-bold" name="to_status" value="completed">
+              ✅ <span data-i18n="Mark Done"><?= e(lf_t('Mark Done')) ?></span>
+            </button>
+          </form>
+        <?php endif; ?>
+
+        <?php if ($isActive): ?>
+          <div class="lf-action-grid mb-2">
+            <?php if ($telDigits !== ''): ?>
+              <a class="lf-action-tile is-call" href="tel:<?= e($telDigits) ?>">
+                📞 <span data-i18n="Call"><?= e(lf_t('Call')) ?></span>
+              </a>
+            <?php else: ?>
+              <a class="lf-action-tile is-call" href="<?= e(base_url('booking.php?id=' . (int)$r['id'] . '#inbox')) ?>">
+                📞 <span data-i18n="Call"><?= e(lf_t('Call')) ?></span>
+              </a>
+            <?php endif; ?>
+            <a class="lf-action-tile is-chat" href="<?= e(base_url('booking.php?id=' . (int)$r['id'] . '#inbox')) ?>">
+              💬 <span data-i18n="Chat"><?= e(lf_t('Chat')) ?></span>
+            </a>
+            <a class="lf-action-tile is-map" href="<?= e(base_url('booking.php?id=' . (int)$r['id'] . '#live-map')) ?>">
+              📍 <span data-i18n="Map"><?= e(lf_t('Map')) ?></span>
+            </a>
+          </div>
+        <?php endif; ?>
+
+        <details class="lf-more-details">
+          <summary><span data-i18n="More details"><?= e(lf_t('More details')) ?></span> ▾</summary>
+          <div class="pt-2 mt-2 border-top d-grid gap-2 small">
+            <div class="text-muted-2">
+              <b>#<?= (int)$r['id'] ?></b> · about <?= (int)$r['duration_minutes'] ?> min ·
+              <?php if (in_array($r['status'], ['confirmed', 'in_progress', 'completed'], true)): ?>
+                📍 <?= e($r['address']) ?>
+              <?php else: ?>
+                📍 Full address and map are available after accepting the booking.
+              <?php endif; ?>
+            </div>
+            <?php if ($r['problem_description']): ?>
+              <div><b>Reported:</b> <?= e(excerpt($r['problem_description'], 160)) ?></div>
+            <?php endif; ?>
+            <?php if ($r['provider_note']): ?>
+              <div class="text-muted-2 fst-italic">Your note: <?= e($r['provider_note']) ?></div>
+            <?php endif; ?>
+            <?php if ($r['cancel_reason']): ?>
+              <div class="text-danger">Reason: <?= e($r['cancel_reason']) ?></div>
             <?php endif; ?>
 
-            <div class="d-flex flex-wrap gap-2 justify-content-lg-end mt-2">
+            <div class="d-flex flex-wrap gap-2 align-items-center pt-1">
+              <a class="btn btn-sm btn-outline-secondary" href="<?= e(base_url('booking.php?id=' . (int)$r['id'])) ?>" data-i18n="Full details">
+                <?= e(lf_t('Full details')) ?>
+              </a>
+              <?php if (in_array($r['status'], ['pending', 'confirmed'], true)): ?>
+                <form method="post" class="d-flex flex-wrap gap-2 align-items-center" data-confirm="Cancel this booking?">
+                  <?= csrf_field() ?>
+                  <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+                  <input class="form-control form-control-sm" name="provider_note" maxlength="255" placeholder="Optional note" style="max-width:180px">
+                  <button class="btn btn-sm btn-outline-secondary" name="to_status" value="cancelled" data-i18n="Cancel"><?= e(lf_t('Cancel')) ?></button>
+                </form>
+              <?php endif; ?>
               <?php if ($r['status'] === 'completed' && $r['payment_status'] === 'paid'): ?>
                 <form method="post" data-confirm="Refund <?= e(money($r['estimated_price'])) ?> to the customer for booking #<?= (int)$r['id'] ?>?">
                   <?= csrf_field() ?>
@@ -355,14 +408,13 @@ include __DIR__ . '/../includes/header.php';
                 </form>
               <?php endif; ?>
               <?php if ($r['status'] === 'completed' && $r['payment_status'] === 'unpaid'): ?>
-                <span class="small text-warning-emphasis align-self-center">Awaiting customer payment</span>
-              <?php endif; ?>
-              <?php if ($r['status'] === 'completed' && $r['reviewed']): ?>
-                <span class="small text-muted-2 align-self-center">Reviewed</span>
+                <span class="text-warning-emphasis">Awaiting customer payment</span>
+              <?php elseif ($r['status'] === 'completed' && $r['reviewed']): ?>
+                <span class="text-muted-2">Reviewed</span>
               <?php endif; ?>
             </div>
           </div>
-        </div>
+        </details>
       </div>
     <?php endforeach; ?>
   </div>
