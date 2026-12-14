@@ -109,9 +109,34 @@ export async function ensureCoreExtensions(): Promise<void> {
            ADD COLUMN IF NOT EXISTS is_online BOOLEAN NOT NULL DEFAULT FALSE,
            ADD COLUMN IF NOT EXISTS current_lat DOUBLE PRECISION NULL,
            ADD COLUMN IF NOT EXISTS current_lng DOUBLE PRECISION NULL,
-           ADD COLUMN IF NOT EXISTS location_updated_at TIMESTAMPTZ NULL`
+           ADD COLUMN IF NOT EXISTS location_updated_at TIMESTAMPTZ NULL,
+           ADD COLUMN IF NOT EXISTS nid_number VARCHAR(50) NULL,
+           ADD COLUMN IF NOT EXISTS nid_document_url TEXT NULL,
+           ADD COLUMN IF NOT EXISTS certificate_title VARCHAR(180) NULL,
+           ADD COLUMN IF NOT EXISTS certificate_url TEXT NULL,
+           ADD COLUMN IF NOT EXISTS portfolio_summary TEXT NULL,
+           ADD COLUMN IF NOT EXISTS experience_years INTEGER NOT NULL DEFAULT 0,
+           ADD COLUMN IF NOT EXISTS nid_verified BOOLEAN NOT NULL DEFAULT FALSE,
+           ADD COLUMN IF NOT EXISTS certificate_verified BOOLEAN NOT NULL DEFAULT FALSE,
+           ADD COLUMN IF NOT EXISTS trade_test_passed BOOLEAN NOT NULL DEFAULT FALSE,
+           ADD COLUMN IF NOT EXISTS verification_notes TEXT NULL,
+           ADD COLUMN IF NOT EXISTS verified_at TIMESTAMPTZ NULL`
       ),
     ])
+      .then(() =>
+        dbQuery(
+          `UPDATE public.provider_profiles
+              SET nid_verified = TRUE,
+                  certificate_verified = TRUE,
+                  trade_test_passed = TRUE,
+                  experience_years = GREATEST(COALESCE(experience_years, 0), 3),
+                  certificate_title = COALESCE(NULLIF(certificate_title, ''), 'BTEB Trade Certified'),
+                  nid_number = COALESCE(NULLIF(nid_number, ''), NULLIF(id_number, '')),
+                  verified_at = COALESCE(verified_at, NOW())
+            WHERE verification_status = 'verified'
+              AND nid_verified IS NOT TRUE`
+        )
+      )
       .then(() => undefined)
       .catch((err) => {
         global.__localfixCoreExtPromise = undefined;

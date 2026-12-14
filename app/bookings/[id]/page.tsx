@@ -67,6 +67,13 @@ export default async function BookingDetailPage({
     provider_is_online: boolean;
     provider_current_lat: number | null;
     provider_current_lng: number | null;
+    provider_experience_years: number;
+    provider_certificate_title: string | null;
+    provider_nid_verified: boolean;
+    provider_certificate_verified: boolean;
+    provider_trade_test_passed: boolean;
+    provider_verification_status: string;
+    provider_completed_count: string;
     invoice_no: string | null;
     payment_method: string | null;
     payment_amount: string | null;
@@ -112,6 +119,13 @@ export default async function BookingDetailPage({
             COALESCE(pp.is_online, FALSE) AS provider_is_online,
             pp.current_lat AS provider_current_lat,
             pp.current_lng AS provider_current_lng,
+            COALESCE(pp.experience_years, 0) AS provider_experience_years,
+            pp.certificate_title AS provider_certificate_title,
+            COALESCE(pp.nid_verified, FALSE) AS provider_nid_verified,
+            COALESCE(pp.certificate_verified, FALSE) AS provider_certificate_verified,
+            COALESCE(pp.trade_test_passed, FALSE) AS provider_trade_test_passed,
+            pp.verification_status AS provider_verification_status,
+            (SELECT COUNT(*) FROM public.bookings cb WHERE cb.provider_id = pp.id AND cb.status = 'completed') AS provider_completed_count,
             pay.invoice_no,
             pay.method AS payment_method,
             pay.amount AS payment_amount,
@@ -244,6 +258,16 @@ export default async function BookingDetailPage({
       avatarUrl: row.provider_avatar_url ?? null,
       area: row.provider_area || row.provider_city || 'Dhaka',
       isOnline: Boolean(row.provider_is_online),
+      experienceYears: Number(row.provider_experience_years) || 0,
+      certificateTitle: row.provider_certificate_title ?? null,
+      completedCount: Number(row.provider_completed_count) || 0,
+      isSkillVerified:
+        row.provider_verification_status === 'verified' ||
+        Boolean(
+          row.provider_nid_verified &&
+            row.provider_certificate_verified &&
+            row.provider_trade_test_passed
+        ),
       lat: proCoords.lat,
       lng: proCoords.lng,
     },

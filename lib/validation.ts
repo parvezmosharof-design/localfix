@@ -64,3 +64,38 @@ export function hasPgErrorCode(err: unknown, code: string): boolean {
     (err as { code?: unknown }).code === code
   );
 }
+
+const IMAGE_DATA_URL_RE = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+/**
+ * Validates an optional base64 data URL image (JPG, PNG, or WebP) against size caps.
+ */
+export function validateOptionalImageDataUrl(
+  raw: unknown,
+  maxLength: number,
+  fieldLabel = 'Image'
+): { ok: true; value: string | null } | { ok: false; error: string } {
+  if (raw === null || raw === undefined || raw === '') {
+    return { ok: true, value: null };
+  }
+  if (typeof raw !== 'string') {
+    return { ok: false, error: `Invalid ${fieldLabel.toLowerCase()} format.` };
+  }
+  const trimmed = raw.trim();
+  if (trimmed === '') {
+    return { ok: true, value: null };
+  }
+  if (trimmed.length > maxLength) {
+    return {
+      ok: false,
+      error: `${fieldLabel} is too large. Please choose a smaller file.`,
+    };
+  }
+  if (!IMAGE_DATA_URL_RE.test(trimmed)) {
+    return {
+      ok: false,
+      error: `Unsupported ${fieldLabel.toLowerCase()} format. Use JPG, PNG, or WebP.`,
+    };
+  }
+  return { ok: true, value: trimmed };
+}

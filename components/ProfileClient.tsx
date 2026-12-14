@@ -18,7 +18,8 @@ import {
 import { useAppPreferences } from './AppProviders';
 import { DemoRoleSwitcher } from './DemoRoleSwitcher';
 import { UserAvatar } from './UserAvatar';
-import type { UserRole } from '@/lib/schema-types';
+import { compressImageToJpeg } from '@/lib/image-client';
+import type { UserRole, VerificationStatus } from '@/lib/schema-types';
 
 export interface ProfileDataModel {
   id: number;
@@ -31,49 +32,25 @@ export interface ProfileDataModel {
   address: string;
   serviceArea: string;
   bio: string;
-}
-
-async function compressAvatarFile(file: File): Promise<string> {
-  const objectUrl = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('Invalid image file.'));
-      el.src = objectUrl;
-    });
-
-    const size = 256;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      throw new Error('Could not process image.');
-    }
-
-    // Center-crop square and paint solid white background for PNG/WebP transparency.
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, size, size);
-    const minSide = Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height);
-    const sx = ((img.naturalWidth || img.width) - minSide) / 2;
-    const sy = ((img.naturalHeight || img.height) - minSide) / 2;
-    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-
-    let dataUrl = canvas.toDataURL('image/jpeg', 0.8);
-    if (dataUrl.length > 78_000) {
-      dataUrl = canvas.toDataURL('image/jpeg', 0.68);
-    }
-    return dataUrl;
-  } finally {
-    URL.revokeObjectURL(objectUrl);
-  }
+  nidNumber?: string;
+  nidDocumentUrl?: string;
+  certificateTitle?: string;
+  certificateUrl?: string;
+  portfolioSummary?: string;
+  experienceYears?: number;
+  verificationStatus?: VerificationStatus;
+  nidVerified?: boolean;
+  certificateVerified?: boolean;
+  tradeTestPassed?: boolean;
+  verificationNotes?: string;
 }
 
 export function ProfileClient({ initialProfile }: { initialProfile: ProfileDataModel }) {
   const router = useRouter();
   const { lang, setLang, theme, toggleTheme, t } = useAppPreferences();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const nidDocInputRef = useRef<HTMLInputElement | null>(null);
+  const certDocInputRef = useRef<HTMLInputElement | null>(null);
 
   const [name, setName] = useState(initialProfile.name);
   const [phone, setPhone] = useState(initialProfile.phone);
@@ -82,6 +59,20 @@ export function ProfileClient({ initialProfile }: { initialProfile: ProfileDataM
   const [address, setAddress] = useState(initialProfile.address);
   const [serviceArea, setServiceArea] = useState(initialProfile.serviceArea);
   const [bio, setBio] = useState(initialProfile.bio);
+
+  // Provider Skill Verification & Proof state
+  const [nidNumber, setNidNumber] = useState(initialProfile.nidNumber ?? '');
+  const [experienceYears, setExperienceYears] = useState(
+    String(initialProfile.experienceYears ?? 0)
+  );
+  const [certificateTitle, setCertificateTitle] = useState(initialProfile.certificateTitle ?? '');
+  const [portfolioSummary, setPortfolioSummary] = useState(initialProfile.portfolioSummary ?? '');
+  const [nidDocumentUrl, setNidDocumentUrl] = useState(initialProfile.nidDocumentUrl ?? '');
+  const [certificateUrl, setCertificateUrl] = useState(initialProfile.certificateUrl ?? '');
+  const [savingSkillProof, setSavingSkillProof] = useState(false);
+  const [skillFeedback, setSkillFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(
+    null
+  );
 
   const [saving, setSaving] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -147,12 +138,84 @@ export function ProfileClient({ initialProfile }: { initialProfile: ProfileDataM
 
     try {
       setUploadingPhoto(true);
-      const compressed = await compressAvatarFile(file);
+      const compressed = await compressImageToJpeg(file, {
+        maxSide: 256,
+        quality: 0.8,
+        maxDataUrlLength: 78_000,
+        squareCrop: true,
+      });
       setAvatarUrl(compressed);
       await saveAvatarPatch(compressed, t('Profile photo updated!'));
     } catch {
       setFeedback({ type: 'err', text: 'Could not read selected image file.' });
       setUploadingPhoto(false);
+    }
+  }
+
+  async function handleProofImagePick(
+    e: React.ChangeEvent<HTMLInputElement>,
+    setter: (val: string) => void
+  ) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setSkillFeedback({
+        type: 'err',
+        text: 'Unsupported photo format. Use JPG, PNG, or WebP.',
+      });
+      return;
+    }
+    try {
+      const compressed = await compressImageToJpeg(file, {
+        maxSide: 640,
+        quality: 0.75,
+        maxDataUrlLength: 105_000,
+        squareCrop: false,
+      });
+      setter(compressed);
+      setSkillFeedback(null);
+    } catch {
+      setSkillFeedback({ type: 'err', text: 'Could not read selected image file.' });
+    }
+  }
+
+  async function handleSaveSkillProof(e: React.FormEvent) {
+    e.preventDefault();
+    if (savingSkillProof) return;
+    setSkillFeedback(null);
+    setSavingSkillProof(true);
+    try {
+      const res = await fetch('/api/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          name: name.trim() || initialProfile.name,
+          phone,
+          city,
+          address,
+          serviceArea,
+          bio,
+          nidNumber,
+          experienceYears: Number(experienceYears) || 0,
+          certificateTitle,
+          portfolioSummary,
+          nidDocumentUrl: nidDocumentUrl !== '' ? nidDocumentUrl : null,
+          certificateUrl: certificateUrl !== '' ? certificateUrl : null,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!res.ok || !data?.ok) {
+        setSkillFeedback({ type: 'err', text: data?.error || 'Could not save skill proof.' });
+      } else {
+        setSkillFeedback({ type: 'ok', text: t('Skill proof saved!') });
+        router.refresh();
+      }
+    } catch {
+      setSkillFeedback({ type: 'err', text: 'Network error while saving skill proof.' });
+    } finally {
+      setSavingSkillProof(false);
     }
   }
 
@@ -489,6 +552,235 @@ export function ProfileClient({ initialProfile }: { initialProfile: ProfileDataM
           {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : <span>{t('Save Changes')}</span>}
         </button>
       </form>
+
+      {/* Provider Verification & Skill Proof Submission */}
+      {initialProfile.role === 'provider' && (
+        <form
+          onSubmit={handleSaveSkillProof}
+          className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-soft dark:border-slate-800 dark:bg-navy-900 sm:p-6"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+              🛡️ {t('Verification & Skill Proof')}
+            </h2>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
+                initialProfile.verificationStatus === 'verified'
+                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300'
+                  : initialProfile.verificationStatus === 'rejected'
+                    ? 'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300'
+                    : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
+              }`}
+            >
+              {t(
+                initialProfile.verificationStatus === 'verified'
+                  ? 'Verified'
+                  : initialProfile.verificationStatus === 'rejected'
+                    ? 'Rejected'
+                    : 'Pending'
+              )}
+            </span>
+          </div>
+
+          {/* 3 Visual Verification Checklist Pills */}
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {(
+              [
+                [Boolean(initialProfile.nidVerified), 'NID Check'],
+                [Boolean(initialProfile.certificateVerified), 'Certificate / Portfolio'],
+                [Boolean(initialProfile.tradeTestPassed), 'Practical Trade Test'],
+              ] as const
+            ).map(([done, lbl]) => (
+              <div
+                key={lbl}
+                className={`flex items-center gap-1.5 rounded-2xl border px-3 py-2 text-xs font-bold ${
+                  done
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300'
+                    : 'border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-400'
+                }`}
+              >
+                <span>{done ? '✓' : '○'}</span>
+                <span className="truncate">{t(lbl)}</span>
+              </div>
+            ))}
+          </div>
+
+          {initialProfile.verificationNotes && (
+            <div className="rounded-2xl bg-slate-50 p-3 text-xs text-slate-700 dark:bg-slate-950/60 dark:text-slate-200">
+              <strong>{t('Admin Note')}:</strong> {initialProfile.verificationNotes}
+            </div>
+          )}
+
+          {skillFeedback && (
+            <div
+              role={skillFeedback.type === 'err' ? 'alert' : 'status'}
+              className={`flex items-center gap-2 rounded-2xl border p-3.5 text-sm font-bold ${
+                skillFeedback.type === 'ok'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-200'
+                  : 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/50 dark:text-rose-200'
+              }`}
+            >
+              {skillFeedback.type === 'ok' ? (
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+              ) : (
+                <XCircle className="h-4 w-4 shrink-0" />
+              )}
+              <span>{skillFeedback.text}</span>
+            </div>
+          )}
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500 dark:text-slate-400">
+                {t('NID Number')}
+              </label>
+              <input
+                type="text"
+                maxLength={50}
+                value={nidNumber}
+                onChange={(e) => setNidNumber(e.target.value)}
+                placeholder="1994123456789"
+                className="min-h-[48px] w-full rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-base text-slate-900 outline-none focus:border-blue-600 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500 dark:text-slate-400">
+                {t('Years of Experience')}
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={60}
+                value={experienceYears}
+                onChange={(e) => setExperienceYears(e.target.value)}
+                className="min-h-[48px] w-full rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-base text-slate-900 outline-none focus:border-blue-600 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500 dark:text-slate-400">
+              {t('Training Certificate / Trade Title')}
+            </label>
+            <input
+              type="text"
+              maxLength={180}
+              value={certificateTitle}
+              onChange={(e) => setCertificateTitle(e.target.value)}
+              placeholder="BTEB Electrical Level-2"
+              className="min-h-[48px] w-full rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-base text-slate-900 outline-none focus:border-blue-600 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-bold uppercase text-slate-500 dark:text-slate-400">
+              {t('Work Experience / Portfolio Summary')}
+            </label>
+            <textarea
+              rows={2}
+              maxLength={2000}
+              value={portfolioSummary}
+              onChange={(e) => setPortfolioSummary(e.target.value)}
+              className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-base text-slate-900 outline-none focus:border-blue-600 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+          </div>
+
+          {/* NID & Certificate Document Proof Photos */}
+          <input
+            ref={nidDocInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => handleProofImagePick(e, setNidDocumentUrl)}
+            className="hidden"
+          />
+          <input
+            ref={certDocInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => handleProofImagePick(e, setCertificateUrl)}
+            className="hidden"
+          />
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-2 rounded-2xl border border-slate-200 p-3 dark:border-slate-800">
+              <div className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                {t('NID Document Photo')}
+              </div>
+              {nidDocumentUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={nidDocumentUrl}
+                  alt="NID proof"
+                  className="h-24 w-full rounded-xl border border-slate-200 object-cover dark:border-slate-700"
+                />
+              )}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => nidDocInputRef.current?.click()}
+                  className="inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-blue-700 hover:bg-blue-100 dark:border-blue-800/60 dark:bg-blue-950/40 dark:text-blue-300"
+                >
+                  {t('Upload Proof')}
+                </button>
+                {nidDocumentUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setNidDocumentUrl('')}
+                    className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-700 dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300"
+                  >
+                    {t('Remove proof')}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-2 rounded-2xl border border-slate-200 p-3 dark:border-slate-800">
+              <div className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                {t('Certificate Photo')}
+              </div>
+              {certificateUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={certificateUrl}
+                  alt="Certificate proof"
+                  className="h-24 w-full rounded-xl border border-slate-200 object-cover dark:border-slate-700"
+                />
+              )}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => certDocInputRef.current?.click()}
+                  className="inline-flex min-h-[40px] flex-1 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-blue-700 hover:bg-blue-100 dark:border-blue-800/60 dark:bg-blue-950/40 dark:text-blue-300"
+                >
+                  {t('Upload Proof')}
+                </button>
+                {certificateUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setCertificateUrl('')}
+                    className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-700 dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300"
+                  >
+                    {t('Remove proof')}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={savingSkillProof}
+            className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3 text-base font-extrabold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
+          >
+            {savingSkillProof ? (
+              <Loader2 className="h-5 w-5 animate-spin" />
+            ) : (
+              <span>{t('Save Skill Proof')}</span>
+            )}
+          </button>
+        </form>
+      )}
 
       {/* Change Password Card */}
       <form

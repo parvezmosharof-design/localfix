@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { attachSessionCookie, getVerifiedActiveUser } from '@/lib/auth';
 import { dbQuery, ensureCoreExtensions, withTransaction } from '@/lib/db';
+import type { VerificationStatus } from '@/lib/schema-types';
+import { validateOptionalImageDataUrl } from '@/lib/validation';
 
 const PHONE_RE = /^[0-9+\-\s]{6,20}$/;
-const AVATAR_DATA_URL_RE = /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const MAX_AVATAR_LENGTH = 120_000;
+const MAX_DOC_LENGTH = 140_000;
 
 export async function GET() {
   try {
@@ -18,6 +20,17 @@ export async function GET() {
     let address = '';
     let serviceArea = '';
     let bio = '';
+    let nidNumber = '';
+    let nidDocumentUrl = '';
+    let certificateTitle = '';
+    let certificateUrl = '';
+    let portfolioSummary = '';
+    let experienceYears = 0;
+    let verificationStatus: VerificationStatus = 'pending';
+    let nidVerified = false;
+    let certificateVerified = false;
+    let tradeTestPassed = false;
+    let verificationNotes = '';
 
     if (user.role === 'customer') {
       const cpRes = await dbQuery<{ city: string | null; address: string | null }>(
@@ -32,14 +45,51 @@ export async function GET() {
         address: string | null;
         service_area: string | null;
         bio: string | null;
+        nid_number: string | null;
+        id_number: string | null;
+        nid_document_url: string | null;
+        certificate_title: string | null;
+        certificate_url: string | null;
+        portfolio_summary: string | null;
+        experience_years: number;
+        verification_status: VerificationStatus;
+        nid_verified: boolean;
+        certificate_verified: boolean;
+        trade_test_passed: boolean;
+        verification_notes: string | null;
       }>(
-        'SELECT city, address, service_area, bio FROM public.provider_profiles WHERE user_id = $1 LIMIT 1',
+        `SELECT city, address, service_area, bio,
+                nid_number, id_number, nid_document_url,
+                certificate_title, certificate_url, portfolio_summary,
+                COALESCE(experience_years, 0) AS experience_years,
+                verification_status,
+                COALESCE(nid_verified, FALSE) AS nid_verified,
+                COALESCE(certificate_verified, FALSE) AS certificate_verified,
+                COALESCE(trade_test_passed, FALSE) AS trade_test_passed,
+                verification_notes
+           FROM public.provider_profiles
+          WHERE user_id = $1
+          LIMIT 1`,
         [user.id]
       );
-      city = ppRes.rows[0]?.city ?? '';
-      address = ppRes.rows[0]?.address ?? '';
-      serviceArea = ppRes.rows[0]?.service_area ?? '';
-      bio = ppRes.rows[0]?.bio ?? '';
+      const row = ppRes.rows[0];
+      if (row) {
+        city = row.city ?? '';
+        address = row.address ?? '';
+        serviceArea = row.service_area ?? '';
+        bio = row.bio ?? '';
+        nidNumber = row.nid_number ?? row.id_number ?? '';
+        nidDocumentUrl = row.nid_document_url ?? '';
+        certificateTitle = row.certificate_title ?? '';
+        certificateUrl = row.certificate_url ?? '';
+        portfolioSummary = row.portfolio_summary ?? '';
+        experienceYears = Number(row.experience_years) || 0;
+        verificationStatus = row.verification_status;
+        nidVerified = Boolean(row.nid_verified);
+        certificateVerified = Boolean(row.certificate_verified);
+        tradeTestPassed = Boolean(row.trade_test_passed);
+        verificationNotes = row.verification_notes ?? '';
+      }
     }
 
     return NextResponse.json({
@@ -55,6 +105,17 @@ export async function GET() {
         address,
         serviceArea,
         bio,
+        nidNumber,
+        nidDocumentUrl,
+        certificateTitle,
+        certificateUrl,
+        portfolioSummary,
+        experienceYears,
+        verificationStatus,
+        nidVerified,
+        certificateVerified,
+        tradeTestPassed,
+        verificationNotes,
       },
     });
   } catch (err) {
@@ -86,28 +147,52 @@ export async function PATCH(req: NextRequest) {
     const hasAvatarUpdate = Object.hasOwn(body, 'avatarUrl');
     let nextAvatarValue: string | null = null;
     if (hasAvatarUpdate) {
-      if (body.avatarUrl === null || body.avatarUrl === '') {
-        nextAvatarValue = null;
-      } else if (typeof body.avatarUrl === 'string') {
-        const trimmedAvatar = body.avatarUrl.trim();
-        if (trimmedAvatar === '') {
-          nextAvatarValue = null;
-        } else if (trimmedAvatar.length > MAX_AVATAR_LENGTH) {
-          return NextResponse.json(
-            { ok: false, error: 'Profile photo is too large. Please choose a smaller image.' },
-            { status: 400 }
-          );
-        } else if (!AVATAR_DATA_URL_RE.test(trimmedAvatar)) {
-          return NextResponse.json(
-            { ok: false, error: 'Unsupported photo format. Use JPG, PNG, or WebP.' },
-            { status: 400 }
-          );
-        } else {
-          nextAvatarValue = trimmedAvatar;
-        }
-      } else {
-        return NextResponse.json({ ok: false, error: 'Invalid avatar format.' }, { status: 400 });
+      const checked = validateOptionalImageDataUrl(body.avatarUrl, MAX_AVATAR_LENGTH, 'Profile photo');
+      if (!checked.ok) {
+        return NextResponse.json({ ok: false, error: checked.error }, { status: 400 });
       }
+      nextAvatarValue = checked.value;
+    }
+
+    // Provider skill-proof inputs (only persisted when role === 'provider')
+    const nidNumber = typeof body.nidNumber === 'string' ? body.nidNumber.trim() : '';
+    const certificateTitle =
+      typeof body.certificateTitle === 'string' ? body.certificateTitle.trim() : '';
+    const portfolioSummary =
+      typeof body.portfolioSummary === 'string' ? body.portfolioSummary.trim() : '';
+    const hasExpInput = Object.hasOwn(body, 'experienceYears');
+    const expParsed = Number(body.experienceYears);
+    const experienceYears =
+      hasExpInput && Number.isFinite(expParsed)
+        ? Math.max(0, Math.min(60, Math.round(expParsed)))
+        : null;
+
+    const hasNidDocUpdate = Object.hasOwn(body, 'nidDocumentUrl');
+    let nextNidDocValue: string | null = null;
+    if (hasNidDocUpdate) {
+      const checked = validateOptionalImageDataUrl(
+        body.nidDocumentUrl,
+        MAX_DOC_LENGTH,
+        'NID document photo'
+      );
+      if (!checked.ok) {
+        return NextResponse.json({ ok: false, error: checked.error }, { status: 400 });
+      }
+      nextNidDocValue = checked.value;
+    }
+
+    const hasCertDocUpdate = Object.hasOwn(body, 'certificateUrl');
+    let nextCertDocValue: string | null = null;
+    if (hasCertDocUpdate) {
+      const checked = validateOptionalImageDataUrl(
+        body.certificateUrl,
+        MAX_DOC_LENGTH,
+        'Certificate photo'
+      );
+      if (!checked.ok) {
+        return NextResponse.json({ ok: false, error: checked.error }, { status: 400 });
+      }
+      nextCertDocValue = checked.value;
     }
 
     if (name.length < 3 || name.length > 120) {
@@ -119,7 +204,15 @@ export async function PATCH(req: NextRequest) {
     if (phone !== '' && !PHONE_RE.test(phone)) {
       return NextResponse.json({ ok: false, error: 'Enter a valid phone number.' }, { status: 400 });
     }
-    if (city.length > 100 || address.length > 500 || serviceArea.length > 255 || bio.length > 1000) {
+    if (
+      city.length > 100 ||
+      address.length > 500 ||
+      serviceArea.length > 255 ||
+      bio.length > 1000 ||
+      nidNumber.length > 50 ||
+      certificateTitle.length > 180 ||
+      portfolioSummary.length > 2000
+    ) {
       return NextResponse.json({ ok: false, error: 'One or more fields are too long.' }, { status: 400 });
     }
 
@@ -152,19 +245,58 @@ export async function PATCH(req: NextRequest) {
         );
       } else if (user.role === 'provider') {
         await client.query(
-          `INSERT INTO public.provider_profiles (user_id, bio, service_area, address, city)
-           VALUES ($1, $2, $3, $4, $5)
+          `INSERT INTO public.provider_profiles
+             (user_id, bio, service_area, address, city,
+              nid_number, id_number, experience_years, certificate_title, portfolio_summary,
+              nid_document_url, certificate_url)
+           VALUES ($1, $2, $3, $4, $5, $6, $6, COALESCE($7, 0), $8, $9, $10, $11)
            ON CONFLICT (user_id) DO UPDATE
              SET bio = COALESCE(NULLIF(EXCLUDED.bio, ''), public.provider_profiles.bio),
                  service_area = COALESCE(NULLIF(EXCLUDED.service_area, ''), public.provider_profiles.service_area),
                  address = EXCLUDED.address,
-                 city = EXCLUDED.city`,
+                 city = EXCLUDED.city,
+                 nid_number = CASE
+                   WHEN $12::boolean THEN NULLIF($6, '')
+                   ELSE public.provider_profiles.nid_number
+                 END,
+                 id_number = CASE
+                   WHEN $12::boolean THEN COALESCE(NULLIF($6, ''), public.provider_profiles.id_number)
+                   ELSE public.provider_profiles.id_number
+                 END,
+                 experience_years = COALESCE($7, public.provider_profiles.experience_years),
+                 certificate_title = CASE
+                   WHEN $13::boolean THEN NULLIF($8, '')
+                   ELSE public.provider_profiles.certificate_title
+                 END,
+                 portfolio_summary = CASE
+                   WHEN $14::boolean THEN NULLIF($9, '')
+                   ELSE public.provider_profiles.portfolio_summary
+                 END,
+                 nid_document_url = CASE
+                   WHEN $15::boolean THEN $10
+                   ELSE public.provider_profiles.nid_document_url
+                 END,
+                 certificate_url = CASE
+                   WHEN $16::boolean THEN $11
+                   ELSE public.provider_profiles.certificate_url
+                 END`,
           [
             user.id,
             bio,
             serviceArea,
             address !== '' ? address : null,
             city !== '' ? city : null,
+            nidNumber,
+            experienceYears,
+            certificateTitle,
+            portfolioSummary,
+            nextNidDocValue,
+            nextCertDocValue,
+            Object.hasOwn(body, 'nidNumber'),
+            Object.hasOwn(body, 'certificateTitle'),
+            Object.hasOwn(body, 'portfolioSummary'),
+            hasNidDocUpdate,
+            hasCertDocUpdate,
           ]
         );
       }

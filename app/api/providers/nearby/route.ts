@@ -20,6 +20,10 @@ interface NearbyProviderDbRow {
   avatar_url: string | null;
   bio: string | null;
   experience_years: number;
+  certificate_title: string | null;
+  nid_verified: boolean;
+  certificate_verified: boolean;
+  trade_test_passed: boolean;
   service_area: string | null;
   city: string | null;
   address: string | null;
@@ -130,7 +134,11 @@ export async function GET(req: NextRequest) {
                 u.phone,
                 u.avatar_url,
                 pp.bio,
-                pp.experience_years,
+                COALESCE(pp.experience_years, 0) AS experience_years,
+                pp.certificate_title,
+                COALESCE(pp.nid_verified, FALSE) AS nid_verified,
+                COALESCE(pp.certificate_verified, FALSE) AS certificate_verified,
+                COALESCE(pp.trade_test_passed, FALSE) AS trade_test_passed,
                 pp.service_area,
                 pp.city,
                 pp.address,
@@ -229,7 +237,14 @@ export async function GET(req: NextRequest) {
           phone: row.phone,
           avatarUrl: row.avatar_url ?? null,
           bio: row.bio,
-          experienceYears: row.experience_years,
+          experienceYears: Number(row.experience_years) || 0,
+          certificateTitle: row.certificate_title ?? null,
+          nidVerified: Boolean(row.nid_verified),
+          certificateVerified: Boolean(row.certificate_verified),
+          tradeTestPassed: Boolean(row.trade_test_passed),
+          isSkillVerified: Boolean(
+            row.nid_verified && row.certificate_verified && row.trade_test_passed
+          ),
           area: row.service_area || row.city || 'Dhaka',
           city: row.city || 'Dhaka',
           isOnline: Boolean(row.is_online),

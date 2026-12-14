@@ -49,6 +49,15 @@ export interface ProviderProfileRow {
   current_lng: number | null;
   location_updated_at: string | null;
   id_number: string | null;
+  nid_number?: string | null;
+  nid_document_url?: string | null;
+  certificate_title?: string | null;
+  certificate_url?: string | null;
+  portfolio_summary?: string | null;
+  nid_verified?: boolean;
+  certificate_verified?: boolean;
+  trade_test_passed?: boolean;
+  verification_notes?: string | null;
   verification_status: VerificationStatus;
   rejection_reason: string | null;
   verified_at: string | null;

@@ -6,54 +6,27 @@ import {
   AlertTriangle,
   Briefcase,
   CheckCircle2,
+  ChevronDown,
   Loader2,
   MapPin,
   MessageCircle,
   Navigation,
   Phone,
   Power,
+  ShieldCheck,
+  Wallet,
   Wrench,
   XCircle,
 } from 'lucide-react';
 import { useAppPreferences } from './AppProviders';
 import { BookingStepper } from './BookingStepper';
-import type { BookingStatus, SessionUser, VerificationStatus } from '@/lib/schema-types';
+import type {
+  ProviderDashboardData,
+  ProviderJobCardItem,
+} from '@/lib/provider-dashboard-data';
+import type { SessionUser } from '@/lib/schema-types';
 
-export interface ProviderJobCardItem {
-  id: number;
-  bookingDate: string;
-  bookingTime: string;
-  address: string;
-  problemDescription: string | null;
-  estimatedPrice: number;
-  status: BookingStatus;
-  serviceId: number;
-  serviceName: string;
-  serviceIcon: string;
-  categoryName: string;
-  customerName: string;
-  customerPhone: string | null;
-  distanceKm: number | null;
-}
-
-export interface ProviderDashboardData {
-  profile: {
-    id: number;
-    isOnline: boolean;
-    verificationStatus: VerificationStatus;
-    rejectionReason: string | null;
-    serviceArea: string | null;
-  };
-  stats: {
-    pending: number;
-    active: number;
-    completed: number;
-    services: number;
-    earned: number;
-  };
-  incoming: ProviderJobCardItem[];
-  activeJobs: ProviderJobCardItem[];
-}
+export type { ProviderDashboardData, ProviderJobCardItem };
 
 export function ProviderDashboardClient({
   user,
@@ -68,8 +41,9 @@ export function ProviderDashboardClient({
   const [statusFeedback, setStatusFeedback] = useState<string>('');
   const [busyJobId, setBusyJobId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string>('');
+  const [earningsOpen, setEarningsOpen] = useState<boolean>(false);
 
-  const { profile, stats, incoming, activeJobs } = data;
+  const { profile, stats, earnings, incoming, activeJobs } = data;
   const firstName = user.name.split(' ')[0];
 
   async function refreshDashboard() {
@@ -81,6 +55,7 @@ export function ProviderDashboardClient({
       setData({
         profile: json.profile,
         stats: json.stats,
+        earnings: json.earnings,
         incoming: json.incoming,
         activeJobs: json.activeJobs,
       });
@@ -230,7 +205,7 @@ export function ProviderDashboardClient({
       >
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-bold uppercase tracking-wide opacity-75">
                 {firstName}
               </span>
@@ -246,6 +221,12 @@ export function ProviderDashboardClient({
                 />
                 {t(profile.isOnline ? 'Online' : 'Offline')}
               </span>
+              {profile.verificationStatus === 'verified' && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-700/15 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-900 dark:bg-emerald-400/20 dark:text-emerald-200">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  <span>{t('NID & Skill Verified')}</span>
+                </span>
+              )}
             </div>
 
             <h1 className="text-xl font-extrabold sm:text-2xl">
@@ -308,6 +289,131 @@ export function ProviderDashboardClient({
           </Link>
         ))}
       </div>
+
+      {/* My Earnings & 10% Commission Breakdown */}
+      <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-soft dark:border-slate-800 dark:bg-navy-900 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+              <Wallet className="h-4 w-4" />
+            </span>
+            <div>
+              <h2 className="text-sm font-extrabold text-slate-900 dark:text-white sm:text-base">
+                {t('My Earnings & Commission')}
+              </h2>
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                {stats.completed} {t('jobs done')} · {profile.experienceYears} {t('yrs exp')}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setEarningsOpen((v) => !v)}
+            className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          >
+            <span>{earningsOpen ? t('Hide breakdown') : t('Show breakdown')}</span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform ${earningsOpen ? 'rotate-180' : ''}`}
+            />
+          </button>
+        </div>
+
+        {/* Always-visible 3 compact Net/Commission pills */}
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-800/50 dark:bg-emerald-950/30">
+            <div className="text-base font-extrabold text-emerald-800 dark:text-emerald-300 sm:text-lg">
+              ৳{earnings.todayNet}
+            </div>
+            <div className="text-[11px] font-semibold text-emerald-700/80 dark:text-emerald-200/80">
+              {t('Today Net')}
+            </div>
+          </div>
+          <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-3 dark:border-blue-800/50 dark:bg-blue-950/30">
+            <div className="text-base font-extrabold text-blue-800 dark:text-blue-300 sm:text-lg">
+              ৳{earnings.monthNet}
+            </div>
+            <div className="text-[11px] font-semibold text-blue-700/80 dark:text-blue-200/80">
+              {t('This Month Net')}
+            </div>
+          </div>
+          <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-3 dark:border-indigo-800/50 dark:bg-indigo-950/30">
+            <div className="text-base font-extrabold text-indigo-800 dark:text-indigo-300 sm:text-lg">
+              ৳{earnings.totalNet}
+            </div>
+            <div className="text-[11px] font-semibold text-indigo-700/80 dark:text-indigo-200/80">
+              {t('Net Take-Home Pay')}
+            </div>
+          </div>
+        </div>
+
+        {earningsOpen && (
+          <div className="mt-4 space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+            <div className="grid grid-cols-3 gap-2 text-xs">
+              <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-950/60">
+                <div className="font-semibold text-slate-500 dark:text-slate-400">
+                  {t('Total Gross')}
+                </div>
+                <div className="mt-0.5 text-sm font-extrabold text-slate-900 dark:text-white">
+                  ৳{earnings.totalGross}
+                </div>
+              </div>
+              <div className="rounded-2xl bg-rose-50/70 p-3 dark:bg-rose-950/30">
+                <div className="font-semibold text-rose-700 dark:text-rose-300">
+                  {t('10% Platform Fee')}
+                </div>
+                <div className="mt-0.5 text-sm font-extrabold text-rose-700 dark:text-rose-300">
+                  -৳{earnings.totalCommission}
+                </div>
+              </div>
+              <div className="rounded-2xl bg-emerald-50/70 p-3 dark:bg-emerald-950/30">
+                <div className="font-semibold text-emerald-700 dark:text-emerald-300">
+                  {t('Net Take-Home Pay')}
+                </div>
+                <div className="mt-0.5 text-sm font-extrabold text-emerald-800 dark:text-emerald-300">
+                  ৳{earnings.totalNet}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-2 text-xs font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                {t('Recent Completed Payouts')}
+              </div>
+              {earnings.recentPayouts.length === 0 ? (
+                <p className="rounded-2xl bg-slate-50 p-3 text-xs text-slate-500 dark:bg-slate-950/60 dark:text-slate-400">
+                  {t('No completed payouts yet.')}
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {earnings.recentPayouts.map((pay) => (
+                    <Link
+                      key={pay.id}
+                      href={`/bookings/${pay.id}`}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-slate-50/80 px-3.5 py-2.5 text-xs transition hover:border-blue-300 dark:border-slate-800 dark:bg-slate-950/60"
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span aria-hidden="true">{pay.serviceIcon}</span>
+                        <div className="min-w-0">
+                          <div className="truncate font-bold text-slate-900 dark:text-white">
+                            #{pay.id} · {pay.serviceName}
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {pay.completedDate} · ৳{pay.grossAmount} (−৳{pay.commissionAmount})
+                          </div>
+                        </div>
+                      </div>
+                      <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-extrabold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
+                        +৳{pay.netAmount}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
 
       {actionError && (
         <div

@@ -1,7 +1,8 @@
-import { dbQuery } from './db';
+import { dbQuery, ensureCoreExtensions } from './db';
 import type { ProviderProfileRow } from './schema-types';
 
 export async function getOrCreateProviderProfile(userId: number): Promise<ProviderProfileRow> {
+  await ensureCoreExtensions();
   const existing = await dbQuery<ProviderProfileRow>(
     'SELECT * FROM public.provider_profiles WHERE user_id = $1 LIMIT 1',
     [userId]

@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
-import { dbQuery } from '@/lib/db';
+import { dbQuery, ensureCoreExtensions } from '@/lib/db';
 import type { VerificationStatus } from '@/lib/schema-types';
 
 export async function GET(req: NextRequest) {
   try {
+    await ensureCoreExtensions();
     const user = await getVerifiedActiveUser();
     if (!user) {
       return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
@@ -36,6 +37,15 @@ export async function GET(req: NextRequest) {
       city: string | null;
       experience_years: number;
       id_number: string | null;
+      nid_number: string | null;
+      nid_document_url: string | null;
+      certificate_title: string | null;
+      certificate_url: string | null;
+      portfolio_summary: string | null;
+      nid_verified: boolean;
+      certificate_verified: boolean;
+      trade_test_passed: boolean;
+      verification_notes: string | null;
       verification_status: VerificationStatus;
       rejection_reason: string | null;
       is_online: boolean;
@@ -52,8 +62,17 @@ export async function GET(req: NextRequest) {
               u.status AS user_status,
               pp.service_area,
               pp.city,
-              pp.experience_years,
+              COALESCE(pp.experience_years, 0) AS experience_years,
               pp.id_number,
+              COALESCE(NULLIF(pp.nid_number, ''), pp.id_number) AS nid_number,
+              pp.nid_document_url,
+              pp.certificate_title,
+              pp.certificate_url,
+              pp.portfolio_summary,
+              COALESCE(pp.nid_verified, FALSE) AS nid_verified,
+              COALESCE(pp.certificate_verified, FALSE) AS certificate_verified,
+              COALESCE(pp.trade_test_passed, FALSE) AS trade_test_passed,
+              pp.verification_notes,
               pp.verification_status,
               pp.rejection_reason,
               COALESCE(pp.is_online, FALSE) AS is_online,
@@ -79,8 +98,17 @@ export async function GET(req: NextRequest) {
         phone: p.phone,
         userStatus: p.user_status,
         serviceArea: p.service_area || p.city || 'Dhaka',
-        experienceYears: p.experience_years,
+        experienceYears: Number(p.experience_years) || 0,
         idNumber: p.id_number,
+        nidNumber: p.nid_number,
+        nidDocumentUrl: p.nid_document_url,
+        certificateTitle: p.certificate_title,
+        certificateUrl: p.certificate_url,
+        portfolioSummary: p.portfolio_summary,
+        nidVerified: Boolean(p.nid_verified),
+        certificateVerified: Boolean(p.certificate_verified),
+        tradeTestPassed: Boolean(p.trade_test_passed),
+        verificationNotes: p.verification_notes,
         verificationStatus: p.verification_status,
         rejectionReason: p.rejection_reason,
         isOnline: Boolean(p.is_online),

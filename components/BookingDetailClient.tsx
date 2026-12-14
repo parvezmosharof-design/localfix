@@ -13,6 +13,7 @@ import {
   Phone,
   Receipt,
   Send,
+  ShieldCheck,
   Star,
 } from 'lucide-react';
 import { useAppPreferences } from './AppProviders';
@@ -64,6 +65,10 @@ export interface BookingDetailModel {
     avatarUrl?: string | null;
     area: string;
     isOnline: boolean;
+    experienceYears?: number;
+    certificateTitle?: string | null;
+    completedCount?: number;
+    isSkillVerified?: boolean;
     lat: number;
     lng: number;
   };
@@ -543,6 +548,24 @@ export function BookingDetailClient({
                       <dd className="mt-0.5 truncate font-bold text-slate-900 dark:text-white">
                         {booking.provider.name}
                       </dd>
+                      {booking.provider.isSkillVerified && (
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
+                            <ShieldCheck className="h-3 w-3" />
+                            <span>{t('NID & Skill Verified')}</span>
+                          </span>
+                          {(booking.provider.completedCount ?? 0) > 0 && (
+                            <span className="text-slate-500 dark:text-slate-400">
+                              • {booking.provider.completedCount} {t('jobs done')}
+                            </span>
+                          )}
+                          {(booking.provider.experienceYears ?? 0) > 0 && (
+                            <span className="text-slate-500 dark:text-slate-400">
+                              • {booking.provider.experienceYears} {t('yrs exp')}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                   {booking.problemDescription && (

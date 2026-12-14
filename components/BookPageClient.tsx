@@ -12,6 +12,7 @@ import {
   MapPin,
   Navigation,
   Phone,
+  ShieldCheck,
   Star,
   X,
 } from 'lucide-react';
@@ -43,6 +44,11 @@ export interface NearbyProviderItem {
   avatarUrl?: string | null;
   bio: string | null;
   experienceYears: number;
+  certificateTitle?: string | null;
+  nidVerified?: boolean;
+  certificateVerified?: boolean;
+  tradeTestPassed?: boolean;
+  isSkillVerified?: boolean;
   area: string;
   city: string;
   isOnline: boolean;
@@ -510,6 +516,12 @@ export function BookPageClient({
                                 {t('Verified')}
                               </span>
                             )}
+                            {p.isSkillVerified && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
+                                <ShieldCheck className="h-3 w-3" />
+                                <span>{t('NID & Skill Verified')}</span>
+                              </span>
+                            )}
                           </div>
 
                           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -522,8 +534,13 @@ export function BookPageClient({
                               {p.reviewCount > 0 ? `${p.rating.toFixed(1)} (${p.reviewCount})` : t('New pro')}
                             </span>
                             <span>
-                              {p.completedCount} {t('jobs')}
+                              • {p.completedCount} {t('jobs done')}
                             </span>
+                            {p.experienceYears > 0 && (
+                              <span>
+                                • {p.experienceYears} {t('yrs exp')}
+                              </span>
+                            )}
                           </div>
                           <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
                             {p.area}

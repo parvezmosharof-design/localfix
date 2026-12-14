@@ -2,7 +2,8 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Loader2, Star, XCircle } from 'lucide-react';
+import { Award, ShieldCheck, Star, XCircle } from 'lucide-react';
+import { AdminVerifyProviderModal } from './AdminVerifyProviderModal';
 import { useAppPreferences } from './AppProviders';
 import type { VerificationStatus } from '@/lib/schema-types';
 
@@ -13,6 +14,16 @@ export interface AdminProviderRow {
   phone: string | null;
   serviceArea: string;
   experienceYears: number;
+  idNumber: string | null;
+  nidNumber: string | null;
+  nidDocumentUrl: string | null;
+  certificateTitle: string | null;
+  certificateUrl: string | null;
+  portfolioSummary: string | null;
+  nidVerified: boolean;
+  certificateVerified: boolean;
+  tradeTestPassed: boolean;
+  verificationNotes: string | null;
   verificationStatus: VerificationStatus;
   isOnline: boolean;
   serviceCount: number;
@@ -28,6 +39,7 @@ export function AdminProvidersClient({
   const { t } = useAppPreferences();
   const [providers, setProviders] = useState<AdminProviderRow[]>(initialProviders);
   const [filter, setFilter] = useState<'all' | 'pending' | 'verified' | 'rejected'>('all');
+  const [reviewingPro, setReviewingPro] = useState<AdminProviderRow | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -149,21 +161,39 @@ export function AdminProvidersClient({
                   <Star className="h-3.5 w-3.5 fill-current" />
                   {p.avgRating.toFixed(1)}
                 </span>
+                <span>{p.experienceYears} {t('yrs exp')}</span>
               </div>
+              {(p.certificateTitle || p.nidVerified || p.certificateVerified || p.tradeTestPassed) && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] font-bold">
+                  {p.verificationStatus === 'verified' &&
+                    p.nidVerified &&
+                    p.certificateVerified &&
+                    p.tradeTestPassed && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
+                        <ShieldCheck className="h-3 w-3" />
+                        {t('NID & Skill Verified')}
+                      </span>
+                    )}
+                  {p.certificateTitle && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                      <Award className="h-3 w-3 text-blue-600 dark:text-blue-400" />
+                      {p.certificateTitle}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="flex flex-wrap gap-2">
-              {p.verificationStatus !== 'verified' && (
-                <button
-                  type="button"
-                  disabled={busyId === p.id}
-                  onClick={() => updateStatus(p.id, 'verified')}
-                  className="inline-flex min-h-[46px] items-center gap-1.5 rounded-2xl bg-emerald-600 px-4 text-xs font-extrabold text-white hover:bg-emerald-700 disabled:opacity-60"
-                >
-                  {busyId === p.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                  <span>{t('Approve')}</span>
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={busyId === p.id}
+                onClick={() => setReviewingPro(p)}
+                className="inline-flex min-h-[46px] items-center gap-1.5 rounded-2xl bg-emerald-600 px-4 text-xs font-extrabold text-white hover:bg-emerald-700 disabled:opacity-60"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                <span>{t('Verify Skills')}</span>
+              </button>
               {p.verificationStatus !== 'rejected' && (
                 <button
                   type="button"
@@ -178,6 +208,30 @@ export function AdminProvidersClient({
           </div>
         ))}
       </div>
+
+      {reviewingPro && (
+        <AdminVerifyProviderModal
+          provider={reviewingPro}
+          onClose={() => setReviewingPro(null)}
+          onUpdated={(next) => {
+            setProviders((prev) =>
+              prev.map((item) =>
+                item.id === next.id
+                  ? {
+                      ...item,
+                      verificationStatus: next.verificationStatus,
+                      nidVerified: next.nidVerified,
+                      certificateVerified: next.certificateVerified,
+                      tradeTestPassed: next.tradeTestPassed,
+                      verificationNotes: next.verificationNotes,
+                    }
+                  : item
+              )
+            );
+            setReviewingPro(null);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -13,53 +13,12 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { AdminAnalyticsCharts } from './AdminAnalyticsCharts';
+import { AdminVerifyProviderModal } from './AdminVerifyProviderModal';
 import { useAppPreferences } from './AppProviders';
-import type { BookingStatus, ComplaintStatus, PaymentStatus } from '@/lib/schema-types';
+import type { AdminOverviewData, AdminProviderReviewItem } from '@/lib/admin-overview-data';
 
-export interface AdminOverviewData {
-  stats: {
-    grossRevenue: number;
-    totalBookings: number;
-    verifiedProviders: number;
-    pendingProviders: number;
-    totalUsers: number;
-    openComplaints: number;
-  };
-  pendingPros: Array<{
-    id: number;
-    userId: number;
-    name: string;
-    email: string;
-    phone: string | null;
-    serviceArea: string;
-    experienceYears: number;
-    idNumber: string | null;
-  }>;
-  latestBookings: Array<{
-    id: number;
-    bookingDate: string;
-    bookingTime: string;
-    estimatedPrice: number;
-    status: BookingStatus;
-    paymentStatus: PaymentStatus;
-    serviceName: string;
-    serviceIcon: string;
-    customerName: string;
-    providerName: string;
-  }>;
-  openComplaints: Array<{
-    id: number;
-    bookingId: number | null;
-    subject: string;
-    message: string;
-    status: ComplaintStatus;
-    adminResponse: string | null;
-    reporterName: string;
-    reporterRole: string;
-    bookingPaymentStatus: PaymentStatus | null;
-    bookingPrice: number | null;
-  }>;
-}
+export type { AdminOverviewData };
 
 export function AdminDashboardClient({ initialData }: { initialData: AdminOverviewData }) {
   const { t } = useAppPreferences();
@@ -68,6 +27,7 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminOvervi
     initialData.pendingPros.length > 0 ? 'providers' : 'bookings'
   );
   const [busyProviderId, setBusyProviderId] = useState<number | null>(null);
+  const [reviewingPro, setReviewingPro] = useState<AdminProviderReviewItem | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [syncingDemo, setSyncingDemo] = useState(false);
   const [syncSuccessMsg, setSyncSuccessMsg] = useState('');
@@ -94,6 +54,7 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminOvervi
         pendingPros: json.pendingPros,
         latestBookings: json.latestBookings,
         openComplaints: json.openComplaints,
+        analytics: json.analytics,
       });
     }
   }
@@ -277,6 +238,9 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminOvervi
         ))}
       </div>
 
+      {/* Lightweight SVG Analytics Charts */}
+      <AdminAnalyticsCharts analytics={data.analytics} />
+
       {/* Quick Alert Pills */}
       {(data.stats.pendingProviders > 0 || data.stats.openComplaints > 0) && (
         <div className="flex flex-wrap gap-2.5">
@@ -385,8 +349,9 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminOvervi
                     {pro.email} {pro.phone ? `· ${pro.phone}` : ''}
                   </p>
                   <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    📍 {pro.serviceArea} · {pro.experienceYears}y exp
-                    {pro.idNumber ? ` · ID: ${pro.idNumber}` : ''}
+                    📍 {pro.serviceArea} · {pro.experienceYears} {t('yrs exp')}
+                    {pro.nidNumber ? ` · NID: ${pro.nidNumber}` : ''}
+                    {pro.certificateTitle ? ` · ${pro.certificateTitle}` : ''}
                   </p>
                 </div>
 
@@ -394,17 +359,11 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminOvervi
                   <button
                     type="button"
                     disabled={busyProviderId === pro.id}
-                    onClick={() => handleVerifyProvider(pro.id, 'verified')}
+                    onClick={() => setReviewingPro(pro)}
                     className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-700 disabled:opacity-60"
                   >
-                    {busyProviderId === pro.id ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <>
-                        <CheckCircle2 className="h-4 w-4" />
-                        <span>{t('Approve')}</span>
-                      </>
-                    )}
+                    <ShieldCheck className="h-4 w-4" />
+                    <span>{t('Verify Skills')}</span>
                   </button>
                   <button
                     type="button"
@@ -520,6 +479,18 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminOvervi
             ))
           )}
         </div>
+      )}
+
+      {/* 3-Step Hybrid Skill Verification Modal */}
+      {reviewingPro && (
+        <AdminVerifyProviderModal
+          provider={reviewingPro}
+          onClose={() => setReviewingPro(null)}
+          onUpdated={async () => {
+            setReviewingPro(null);
+            await refreshOverview();
+          }}
+        />
       )}
 
       {/* Resolve Complaint Modal */}
