@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, Loader2, LogOut, Moon, Sun, User as UserIcon, XCircle } from 'lucide-react';
 import { useAppPreferences } from './AppProviders';
+import { DemoRoleSwitcher } from './DemoRoleSwitcher';
 import type { UserRole } from '@/lib/schema-types';
 
 export interface ProfileDataModel {
@@ -99,6 +100,11 @@ export function ProfileClient({ initialProfile }: { initialProfile: ProfileDataM
             </p>
           </div>
         </div>
+      </div>
+
+      {/* Quick Switch Demo Role */}
+      <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-soft dark:border-slate-800 dark:bg-navy-900">
+        <DemoRoleSwitcher currentRole={initialProfile.role} currentEmail={initialProfile.email} />
       </div>
 
       {/* Quick Language & Theme Controls */}

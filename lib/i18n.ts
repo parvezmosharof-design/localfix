@@ -281,6 +281,20 @@ export const DICTIONARY: Record<string, string> = {
   'Bio / About you': 'আপনার সম্পর্কে তথ্য',
   'Save Changes': 'পরিবর্তন সংরক্ষণ করুন',
   'Profile updated!': 'প্রোফাইল আপডেট হয়েছে!',
+
+  // Quick Demo Login & Role Switcher
+  'Demo Accounts (1-Click Sign In)': 'ডেমো অ্যাকাউন্ট (১-ক্লিকে লগইন)',
+  'Tap any role below to sign in instantly and explore its dashboard.':
+    'যেকোনো রোলে ট্যাপ করে সাথে সাথে লগইন করুন এবং ড্যাশবোর্ড দেখুন।',
+  '1-Click Sign In': '১-ক্লিকে সাইন ইন',
+  'Quick Switch Demo Role': 'দ্রুত অ্যাকাউন্ট বদলান',
+  'Switch role instantly for live demo without signing out.':
+    'লগআউট ছাড়াই ১-ক্লিকে গ্রাহক, প্রোভাইডার বা অ্যাডমিন অ্যাকাউন্টে যান।',
+  'Switching...': 'বদলানো হচ্ছে...',
+  'Password: password': 'পাসওয়ার্ড: password',
+  'Book services, pay and review': 'সার্ভিস বুকিং, পেমেন্ট ও রিভিউ',
+  'Accept jobs and set prices': 'কাজ গ্রহণ ও নিজস্ব রেট নির্ধারণ',
+  'Verify pros and manage users': 'প্রোভাইডার যাচাই ও ব্যবহারকারী পরিচালনা',
 };
 
 export function translate(key: string, lang: Lang): string {

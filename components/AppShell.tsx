@@ -8,6 +8,7 @@ import {
   Briefcase,
   CalendarCheck,
   CheckCheck,
+  ChevronDown,
   Grid2X2,
   Home,
   LogIn,
@@ -20,6 +21,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useAppPreferences } from './AppProviders';
+import { DemoRoleSwitcher } from './DemoRoleSwitcher';
 import type { SessionUser } from '@/lib/schema-types';
 
 interface NavItem {
@@ -74,6 +76,7 @@ export function AppShell({
   const [signingOut, setSigningOut] = useState(false);
 
   const [bellOpen, setBellOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifications, setNotifications] = useState<
     Array<{
@@ -87,6 +90,7 @@ export function AppShell({
   >([]);
   const [loadingBell, setLoadingBell] = useState(false);
   const bellWrapRef = useRef<HTMLDivElement | null>(null);
+  const userMenuWrapRef = useRef<HTMLDivElement | null>(null);
   const notifAbortRef = useRef<AbortController | null>(null);
 
   const loadNotifications = useCallback(async () => {
@@ -137,15 +141,27 @@ export function AppShell({
   }, [loadNotifications, user]);
 
   useEffect(() => {
-    if (!bellOpen) return;
+    setBellOpen(false);
+    setUserMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!bellOpen && !userMenuOpen) return;
     const handleOutside = (e: MouseEvent) => {
-      if (bellWrapRef.current && !bellWrapRef.current.contains(e.target as Node)) {
+      if (bellOpen && bellWrapRef.current && !bellWrapRef.current.contains(e.target as Node)) {
         setBellOpen(false);
+      }
+      if (
+        userMenuOpen &&
+        userMenuWrapRef.current &&
+        !userMenuWrapRef.current.contains(e.target as Node)
+      ) {
+        setUserMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
-  }, [bellOpen]);
+  }, [bellOpen, userMenuOpen]);
 
   async function markNotificationRead(id?: number) {
     try {
@@ -386,7 +402,10 @@ export function AppShell({
                     onClick={() => {
                       const next = !bellOpen;
                       setBellOpen(next);
-                      if (next) void loadNotifications();
+                      if (next) {
+                        setUserMenuOpen(false);
+                        void loadNotifications();
+                      }
                     }}
                     aria-label={t('Notifications')}
                     className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
@@ -463,33 +482,93 @@ export function AppShell({
                   )}
                 </div>
 
-                <Link
-                  href="/profile"
-                  aria-label={t('Profile')}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:hidden"
-                >
-                  <UserIcon className="h-4 w-4" />
-                </Link>
+                {/* Logged-In User Dropdown Menu (with Profile & Quick Demo Switcher) */}
+                <div className="relative" ref={userMenuWrapRef}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !userMenuOpen;
+                      setUserMenuOpen(next);
+                      if (next) setBellOpen(false);
+                    }}
+                    aria-expanded={userMenuOpen}
+                    aria-haspopup="menu"
+                    aria-label={t('Profile')}
+                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 sm:px-3"
+                  >
+                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
+                      {user.name.slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="hidden max-w-[110px] truncate sm:inline">
+                      {user.name.split(' ')[0]}
+                    </span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 text-slate-500 transition-transform ${
+                        userMenuOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
 
-                <Link
-                  href="/profile"
-                  className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 sm:inline-flex"
-                >
-                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
-                    {user.name.slice(0, 1).toUpperCase()}
-                  </span>
-                  <span className="max-w-[110px] truncate">{user.name.split(' ')[0]}</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  disabled={signingOut}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-rose-700 dark:hover:bg-rose-950/50 dark:hover:text-rose-300"
-                  title={t('Sign out')}
-                >
-                  <LogOut className="h-4 w-4" />
-                  <span className="hidden sm:inline">{t('Sign out')}</span>
-                </button>
+                  {userMenuOpen && (
+                    <div
+                      role="menu"
+                      className="fixed left-4 right-4 top-16 z-50 space-y-3 rounded-3xl border border-slate-200 bg-white p-3.5 shadow-2xl dark:border-slate-700 dark:bg-navy-900 sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-72"
+                    >
+                      <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3 dark:border-slate-800">
+                        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-sm font-extrabold text-white">
+                          {user.name.slice(0, 1).toUpperCase()}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
+                            {user.name}
+                          </div>
+                          <div className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                            {user.email}
+                          </div>
+                        </div>
+                        <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-extrabold text-blue-800 dark:bg-blue-500/20 dark:text-blue-300">
+                          {t(
+                            user.role === 'admin'
+                              ? 'Admin'
+                              : user.role === 'provider'
+                                ? 'Provider'
+                                : 'Customer'
+                          )}
+                        </span>
+                      </div>
+
+                      <DemoRoleSwitcher
+                        currentRole={user.role}
+                        currentEmail={user.email}
+                        compact
+                        onSwitched={() => setUserMenuOpen(false)}
+                      />
+
+                      <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800">
+                        <Link
+                          href="/profile"
+                          onClick={() => setUserMenuOpen(false)}
+                          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                        >
+                          <UserIcon className="h-3.5 w-3.5" />
+                          <span>{t('Profile')}</span>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setUserMenuOpen(false);
+                            void handleSignOut();
+                          }}
+                          disabled={signingOut}
+                          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-60 dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300"
+                        >
+                          <LogOut className="h-3.5 w-3.5" />
+                          <span>{t('Sign out')}</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             ) : (
               <div className="hidden items-center gap-2 sm:flex">
