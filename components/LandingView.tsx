@@ -2,9 +2,15 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2, Database, ShieldCheck, Smartphone, Sparkles } from 'lucide-react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  Database,
+  Search,
+  ShieldCheck,
+  Smartphone,
+} from 'lucide-react';
 import { useAppPreferences } from './AppProviders';
-import { BangladeshMapBackdrop } from './BangladeshMapBackdrop';
 import { DynamicServiceShowcase } from './DynamicServiceShowcase';
 import { ExpandingHeroShowcase } from './ExpandingHeroShowcase';
 import { ReviewsMarquee } from './ReviewsMarquee';
@@ -60,70 +66,49 @@ export function LandingView({
         : '/customer';
 
   return (
-    <div className="space-y-10">
-      {/* Bangladesh Emerald Hero Banner + Map Radar + Interactive Expanding Spotlights */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#022C22] via-[#0B1120] to-[#064E3B] p-6 text-white shadow-xl sm:p-8 lg:p-10">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-14 -top-14 h-60 w-60 rounded-full bg-emerald-400/20 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-14 left-12 h-52 w-52 rounded-full bg-[#F42A41]/15 blur-3xl"
-        />
+    <div className="space-y-9">
+      {/* Centerpiece Continuous Full-Bleed Card-Opening Animated Hero */}
+      <ExpandingHeroShowcase categories={categories} />
 
-        <div className="relative z-10 grid items-center gap-6 lg:grid-cols-12">
-          <div className="space-y-5 lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-white/10 px-3.5 py-1 text-xs font-bold text-emerald-200 backdrop-blur-xs">
-              <span className="live-radar-ping inline-flex h-2 w-2 rounded-full bg-[#F42A41] text-[#F42A41]" />
-              <span>{t('Trusted Local Marketplace · Dhaka')}</span>
+      {/* Sleek Liquid-Glass Search Bar & Role Quick Actions */}
+      <section className="liquid-glass rounded-3xl p-4 sm:p-5">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <form action="/services" method="get" className="flex flex-1 items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                name="q"
+                placeholder={t('Search AC repair, plumbing, wiring...')}
+                aria-label={t('Search services...')}
+                className="min-h-[48px] w-full rounded-2xl border border-slate-200 bg-white/90 py-2.5 pl-10 pr-4 text-base text-slate-900 outline-none focus:border-[#006A4E] dark:border-slate-700 dark:bg-slate-950/85 dark:text-white"
+              />
             </div>
+            <button
+              type="submit"
+              className="btn-specular inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-2xl bg-[#006A4E] px-5 text-sm font-extrabold text-white shadow-sm hover:bg-[#00523C] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+            >
+              {t('Search')}
+            </button>
+          </form>
 
-            <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-[42px]">
-              {t('Book a trusted pro in minutes, without hassle.')}
-            </h1>
-
-            <p className="max-w-xl text-sm leading-relaxed text-slate-200 sm:text-base">
-              {t(
-                'Electricians, plumbers, AC technicians & cleaners across Dhaka with clear BDT pricing and instant mobile booking.'
-              )}
-            </p>
-
-            <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/book"
+              className="btn-specular inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-[#006A4E] to-[#10B981] px-4 text-xs font-extrabold text-white shadow-sm"
+            >
+              <span>📍 {t('Find Nearby Pro')}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+            {user && (
               <Link
-                href="/book"
-                className="btn-specular inline-flex min-h-[50px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#006A4E] to-[#10B981] px-6 py-3 text-sm font-extrabold text-white shadow-lg"
+                href={dashboardHref}
+                className="inline-flex min-h-[46px] items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 text-xs font-extrabold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               >
-                <span>📍 {t('Find Nearby Pro')}</span>
-                <ArrowRight className="h-4 w-4" />
+                {t('Open Dashboard')}
               </Link>
-              {user ? (
-                <Link
-                  href={dashboardHref}
-                  className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/20"
-                >
-                  <span>{t('Open Dashboard')}</span>
-                </Link>
-              ) : (
-                <Link
-                  href="/services"
-                  className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/20"
-                >
-                  <Sparkles className="h-4 w-4 text-amber-300" />
-                  <span>{t('Browse Services')}</span>
-                </Link>
-              )}
-            </div>
+            )}
           </div>
-
-          <div className="relative flex h-[210px] items-center justify-center rounded-3xl border border-white/10 bg-white/[0.04] p-2 sm:h-[250px] lg:col-span-5">
-            <BangladeshMapBackdrop className="h-full w-full max-w-[260px]" />
-          </div>
-        </div>
-
-        {/* Expanding Spotlight Cards inside the Hero Stage */}
-        <div className="relative z-10 mt-7 border-t border-white/15 pt-6">
-          <ExpandingHeroShowcase categories={categories} />
         </div>
       </section>
 

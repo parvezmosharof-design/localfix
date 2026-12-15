@@ -469,6 +469,37 @@ export const DICTIONARY: Record<string, string> = {
   'Why households trust LocalFix': 'কেন পরিবারগুলো LocalFix-কে বিশ্বাস করে',
   'Verified Dhaka technicians, upfront BDT pricing, and 4-digit Job Start PIN security.':
     'ঢাকার যাচাইকৃত টেকনিশিয়ান, স্বচ্ছ টাকা রেট ও ৪-অঙ্কের শুরুর পিন নিরাপত্তা।',
+
+  // Full-Bleed Animated Hero Cards Opening
+  'Explore Services': 'সার্ভিস দেখুন',
+  'Previous slide': 'আগের স্লাইড',
+  'Next slide': 'পরের স্লাইড',
+  'Search AC repair, plumbing, wiring...': 'এসি মেরামত, প্লাম্বিং বা ওয়্যারিং খুঁজুন...',
+  Search: 'খুঁজুন',
+  'AC REPAIR': 'এসি মেরামত',
+  'COOLING PROS': 'কুলিং বিশেষজ্ঞ',
+  'Master split & window AC servicing, coil wash, and leak-free gas refill across Gulshan & Banani.':
+    'গুলশান ও বনানীতে স্প্লিট ও উইন্ডো এসি সার্ভিসিং, কয়েল ওয়াশ এবং গ্যাস রিফিল সেবা।',
+  PLUMBING: 'প্লাম্বিং',
+  'PIPE EXPERTS': 'পাইপ ও কল মিস্ত্রি',
+  'Same-hour leak repair, drain unblocking, and overhead water tank cleaning in Dhanmondi.':
+    'ধানমন্ডিতে দ্রুত পাইপ লিক মেরামত, ড্রেন পরিষ্কার ও ওয়াটার ট্যাংক ওয়াশ।',
+  ELECTRICAL: 'ইলেকট্রিক্যাল',
+  'SAFE WIRING': 'নিরাপদ ওয়্যারিং',
+  'Licensed breaker panel repair, ceiling fan setup, and inverter diagnostics across Uttara.':
+    'উত্তরায় দক্ষ ইলেকট্রিশিয়ান দিয়ে ব্রেকার প্যানেল, ফ্যান ইনস্টল ও ওয়্যারিং মেরামত।',
+  'HOME PAINTING': 'হোম পেইন্টিং',
+  'FRESH WALLS': 'নতুনের মতো দেয়াল',
+  'Dust-free wall putty, damp sealing, and smooth interior colour coats across Mirpur.':
+    'মিরপুরে ড্যাম্প ট্রিটমেন্ট, ওয়াল পুটি ও ঝকঝকে ইন্টারিয়র পেইন্টিং সেবা।',
+  CARPENTRY: 'কার্পেন্ট্রি',
+  WOODCRAFT: 'কাঠ ও ফার্নিচার কাজ',
+  'Precision door locks, wardrobe hinges, bed framing, and custom woodwork repair in Banani.':
+    'বনানীতে দরজার লক, আলমারির কব্জা, খাট ও ফার্নিচারের নিখুঁত কাঠের কাজ।',
+  'DEEP CLEANING': 'ডিপ ক্লিনিং',
+  'SPOTLESS HOME': 'ঝকঝকে ঘরবাড়ি',
+  'Background-checked crews for kitchen degreasing, bathroom sanitizing, and move-in deep clean.':
+    'মোহাম্মদপুরে রান্নাঘর, বাথরুম স্যানিটাইজিং ও সম্পূর্ণ বাসার ডিপ ক্লিনিং টিম।',
 };
 
 export function translate(key: string, lang: Lang): string {
