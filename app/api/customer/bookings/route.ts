@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
 import { dbQuery, ensureCoreExtensions } from '@/lib/db';
+import { toDatePart, toIsoStringSafe, toNullableIsoString, toTimePart } from '@/lib/validation';
 import type { BookingStatus, PaymentStatus } from '@/lib/schema-types';
 
 interface CustomerBookingRow {
@@ -129,8 +130,8 @@ export async function GET(req: NextRequest) {
         id: row.id,
         providerId: row.provider_id,
         serviceId: row.service_id,
-        bookingDate: row.booking_date,
-        bookingTime: row.booking_time.slice(0, 5),
+        bookingDate: toDatePart(row.booking_date),
+        bookingTime: toTimePart(row.booking_time),
         address: row.address,
         problemDescription: row.problem_description,
         estimatedPrice: Number(row.estimated_price) || 0,
@@ -140,11 +141,11 @@ export async function GET(req: NextRequest) {
         isUrgent: Boolean(row.is_urgent),
         providerNote: row.provider_note,
         cancelReason: row.cancel_reason,
-        createdAt: row.created_at,
-        acceptedAt: row.accepted_at,
-        startedAt: row.started_at,
-        completedAt: row.completed_at,
-        cancelledAt: row.cancelled_at,
+        createdAt: toIsoStringSafe(row.created_at),
+        acceptedAt: toNullableIsoString(row.accepted_at),
+        startedAt: toNullableIsoString(row.started_at),
+        completedAt: toNullableIsoString(row.completed_at),
+        cancelledAt: toNullableIsoString(row.cancelled_at),
         serviceName: row.service_name,
         categoryName: row.category_name,
         serviceIcon: row.service_icon || '🔧',

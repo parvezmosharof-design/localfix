@@ -405,6 +405,13 @@ export const DICTIONARY: Record<string, string> = {
   'Platform Fee': 'প্ল্যাটফর্ম ফি',
   '10% included': '১০% অন্তর্ভুক্ত',
   'Total Paid': 'মোট পরিশোধিত',
+
+  // Error boundary recovery card
+  'Something went wrong': 'কিছু একটা সমস্যা হয়েছে',
+  'A temporary connection issue occurred. Please try again.':
+    'সাময়িক সংযোগ সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
+  'Try again': 'আবার চেষ্টা করুন',
+  'Back to Home': 'হোমে ফিরে যান',
 };
 
 export function translate(key: string, lang: Lang): string {

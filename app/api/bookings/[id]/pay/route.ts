@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
 import { ensureCoreExtensions, withTransaction } from '@/lib/db';
-import { parsePositiveIntId } from '@/lib/validation';
+import { parsePositiveIntId, toIsoStringSafe } from '@/lib/validation';
 import type { BookingStatus, PaymentStatus } from '@/lib/schema-types';
 
 type DemoPayMethod = 'cash' | 'bkash' | 'nagad';
@@ -161,7 +161,7 @@ export async function POST(
           amount: Number(saved.amount) || amount,
           transactionRef: saved.transaction_ref,
           status: saved.status,
-          createdAt: saved.created_at,
+          createdAt: toIsoStringSafe(saved.created_at),
         },
       };
     });

@@ -8,6 +8,7 @@ import { dashboardPathForRole, getVerifiedActiveUser } from '@/lib/auth';
 import { dbQuery } from '@/lib/db';
 import { haversineKm, resolveProviderCoords, toFiniteCoord } from '@/lib/locations';
 import { getOrCreateProviderProfile } from '@/lib/provider-helpers';
+import { toDatePart, toTimePart } from '@/lib/validation';
 import type { BookingStatus } from '@/lib/schema-types';
 
 export const dynamic = 'force-dynamic';
@@ -109,8 +110,8 @@ export default async function ProviderBookingsPage({
       const bLng = toFiniteCoord(r.longitude, -180, 180);
       return {
         id: r.id,
-        bookingDate: r.booking_date,
-        bookingTime: r.booking_time.slice(0, 5),
+        bookingDate: toDatePart(r.booking_date),
+        bookingTime: toTimePart(r.booking_time),
         address: r.address,
         problemDescription: r.problem_description,
         problemPhotoUrl: r.problem_photo_url ?? null,

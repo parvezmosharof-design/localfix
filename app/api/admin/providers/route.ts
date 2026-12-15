@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
 import { dbQuery, ensureCoreExtensions } from '@/lib/db';
+import { toIsoStringSafe } from '@/lib/validation';
 import type { VerificationStatus } from '@/lib/schema-types';
 
 export async function GET(req: NextRequest) {
@@ -115,7 +116,7 @@ export async function GET(req: NextRequest) {
         serviceCount: Number(p.service_count) || 0,
         completedJobs: Number(p.completed_jobs) || 0,
         avgRating: Math.round((Number(p.avg_rating) || 0) * 10) / 10,
-        createdAt: p.created_at,
+        createdAt: toIsoStringSafe(p.created_at),
       })),
     });
   } catch (err) {

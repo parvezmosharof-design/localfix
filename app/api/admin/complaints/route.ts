@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
 import { dbQuery } from '@/lib/db';
+import { toIsoStringSafe, toNullableIsoString } from '@/lib/validation';
 import type { ComplaintStatus, PaymentStatus } from '@/lib/schema-types';
 
 export async function GET(req: NextRequest) {
@@ -74,8 +75,8 @@ export async function GET(req: NextRequest) {
         message: c.message,
         status: c.status,
         adminResponse: c.admin_response,
-        resolvedAt: c.resolved_at,
-        createdAt: c.created_at,
+        resolvedAt: toNullableIsoString(c.resolved_at),
+        createdAt: toIsoStringSafe(c.created_at),
         reporterName: c.reporter_name,
         reporterEmail: c.reporter_email,
         reporterRole: c.reporter_role,

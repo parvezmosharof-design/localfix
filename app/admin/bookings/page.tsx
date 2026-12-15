@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { AdminBookingsClient, type AdminBookingItem } from '@/components/AdminBookingsClient';
 import { dashboardPathForRole, getVerifiedActiveUser } from '@/lib/auth';
 import { dbQuery } from '@/lib/db';
+import { toDatePart, toTimePart } from '@/lib/validation';
 import type { BookingStatus, PaymentStatus } from '@/lib/schema-types';
 
 export const dynamic = 'force-dynamic';
@@ -50,8 +51,8 @@ export default async function AdminBookingsPage() {
 
     bookings = res.rows.map((r) => ({
       id: r.id,
-      bookingDate: r.booking_date,
-      bookingTime: r.booking_time.slice(0, 5),
+      bookingDate: toDatePart(r.booking_date),
+      bookingTime: toTimePart(r.booking_time),
       address: r.address,
       estimatedPrice: Number(r.estimated_price) || 0,
       status: r.status,

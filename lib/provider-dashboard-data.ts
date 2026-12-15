@@ -1,6 +1,7 @@
 import { dbQuery } from './db';
 import { haversineKm, resolveProviderCoords, toFiniteCoord } from './locations';
 import { getOrCreateProviderProfile } from './provider-helpers';
+import { toDatePart, toTimePart } from './validation';
 import type { BookingStatus, VerificationStatus } from './schema-types';
 
 export interface ProviderJobCardItem {
@@ -236,8 +237,8 @@ export async function fetchProviderDashboardData(userId: number): Promise<Provid
     const bLng = toFiniteCoord(r.longitude, -180, 180);
     return {
       id: r.id,
-      bookingDate: r.booking_date,
-      bookingTime: r.booking_time.slice(0, 5),
+      bookingDate: toDatePart(r.booking_date),
+      bookingTime: toTimePart(r.booking_time),
       address: r.address,
       problemDescription: r.problem_description,
       problemPhotoUrl: r.problem_photo_url ?? null,
@@ -302,7 +303,7 @@ export async function fetchProviderDashboardData(userId: number): Promise<Provid
           id: row.id,
           serviceName: row.service_name,
           serviceIcon: row.service_icon || '🔧',
-          completedDate: row.completed_date,
+          completedDate: toDatePart(row.completed_date),
           grossAmount: split.gross,
           commissionAmount: split.commission,
           netAmount: split.net,

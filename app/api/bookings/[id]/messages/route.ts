@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
 import { dbQuery } from '@/lib/db';
-import { parsePositiveIntId } from '@/lib/validation';
+import { parsePositiveIntId, toIsoStringSafe } from '@/lib/validation';
 
 interface BookingPartyRow {
   id: number;
@@ -90,7 +90,7 @@ export async function GET(
         senderName: m.sender_name,
         senderRole: m.sender_role,
         message: m.message,
-        createdAt: m.created_at,
+        createdAt: toIsoStringSafe(m.created_at),
       })),
     });
   } catch (err) {
@@ -176,7 +176,7 @@ export async function POST(
           senderName: user.name,
           senderRole: user.role,
           message: created.message,
-          createdAt: created.created_at,
+          createdAt: toIsoStringSafe(created.created_at),
         },
       },
       { status: 201 }

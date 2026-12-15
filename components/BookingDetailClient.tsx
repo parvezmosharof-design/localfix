@@ -27,6 +27,7 @@ import { ProblemPhotoPreview } from './ProblemPhotoPreview';
 import { StartJobPinModal } from './StartJobPinModal';
 import { UserAvatar } from './UserAvatar';
 import type { BookingDetailModel, BookingMessageItem } from '@/lib/booking-detail-data';
+import { toDatePart, toTimePart } from '@/lib/validation';
 import type { UserRole } from '@/lib/schema-types';
 
 export type { BookingDetailModel, BookingMessageItem };
@@ -408,11 +409,10 @@ export function BookingDetailClient({
     viewerRole === 'provider' ? QUICK_REPLIES.provider[lang] : QUICK_REPLIES.customer[lang];
   const isChatOpenForQuickReply =
     canChat && booking.status !== 'cancelled' && booking.status !== 'rejected';
-  const receiptDateLabel = (
-    booking.payment?.createdAt ??
-    booking.completedAt ??
-    booking.bookingDate
-  ).slice(0, 10);
+  const receiptDateLabel =
+    toDatePart(booking.payment?.createdAt) ||
+    toDatePart(booking.completedAt) ||
+    toDatePart(booking.bookingDate);
 
   return (
     <div className="space-y-5">
@@ -440,7 +440,7 @@ export function BookingDetailClient({
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-slate-500 dark:text-slate-400">
                 <span className="inline-flex items-center gap-1">
                   <Calendar className="h-3.5 w-3.5" />
-                  {booking.bookingDate} · {booking.bookingTime}
+                  {toDatePart(booking.bookingDate)} · {toTimePart(booking.bookingTime)}
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <MapPin className="h-3.5 w-3.5" />

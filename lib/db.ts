@@ -2,7 +2,7 @@ import { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
 
 declare global {
   var __localfixPgPool: Pool | undefined;
-  var __localfixCoreExtPromise: Promise<void> | undefined;
+  var __localfixCoreExtPromise: Promise<void> | null | undefined;
 }
 
 interface ResolvedDbConfig {
@@ -81,9 +81,10 @@ export function getPool(): Pool {
     const cfg = buildDbConfig();
     global.__localfixPgPool = new Pool({
       ...cfg,
-      max: 5,
-      idleTimeoutMillis: 20_000,
+      max: 2,
+      idleTimeoutMillis: 5_000,
       connectionTimeoutMillis: 10_000,
+      allowExitOnIdle: true,
     });
   }
   return global.__localfixPgPool;
@@ -162,7 +163,7 @@ export async function ensureCoreExtensions(): Promise<void> {
       )
       .then(() => undefined)
       .catch((err) => {
-        global.__localfixCoreExtPromise = undefined;
+        global.__localfixCoreExtPromise = null;
         console.warn('[LocalFix v2] ensureCoreExtensions warning:', err);
       });
   }

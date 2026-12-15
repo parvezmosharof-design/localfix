@@ -1,4 +1,5 @@
 import { dbQuery, ensureCoreExtensions } from './db';
+import { toDatePart, toTimePart } from './validation';
 import type { BookingStatus, ComplaintStatus, PaymentStatus, VerificationStatus } from './schema-types';
 
 export interface AdminProviderReviewItem {
@@ -343,8 +344,8 @@ export async function fetchAdminOverviewData(): Promise<AdminOverviewData> {
     })),
     latestBookings: bookingsRes.rows.map((b) => ({
       id: b.id,
-      bookingDate: b.booking_date,
-      bookingTime: b.booking_time.slice(0, 5),
+      bookingDate: toDatePart(b.booking_date),
+      bookingTime: toTimePart(b.booking_time),
       estimatedPrice: Number(b.estimated_price) || 0,
       status: b.status,
       paymentStatus: b.payment_status,

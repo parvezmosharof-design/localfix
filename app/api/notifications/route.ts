@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
 import { dbQuery } from '@/lib/db';
-import { parsePositiveIntId } from '@/lib/validation';
+import { parsePositiveIntId, toIsoStringSafe } from '@/lib/validation';
 
 interface NotificationApiRow {
   id: number;
@@ -66,7 +66,7 @@ export async function GET() {
         link: normalizeNotificationLink(n.link),
         kind: n.kind,
         isRead: n.is_read === 1,
-        createdAt: n.created_at,
+        createdAt: toIsoStringSafe(n.created_at),
       })),
     });
   } catch (err) {

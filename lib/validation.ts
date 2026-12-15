@@ -99,3 +99,27 @@ export function validateOptionalImageDataUrl(
   }
   return { ok: true, value: trimmed };
 }
+
+/**
+ * Converts unknown values (including PostgreSQL `Date` objects passed across RSC)
+ * safely into ISO-8601 strings without throwing `.slice is not a function`.
+ */
+export function toIsoStringSafe(value: unknown): string {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? '' : value.toISOString();
+  }
+  return typeof value === 'string' ? value : '';
+}
+
+export function toNullableIsoString(value: unknown): string | null {
+  const iso = toIsoStringSafe(value);
+  return iso !== '' ? iso : null;
+}
+
+export function toDatePart(value: unknown): string {
+  return toIsoStringSafe(value).slice(0, 10);
+}
+
+export function toTimePart(value: unknown): string {
+  return typeof value === 'string' ? value.slice(0, 5) : '';
+}

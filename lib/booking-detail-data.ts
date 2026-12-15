@@ -1,6 +1,12 @@
 import crypto from 'crypto';
 import { dbQuery, ensureCoreExtensions } from './db';
 import { DHAKA_CENTER, haversineKm, resolveProviderCoords, toFiniteCoord } from './locations';
+import {
+  toDatePart,
+  toIsoStringSafe,
+  toNullableIsoString,
+  toTimePart,
+} from './validation';
 import type {
   BookingStatus,
   ComplaintStatus,
@@ -347,23 +353,23 @@ export async function fetchBookingDetail(
       id: row.id,
       status: row.status,
       paymentStatus: row.payment_status,
-      bookingDate: row.booking_date,
-      bookingTime: row.booking_time.slice(0, 5),
+      bookingDate: toDatePart(row.booking_date),
+      bookingTime: toTimePart(row.booking_time),
       address: row.address,
       problemDescription: row.problem_description,
       problemPhotoUrl: row.problem_photo_url ?? null,
       isUrgent: Boolean(row.is_urgent),
       startOtp: visibleStartOtp,
       requiresOtp: Boolean(effectiveStartOtp),
-      otpVerifiedAt: row.otp_verified_at,
+      otpVerifiedAt: toNullableIsoString(row.otp_verified_at),
       estimatedPrice: Number(row.estimated_price) || 0,
       providerNote: row.provider_note,
       cancelReason: row.cancel_reason,
-      createdAt: row.created_at,
-      acceptedAt: row.accepted_at,
-      startedAt: row.started_at,
-      completedAt: row.completed_at,
-      cancelledAt: row.cancelled_at,
+      createdAt: toIsoStringSafe(row.created_at),
+      acceptedAt: toNullableIsoString(row.accepted_at),
+      startedAt: toNullableIsoString(row.started_at),
+      completedAt: toNullableIsoString(row.completed_at),
+      cancelledAt: toNullableIsoString(row.cancelled_at),
       service: {
         id: row.service_id,
         name: row.service_name,
@@ -408,7 +414,7 @@ export async function fetchBookingDetail(
             amount: Number(row.payment_amount) || 0,
             transactionRef: row.payment_tx_ref,
             status: row.payment_record_status,
-            createdAt: row.payment_created_at,
+            createdAt: toNullableIsoString(row.payment_created_at),
           }
         : null,
       review: row.review_id
@@ -416,7 +422,7 @@ export async function fetchBookingDetail(
             id: row.review_id,
             rating: row.review_rating ?? 5,
             comment: row.review_comment,
-            createdAt: row.review_created_at,
+            createdAt: toNullableIsoString(row.review_created_at),
           }
         : null,
       complaints: complaintsRes.rows.map((c) => ({
@@ -433,7 +439,7 @@ export async function fetchBookingDetail(
       senderName: m.sender_name,
       senderRole: m.sender_role,
       message: m.message,
-      createdAt: m.created_at,
+      createdAt: toIsoStringSafe(m.created_at),
     })),
   };
 }

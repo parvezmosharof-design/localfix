@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { Loader2, RefreshCw } from 'lucide-react';
 import { useAppPreferences } from './AppProviders';
 import { DEMO_ACCOUNTS, loginWithCredentials, type DemoAccountSpec } from '@/lib/demo-accounts';
@@ -18,7 +17,6 @@ export function DemoRoleSwitcher({
   compact?: boolean;
   onSwitched?: () => void;
 }) {
-  const router = useRouter();
   const { t } = useAppPreferences();
   const [switchingRole, setSwitchingRole] = useState<UserRole | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
@@ -36,10 +34,8 @@ export function DemoRoleSwitcher({
     }
 
     onSwitched?.();
-    const destination = result.redirectTo || account.targetPath;
-    router.push(destination);
-    router.refresh();
-    setSwitchingRole(null);
+    const targetPath = result.redirectTo || account.targetPath;
+    window.location.assign(targetPath);
   }
 
   return (
