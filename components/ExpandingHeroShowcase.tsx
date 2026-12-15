@@ -150,9 +150,139 @@ const HERO_SLIDES: HeroSlideSpec[] = [
   },
 ];
 
-function SlideSceneArtwork({ slide }: { slide: HeroSlideSpec }) {
+function ServiceBadgeIcon({ kind }: { kind: HeroSlideSpec['sceneKind'] }) {
+  switch (kind) {
+    case 'ac':
+      return (
+        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 2v20M4.93 4.93l14.14 14.14M2 12h20M4.93 19.07L19.07 4.93" />
+        </svg>
+      );
+    case 'plumbing':
+      return <Wrench className="h-4 w-4" aria-hidden="true" />;
+    case 'electrical':
+      return (
+        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true">
+          <path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z" />
+        </svg>
+      );
+    case 'painting':
+      return (
+        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="14" height="6" rx="2" />
+          <path d="M17 6h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-7v3" />
+          <rect x="10" y="15" width="4" height="6" rx="1" />
+        </svg>
+      );
+    case 'carpentry':
+      return (
+        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M14 6l-9 9 3 3 9-9" />
+          <path d="M15 3l6 6-3 3-6-6z" />
+        </svg>
+      );
+    case 'cleaning':
+      return <Sparkles className="h-4 w-4" aria-hidden="true" />;
+  }
+}
+
+function SlideSceneArtwork({
+  slide,
+  variant = 'hero',
+}: {
+  slide: HeroSlideSpec;
+  variant?: 'hero' | 'card';
+}) {
+  const gradId = `sky-${variant}-${slide.id}`;
+
+  if (variant === 'card') {
+    return (
+      <div className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${slide.bgGradient}`}>
+        {/* Centered Atmospheric Glow for Narrow Portrait Card */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{
+            background: `radial-gradient(circle at 50% 34%, ${slide.glowHex}, transparent 66%)`,
+          }}
+        />
+
+        <svg
+          viewBox="0 0 320 420"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 h-full w-full"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id={gradId} x1="0" y1="0" x2="0.8" y2="1">
+              <stop offset="0%" stopColor={slide.accentHex} stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#020617" stopOpacity="0.06" />
+            </linearGradient>
+          </defs>
+
+          {/* Balanced Centered Halo Rings */}
+          <circle cx="160" cy="148" r="96" fill={`url(#${gradId})`} />
+          <circle
+            cx="160"
+            cy="148"
+            r="68"
+            stroke={slide.accentHex}
+            strokeOpacity="0.32"
+            strokeWidth="1.5"
+            strokeDasharray="5 6"
+            fill="none"
+          />
+
+          {/* Soft Centered Service Silhouette (low opacity so text stays razor sharp) */}
+          {slide.sceneKind === 'ac' && (
+            <g transform="translate(88 106)" opacity="0.32">
+              <rect x="6" y="8" width="132" height="48" rx="12" fill="white" fillOpacity="0.25" stroke={slide.accentHex} strokeWidth="2.5" />
+              <line x1="22" y1="40" x2="122" y2="40" stroke="white" strokeWidth="2.5" strokeLinecap="round" />
+              <path d="M40 68 Q46 84 40 98 M72 68 Q78 86 72 100 M104 68 Q110 84 104 98" stroke="#A5F3FC" strokeWidth="3" strokeLinecap="round" fill="none" />
+            </g>
+          )}
+          {slide.sceneKind === 'plumbing' && (
+            <g transform="translate(96 104)" opacity="0.32">
+              <path d="M18 68 H84 C104 68 112 56 112 36 V14" stroke={slide.accentHex} strokeWidth="14" strokeLinecap="round" fill="none" />
+              <circle cx="112" cy="14" r="14" fill="white" fillOpacity="0.3" stroke="#A7F3D0" strokeWidth="2" />
+            </g>
+          )}
+          {slide.sceneKind === 'electrical' && (
+            <g transform="translate(106 96)" opacity="0.34">
+              <path d="M62 8 L28 56 H54 L44 100 L86 48 H58 Z" fill="#FDE68A" stroke={slide.accentHex} strokeWidth="2.5" strokeLinejoin="round" />
+            </g>
+          )}
+          {slide.sceneKind === 'painting' && (
+            <g transform="translate(96 102)" opacity="0.32">
+              <rect x="14" y="10" width="84" height="32" rx="10" fill="white" fillOpacity="0.32" stroke="#FDA4AF" strokeWidth="2.5" />
+              <path d="M98 26 H114 V54 L64 68 V96" stroke="white" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            </g>
+          )}
+          {slide.sceneKind === 'carpentry' && (
+            <g transform="translate(92 102)" opacity="0.32">
+              <rect x="18" y="16" width="100" height="24" rx="7" fill="white" fillOpacity="0.28" stroke="#FDE68A" strokeWidth="2.5" />
+              <path d="M68 40 V106 M34 74 H102" stroke="#FBBF24" strokeWidth="8" strokeLinecap="round" />
+            </g>
+          )}
+          {slide.sceneKind === 'cleaning' && (
+            <g transform="translate(104 94)" opacity="0.34">
+              <path d="M56 12 L68 46 L102 58 L68 70 L56 104 L44 70 L10 58 L44 46 Z" fill="#6EE7B7" stroke="#A7F3D0" strokeWidth="2.5" strokeLinejoin="round" />
+            </g>
+          )}
+
+          {/* Subtle Bottom Dhaka Cityscape Silhouette */}
+          <path
+            d="M0 340 L0 302 L32 302 L32 276 L70 276 L70 310 L108 310 L108 262 L152 262 L152 298 L194 298 L194 252 L240 252 L240 294 L282 294 L282 272 L320 272 L320 420 L0 420 Z"
+            fill="#020617"
+            fillOpacity="0.48"
+          />
+        </svg>
+      </div>
+    );
+  }
+
   return (
-    <div className={`relative h-full w-full bg-gradient-to-br ${slide.bgGradient}`}>
+    <div className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${slide.bgGradient}`}>
       {/* Atmospheric Radial Light Pool */}
       <div
         aria-hidden="true"
@@ -170,14 +300,14 @@ function SlideSceneArtwork({ slide }: { slide: HeroSlideSpec }) {
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id={`sky-${slide.id}`} x1="0" y1="0" x2="1" y2="1">
+          <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor={slide.accentHex} stopOpacity="0.22" />
             <stop offset="100%" stopColor="#020617" stopOpacity="0.05" />
           </linearGradient>
         </defs>
 
         {/* Subtle geometric glow rings */}
-        <circle cx="880" cy="210" r="240" fill={`url(#sky-${slide.id})`} />
+        <circle cx="880" cy="210" r="240" fill={`url(#${gradId})`} />
         <circle
           cx="880"
           cy="210"
@@ -654,7 +784,7 @@ export function ExpandingHeroShowcase({
       {/* Main Hero Content Layer */}
       <div className="relative z-30 flex min-h-[585px] flex-col justify-between gap-8 p-6 pt-8 sm:min-h-[590px] sm:p-9 lg:min-h-[600px] lg:flex-row lg:items-end lg:p-11">
         {/* Left: Staggered Masked Editorial Content */}
-        <div className="flex max-w-xl flex-col justify-end space-y-4 lg:max-w-[430px] lg:pb-3 xl:max-w-[460px]">
+        <div className="flex max-w-xl flex-col justify-end space-y-4 lg:max-w-[400px] lg:pb-3 xl:max-w-[396px]">
           {/* Top Accent Bar & Live Location Eyebrow */}
           <div className="space-y-3">
             <div className="flex items-center gap-2.5">
@@ -761,7 +891,7 @@ export function ExpandingHeroShowcase({
           onBlurCapture={() => setPaused(false)}
         >
           {/* Floating Rounded Portrait Cards Deck (order[1..4] visible, slot 5 off-edge buffer) */}
-          <div className="w-full overflow-hidden sm:max-w-[548px] lg:w-[492px] lg:max-w-none xl:w-[604px]">
+          <div className="w-full overflow-hidden sm:max-w-[588px] lg:w-[500px] lg:max-w-none xl:w-[656px]">
             <div
               className="flex gap-3 py-2"
               style={{
@@ -777,6 +907,7 @@ export function ExpandingHeroShowcase({
                 const slide = HERO_SLIDES[slideIdx];
                 if (!slide) return null;
 
+                const cardMeta = resolveSlideMeta(slide);
                 const isHidden = hiddenDeckSlot === slot;
                 const isOffscreenTail = slot === 5;
 
@@ -790,30 +921,33 @@ export function ExpandingHeroShowcase({
                     aria-hidden={isOffscreenTail || undefined}
                     tabIndex={isOffscreenTail ? -1 : 0}
                     onClick={() => advanceToDeckSlot(slot)}
-                    className={`group relative h-[154px] w-[106px] shrink-0 overflow-hidden rounded-2xl border border-white/25 text-left shadow-xl transition duration-300 hover:-translate-y-1.5 hover:border-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-300 sm:h-[186px] sm:w-[128px] lg:h-[168px] lg:w-[114px] xl:h-[210px] xl:w-[142px] ${
+                    className={`group relative h-[178px] w-[122px] shrink-0 overflow-hidden rounded-2xl border border-white/20 text-left shadow-2xl transition duration-300 hover:-translate-y-1.5 hover:border-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-300 sm:h-[200px] sm:w-[138px] lg:h-[172px] lg:w-[116px] xl:h-[225px] xl:w-[155px] ${
                       cycleKey === 0 ? 'hero-deck-enter' : ''
                     } ${isHidden ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
                   >
-                    <SlideSceneArtwork slide={slide} />
+                    <SlideSceneArtwork slide={slide} variant="card" />
 
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent"
-                    />
-
-                    <div className="relative z-10 flex h-full flex-col justify-between p-2.5 sm:p-3">
-                      <span className="inline-flex w-fit items-center gap-1 rounded-full bg-black/35 px-2 py-0.5 text-[9px] font-bold text-white backdrop-blur-xs sm:text-[10px]">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#F42A41]" />
-                        <span>{t(slide.areaKey)}</span>
+                    {/* Top Row: Frosted Service Icon Badge + Price Pill */}
+                    <div className="relative z-20 flex items-center justify-between gap-1.5 p-2.5 sm:p-3">
+                      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-sm sm:h-8 sm:w-8">
+                        <ServiceBadgeIcon kind={slide.sceneKind} />
                       </span>
+                      <span className="rounded-full border border-white/15 bg-black/35 px-2 py-0.5 text-[10px] font-semibold text-white/95 backdrop-blur-sm">
+                        ৳{Math.round(cardMeta.minPrice)}+
+                      </span>
+                    </div>
 
-                      <div>
-                        <div className="text-[10px] font-semibold text-emerald-200">
-                          ৳{slide.fallbackPrice}+
-                        </div>
-                        <div className="text-xs font-extrabold uppercase leading-tight tracking-tight text-white sm:text-sm">
-                          {t(slide.deckTitleKey)}
-                        </div>
+                    {/* Bottom Caption Overlay */}
+                    <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/65 to-transparent p-3 pt-12 text-left sm:p-3.5">
+                      <div className="mb-1.5 h-0.5 w-5 rounded-full bg-amber-400" />
+                      <div className="truncate text-[10px] font-semibold tracking-wide text-emerald-300">
+                        {lang === 'bn' ? slide.eyebrowBn : slide.eyebrowEn}
+                      </div>
+                      <div className="mt-0.5 line-clamp-2 text-xs font-extrabold leading-tight text-white drop-shadow-sm sm:text-sm">
+                        {t(slide.headlineLine1Key)}
+                      </div>
+                      <div className="mt-0.5 truncate text-[10px] font-medium text-white/80 sm:text-[11px]">
+                        {t(slide.headlineLine2Key)}
                       </div>
                     </div>
                   </button>
@@ -823,13 +957,13 @@ export function ExpandingHeroShowcase({
           </div>
 
           {/* Controls Bar: Circular Prev/Next Buttons + Progress Track + Rolling Slide Number */}
-          <div className="flex w-full items-center gap-3 sm:max-w-[548px] lg:w-[492px] lg:max-w-none xl:w-[604px]">
+          <div className="flex w-full items-center gap-3 sm:max-w-[588px] lg:w-[500px] lg:max-w-none xl:w-[656px]">
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handlePrev}
                 aria-label={t('Previous slide')}
-                className="liquid-glass inline-flex h-11 w-11 items-center justify-center rounded-full border-white/30 bg-white/10 text-white transition hover:bg-white/25"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-slate-950/60 text-white shadow-lg backdrop-blur-md transition-all hover:bg-slate-950/85"
               >
                 <ArrowLeft className="h-4 w-4" />
               </button>
@@ -837,7 +971,7 @@ export function ExpandingHeroShowcase({
                 type="button"
                 onClick={() => advanceToDeckSlot(1)}
                 aria-label={t('Next slide')}
-                className="liquid-glass inline-flex h-11 w-11 items-center justify-center rounded-full border-white/30 bg-white/10 text-white transition hover:bg-white/25"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-slate-950/60 text-white shadow-lg backdrop-blur-md transition-all hover:bg-slate-950/85"
               >
                 <ArrowRight className="h-4 w-4" />
               </button>
