@@ -9,6 +9,9 @@ export interface ProviderJobCardItem {
   bookingTime: string;
   address: string;
   problemDescription: string | null;
+  problemPhotoUrl: string | null;
+  isUrgent: boolean;
+  requiresOtp: boolean;
   estimatedPrice: number;
   status: BookingStatus;
   serviceId: number;
@@ -77,6 +80,9 @@ interface DbJobRow {
   latitude: string | null;
   longitude: string | null;
   problem_description: string | null;
+  problem_photo_url: string | null;
+  is_urgent: boolean;
+  requires_otp: boolean;
   estimated_price: string;
   status: BookingStatus;
   service_id: number;
@@ -174,6 +180,9 @@ export async function fetchProviderDashboardData(userId: number): Promise<Provid
               b.latitude,
               b.longitude,
               b.problem_description,
+              b.problem_photo_url,
+              COALESCE(b.is_urgent, FALSE) AS is_urgent,
+              COALESCE(b.start_otp, '') <> '' AS requires_otp,
               b.estimated_price,
               b.status,
               b.service_id,
@@ -199,6 +208,9 @@ export async function fetchProviderDashboardData(userId: number): Promise<Provid
               b.latitude,
               b.longitude,
               b.problem_description,
+              b.problem_photo_url,
+              COALESCE(b.is_urgent, FALSE) AS is_urgent,
+              COALESCE(b.start_otp, '') <> '' AS requires_otp,
               b.estimated_price,
               b.status,
               b.service_id,
@@ -228,6 +240,9 @@ export async function fetchProviderDashboardData(userId: number): Promise<Provid
       bookingTime: r.booking_time.slice(0, 5),
       address: r.address,
       problemDescription: r.problem_description,
+      problemPhotoUrl: r.problem_photo_url ?? null,
+      isUrgent: Boolean(r.is_urgent),
+      requiresOtp: Boolean(r.requires_otp),
       estimatedPrice: Number(r.estimated_price) || 0,
       status: r.status,
       serviceId: r.service_id,

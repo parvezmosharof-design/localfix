@@ -5,93 +5,69 @@ import Link from 'next/link';
 import {
   AlertCircle,
   AlertTriangle,
+  Banknote,
   Calendar,
   CheckCircle2,
+  KeyRound,
   Loader2,
   MapPin,
   MessageCircle,
   Phone,
+  Printer,
   Receipt,
   Send,
   ShieldCheck,
+  Smartphone,
   Star,
 } from 'lucide-react';
 import { useAppPreferences } from './AppProviders';
 import { BookingStepper } from './BookingStepper';
 import { BookingTrackingMapDynamic } from './BookingTrackingMapDynamic';
+import { ProblemPhotoPreview } from './ProblemPhotoPreview';
+import { StartJobPinModal } from './StartJobPinModal';
 import { UserAvatar } from './UserAvatar';
-import type { BookingStatus, ComplaintStatus, PaymentStatus, UserRole } from '@/lib/schema-types';
+import type { BookingDetailModel, BookingMessageItem } from '@/lib/booking-detail-data';
+import type { UserRole } from '@/lib/schema-types';
 
-export interface BookingMessageItem {
-  id: number;
-  senderId: number;
-  senderName: string;
-  senderRole: string;
-  message: string;
-  createdAt: string;
-}
+export type { BookingDetailModel, BookingMessageItem };
 
-export interface BookingDetailModel {
-  id: number;
-  status: BookingStatus;
-  paymentStatus: PaymentStatus;
-  bookingDate: string;
-  bookingTime: string;
-  address: string;
-  problemDescription: string | null;
-  estimatedPrice: number;
-  providerNote: string | null;
-  cancelReason: string | null;
-  service: {
-    id: number;
-    name: string;
-    durationMinutes: number;
-    categoryName: string;
-    icon: string;
-  };
-  customer: {
-    id: number;
-    name: string;
-    phone: string | null;
-    avatarUrl?: string | null;
-    lat: number;
-    lng: number;
-  };
+const QUICK_REPLIES: Record<'provider' | 'customer', { bn: string[]; en: string[] }> = {
   provider: {
-    id: number;
-    userId: number;
-    name: string;
-    phone: string | null;
-    avatarUrl?: string | null;
-    area: string;
-    isOnline: boolean;
-    experienceYears?: number;
-    certificateTitle?: string | null;
-    completedCount?: number;
-    isSkillVerified?: boolean;
-    lat: number;
-    lng: number;
-  };
-  distanceKm: number;
-  payment: {
-    invoiceNo: string;
-    method: string | null;
-    amount: number;
-    transactionRef: string | null;
-    status: string | null;
-  } | null;
-  review: {
-    id: number;
-    rating: number;
-    comment: string | null;
-  } | null;
-  complaints: Array<{
-    id: number;
-    subject: string;
-    message: string;
-    status: ComplaintStatus;
-    adminResponse: string | null;
-  }>;
+    bn: [
+      'আমি রওনা দিয়েছি',
+      '১০ মিনিটে পৌঁছাবো',
+      'বাসার গেটে আছি',
+      'লোকেশনটা একটু বুঝিয়ে বলুন',
+    ],
+    en: [
+      'I am on the way',
+      'Arriving in 10 mins',
+      'At the main gate',
+      'Please share exact landmark',
+    ],
+  },
+  customer: {
+    bn: [
+      'বাসায় আছি, চলে আসুন',
+      'কতক্ষণ লাগবে?',
+      'গেটে এসে কল দিন',
+      'কাজ সুন্দর হয়েছে, ধন্যবাদ',
+    ],
+    en: [
+      'I am home, please come',
+      'How long will it take?',
+      'Call me at the gate',
+      'Great work, thank you!',
+    ],
+  },
+};
+
+function formatMethodLabel(method: string | null | undefined): string {
+  const normalized = (method ?? 'cash').trim().toLowerCase();
+  if (normalized === 'bkash') return 'bKash';
+  if (normalized === 'nagad') return 'Nagad';
+  if (normalized === 'cash') return 'Cash';
+  return method || 'Cash';
 }
 
 export function BookingDetailClient({
@@ -105,13 +81,23 @@ export function BookingDetailClient({
   initialBooking: BookingDetailModel;
   initialMessages: BookingMessageItem[];
 }) {
-  const { t } = useAppPreferences();
+  const { lang, t } = useAppPreferences();
   const [booking, setBooking] = useState<BookingDetailModel>(initialBooking);
   const [messages, setMessages] = useState<BookingMessageItem[]>(initialMessages);
   const [chatInput, setChatInput] = useState('');
   const [sendingChat, setSendingChat] = useState(false);
   const [busyAction, setBusyAction] = useState(false);
   const [actionError, setActionError] = useState('');
+
+  // Start Job OTP Modal (Provider)
+  const [pinModalOpen, setPinModalOpen] = useState(false);
+  const [pinError, setPinError] = useState('');
+
+  // Demo Checkout State (Customer)
+  const [payMethod, setPayMethod] = useState<'cash' | 'bkash' | 'nagad'>('bkash');
+  const [walletNumber, setWalletNumber] = useState('');
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState('');
 
   // Review state
   const [rating, setRating] = useState<number>(initialBooking.review?.rating ?? 5);
@@ -220,27 +206,79 @@ export function BookingDetailClient({
     }
   }, [messages.length]);
 
-  async function handleProviderAction(action: 'accept' | 'decline' | 'start' | 'complete') {
+  async function handleProviderAction(
+    action: 'accept' | 'decline' | 'start' | 'complete',
+    otp?: string
+  ) {
     if (busyAction) return;
     setActionError('');
+    setPinError('');
     setBusyAction(true);
     try {
       const res = await fetch(`/api/provider/bookings/${booking.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
-        body: JSON.stringify({ action }),
+        body: JSON.stringify(otp ? { action, otp } : { action }),
       });
       const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!res.ok || !json?.ok) {
-        setActionError(json?.error || 'Could not update booking.');
+        const msg = json?.error || 'Could not update booking.';
+        if (action === 'start' && pinModalOpen) {
+          setPinError(msg);
+        } else {
+          setActionError(msg);
+        }
+      } else {
+        setPinModalOpen(false);
+        await refreshBooking();
+      }
+    } catch {
+      const netMsg = 'Network error while updating booking.';
+      if (action === 'start' && pinModalOpen) {
+        setPinError(netMsg);
+      } else {
+        setActionError(netMsg);
+      }
+    } finally {
+      setBusyAction(false);
+    }
+  }
+
+  function handleProviderStartClick() {
+    if (booking.requiresOtp) {
+      setPinError('');
+      setPinModalOpen(true);
+      return;
+    }
+    void handleProviderAction('start');
+  }
+
+  async function handleCompletePayment(e: React.FormEvent) {
+    e.preventDefault();
+    if (paying) return;
+    setPayError('');
+    setPaying(true);
+    try {
+      const res = await fetch(`/api/bookings/${booking.id}/pay`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          method: payMethod,
+          walletNumber: payMethod === 'cash' ? '' : walletNumber.trim(),
+        }),
+      });
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!res.ok || !json?.ok) {
+        setPayError(json?.error || 'Could not complete payment.');
       } else {
         await refreshBooking();
       }
     } catch {
-      setActionError('Network error while updating booking.');
+      setPayError('Network error while confirming payment.');
     } finally {
-      setBusyAction(false);
+      setPaying(false);
     }
   }
 
@@ -268,9 +306,8 @@ export function BookingDetailClient({
     }
   }
 
-  async function handleSendMessage(e: React.FormEvent) {
-    e.preventDefault();
-    const trimmed = chatInput.trim();
+  async function sendChatMessage(rawText: string, clearInput = false) {
+    const trimmed = rawText.trim();
     if (!trimmed || sendingChat || !canChat) return;
     setSendingChat(true);
     setActionError('');
@@ -290,7 +327,9 @@ export function BookingDetailClient({
       if (!res.ok || !data?.ok || !data.message) {
         setActionError(data?.error || 'Could not send message.');
       } else {
-        setChatInput('');
+        if (clearInput) {
+          setChatInput('');
+        }
         setMessages((prev) => {
           const next = [...prev, data.message!];
           lastMessageIdRef.current = data.message!.id;
@@ -302,6 +341,11 @@ export function BookingDetailClient({
     } finally {
       setSendingChat(false);
     }
+  }
+
+  async function handleSendMessage(e: React.FormEvent) {
+    e.preventDefault();
+    await sendChatMessage(chatInput, true);
   }
 
   async function handleSubmitReview(e: React.FormEvent) {
@@ -360,10 +404,20 @@ export function BookingDetailClient({
     }
   }
 
+  const activeQuickReplies =
+    viewerRole === 'provider' ? QUICK_REPLIES.provider[lang] : QUICK_REPLIES.customer[lang];
+  const isChatOpenForQuickReply =
+    canChat && booking.status !== 'cancelled' && booking.status !== 'rejected';
+  const receiptDateLabel = (
+    booking.payment?.createdAt ??
+    booking.completedAt ??
+    booking.bookingDate
+  ).slice(0, 10);
+
   return (
     <div className="space-y-5">
       {/* Top Booking Header + Stepper + Primary Role Action */}
-      <section className="space-y-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-soft dark:border-slate-800 dark:bg-navy-900 sm:p-6">
+      <section className="print:hidden space-y-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-soft dark:border-slate-800 dark:bg-navy-900 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-2xl dark:bg-blue-500/20">
@@ -377,6 +431,11 @@ export function BookingDetailClient({
                 <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                   #{booking.id}
                 </span>
+                {booking.isUrgent && (
+                  <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-extrabold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
+                    ⚡ {t('Urgent')}
+                  </span>
+                )}
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-slate-500 dark:text-slate-400">
                 <span className="inline-flex items-center gap-1">
@@ -405,6 +464,36 @@ export function BookingDetailClient({
         </div>
 
         <BookingStepper status={booking.status} />
+
+        {/* Customer / Admin 4-Digit Home-Safety Start PIN Banner */}
+        {(viewerRole === 'customer' || viewerRole === 'admin') &&
+          booking.status === 'confirmed' &&
+          booking.startOtp && (
+            <div className="flex flex-col justify-between gap-3 rounded-2xl border-2 border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50 p-4 dark:border-blue-800/60 dark:from-blue-950/60 dark:to-indigo-950/40 sm:flex-row sm:items-center">
+              <div className="flex items-start gap-3">
+                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm">
+                  <KeyRound className="h-5 w-5" />
+                </span>
+                <div>
+                  <div className="text-sm font-extrabold text-blue-950 dark:text-blue-100">
+                    {t('Job Start PIN')}
+                  </div>
+                  <p className="mt-0.5 text-xs font-medium text-blue-800 dark:text-blue-300">
+                    {t('Share this PIN with the technician when they arrive.')}
+                  </p>
+                </div>
+              </div>
+              <div className="self-start rounded-2xl border border-blue-200 bg-white px-5 py-2 font-mono text-2xl font-extrabold tracking-[0.35em] text-blue-700 shadow-sm dark:border-blue-700 dark:bg-slate-900 dark:text-blue-300 sm:self-auto">
+                {booking.startOtp}
+              </div>
+            </div>
+          )}
+
+        {booking.problemPhotoUrl && (
+          <div className="flex flex-wrap items-center gap-3">
+            <ProblemPhotoPreview photoUrl={booking.problemPhotoUrl} />
+          </div>
+        )}
 
         {actionError && (
           <div
@@ -442,10 +531,14 @@ export function BookingDetailClient({
           <button
             type="button"
             disabled={busyAction}
-            onClick={() => handleProviderAction('start')}
+            onClick={handleProviderStartClick}
             className="inline-flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-3 text-base font-extrabold text-white shadow-md hover:brightness-110 disabled:opacity-60"
           >
-            {busyAction ? <Loader2 className="h-5 w-5 animate-spin" /> : `🚀 ${t('On the Way')}`}
+            {busyAction ? (
+              <Loader2 className="h-5 w-5 animate-spin" />
+            ) : (
+              `🚀 ${t('On the Way')} / ${t('Start Job')}`
+            )}
           </button>
         )}
 
@@ -480,8 +573,218 @@ export function BookingDetailClient({
           )}
       </section>
 
+      {/* Customer Checkout Card OR Paid Digital Receipt */}
+      {viewerRole === 'customer' &&
+        booking.status === 'completed' &&
+        booking.paymentStatus === 'unpaid' && (
+          <section className="print:hidden rounded-3xl border-2 border-emerald-200 bg-white p-5 shadow-soft dark:border-emerald-800/60 dark:bg-navy-900 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5 dark:border-slate-800">
+              <div>
+                <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                  💳 {t('Complete Payment')}
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  {t('Choose Cash, bKash, or Nagad to settle your completed service bill.')}
+                </p>
+              </div>
+              <span className="rounded-full bg-emerald-100 px-3.5 py-1 text-base font-extrabold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
+                ৳{Math.round(booking.estimatedPrice)}
+              </span>
+            </div>
+
+            <form onSubmit={handleCompletePayment} className="mt-4 space-y-4">
+              {payError && (
+                <div
+                  role="alert"
+                  className="flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/50 dark:text-rose-200"
+                >
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>{t(payError)}</span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-3 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setPayMethod('cash')}
+                  className={`flex min-h-[68px] flex-col items-center justify-center gap-1 rounded-2xl border-2 px-3 py-2.5 text-xs font-extrabold transition ${
+                    payMethod === 'cash'
+                      ? 'border-emerald-600 bg-emerald-50 text-emerald-900 shadow-sm dark:border-emerald-400 dark:bg-emerald-950/50 dark:text-emerald-200'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                  }`}
+                >
+                  <Banknote className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                  <span>{t('Cash')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPayMethod('bkash')}
+                  className={`flex min-h-[68px] flex-col items-center justify-center gap-1 rounded-2xl border-2 px-3 py-2.5 text-xs font-extrabold transition ${
+                    payMethod === 'bkash'
+                      ? 'border-pink-600 bg-pink-50 text-pink-900 shadow-sm dark:border-pink-500 dark:bg-pink-950/40 dark:text-pink-200'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                  }`}
+                >
+                  <Smartphone className="h-5 w-5 text-pink-600 dark:text-pink-400" />
+                  <span>{t('bKash (Demo)')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPayMethod('nagad')}
+                  className={`flex min-h-[68px] flex-col items-center justify-center gap-1 rounded-2xl border-2 px-3 py-2.5 text-xs font-extrabold transition ${
+                    payMethod === 'nagad'
+                      ? 'border-orange-500 bg-orange-50 text-orange-900 shadow-sm dark:border-orange-400 dark:bg-orange-950/40 dark:text-orange-200'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                  }`}
+                >
+                  <Smartphone className="h-5 w-5 text-orange-500 dark:text-orange-400" />
+                  <span>{t('Nagad (Demo)')}</span>
+                </button>
+              </div>
+
+              {(payMethod === 'bkash' || payMethod === 'nagad') && (
+                <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-950/60">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="demo-wallet-number"
+                      className="text-xs font-bold text-slate-700 dark:text-slate-200"
+                    >
+                      {t('Mobile Wallet Number (Optional)')}
+                    </label>
+                    <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300">
+                      {t('Demo Checkout')}
+                    </span>
+                  </div>
+                  <input
+                    id="demo-wallet-number"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={14}
+                    value={walletNumber}
+                    onChange={(e) => setWalletNumber(e.target.value)}
+                    placeholder="017XXXXXXXX"
+                    className="min-h-[46px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base text-slate-900 outline-none focus:border-blue-600 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                  />
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={paying}
+                className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 px-5 py-3 text-base font-extrabold text-white shadow-md transition hover:brightness-110 disabled:opacity-60"
+              >
+                {paying ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : (
+                  <>
+                    <CheckCircle2 className="h-5 w-5" />
+                    <span>
+                      {t('Confirm Payment')} · ৳{Math.round(booking.estimatedPrice)}
+                    </span>
+                  </>
+                )}
+              </button>
+            </form>
+          </section>
+        )}
+
+      {booking.paymentStatus === 'paid' && booking.payment && (
+        <section
+          id="digital-receipt"
+          className="rounded-3xl border border-emerald-200 bg-white p-5 shadow-soft dark:border-emerald-800/50 dark:bg-navy-900 sm:p-6"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-blue-600 text-xs font-extrabold text-white">
+                  LF
+                </span>
+                <div>
+                  <div className="text-sm font-extrabold text-slate-900 dark:text-white">
+                    LocalFix · {t('Digital Receipt')}
+                  </div>
+                  <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    {t('Receipt No')}: {booking.payment.invoiceNo}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-xs font-extrabold uppercase text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                <span>{t('PAID')}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="print:hidden inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>{t('Print / Save PDF')}</span>
+              </button>
+            </div>
+          </div>
+
+          <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2 md:grid-cols-4">
+            <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-950/60">
+              <dt className="font-semibold text-slate-500 dark:text-slate-400">{t('Transaction ID')}</dt>
+              <dd className="mt-0.5 break-all font-mono font-bold text-slate-900 dark:text-white">
+                {booking.payment.transactionRef || booking.payment.invoiceNo}
+              </dd>
+            </div>
+            <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-950/60">
+              <dt className="font-semibold text-slate-500 dark:text-slate-400">{t('Date')}</dt>
+              <dd className="mt-0.5 font-bold text-slate-900 dark:text-white">{receiptDateLabel}</dd>
+            </div>
+            <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-950/60">
+              <dt className="font-semibold text-slate-500 dark:text-slate-400">{t('Payment Method')}</dt>
+              <dd className="mt-0.5 font-bold text-slate-900 dark:text-white">
+                {formatMethodLabel(booking.payment.method)}
+              </dd>
+            </div>
+            <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-950/60">
+              <dt className="font-semibold text-slate-500 dark:text-slate-400">{t('Service')}</dt>
+              <dd className="mt-0.5 font-bold text-slate-900 dark:text-white">
+                {booking.service.name} (#{booking.id})
+              </dd>
+            </div>
+          </dl>
+
+          <div className="mt-3 grid gap-3 text-xs sm:grid-cols-2">
+            <div className="rounded-2xl border border-slate-100 px-3.5 py-2.5 dark:border-slate-800">
+              <span className="font-semibold text-slate-500 dark:text-slate-400">{t('Customer')}: </span>
+              <span className="font-bold text-slate-900 dark:text-white">{booking.customer.name}</span>
+            </div>
+            <div className="rounded-2xl border border-slate-100 px-3.5 py-2.5 dark:border-slate-800">
+              <span className="font-semibold text-slate-500 dark:text-slate-400">{t('Provider')}: </span>
+              <span className="font-bold text-slate-900 dark:text-white">{booking.provider.name}</span>
+            </div>
+          </div>
+
+          <div className="mt-4 space-y-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 text-xs dark:border-slate-800 dark:bg-slate-950/60">
+            <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
+              <span>{t('Service Amount')}</span>
+              <span className="font-bold text-slate-900 dark:text-white">
+                ৳{Math.round(booking.payment.amount)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
+              <span>{t('Platform Fee')}</span>
+              <span>{t('10% included')}</span>
+            </div>
+            <div className="flex items-center justify-between border-t border-slate-200 pt-2 text-sm font-extrabold text-emerald-700 dark:border-slate-800 dark:text-emerald-300">
+              <span>{t('Total Paid')}</span>
+              <span>৳{Math.round(booking.payment.amount)}</span>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Main Split Grid: Live Dual-Pin Map + Booking Call & Chat Inbox */}
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="print:hidden grid gap-5 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-7">
           {isTrackingActive && (
             <section
@@ -830,31 +1133,66 @@ export function BookingDetailClient({
           </div>
 
           {canChat && (
-            <form onSubmit={handleSendMessage} className="mt-auto flex items-center gap-2">
-              <input
-                type="text"
-                maxLength={1000}
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                placeholder={t('Type a message...')}
-                className="min-h-[48px] flex-1 rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-base text-slate-900 outline-none focus:border-blue-600 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-              />
-              <button
-                type="submit"
-                disabled={sendingChat || chatInput.trim() === ''}
-                aria-label={t('Send')}
-                className="inline-flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
-              >
-                {sendingChat ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Send className="h-4 w-4" />
-                )}
-              </button>
-            </form>
+            <div className="mt-auto space-y-2">
+              {isChatOpenForQuickReply && (
+                <div className="flex gap-1.5 overflow-x-auto pb-1">
+                  {activeQuickReplies.map((chip) => (
+                    <button
+                      key={chip}
+                      type="button"
+                      disabled={sendingChat}
+                      onClick={() => void sendChatMessage(chip)}
+                      className="shrink-0 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-800 transition hover:bg-blue-100 disabled:opacity-50 dark:border-blue-800/60 dark:bg-blue-950/50 dark:text-blue-200 dark:hover:bg-blue-900/50"
+                    >
+                      {chip}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <form onSubmit={handleSendMessage} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  maxLength={1000}
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  placeholder={t('Type a message...')}
+                  className="min-h-[48px] flex-1 rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-base text-slate-900 outline-none focus:border-blue-600 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+                <button
+                  type="submit"
+                  disabled={sendingChat || chatInput.trim() === ''}
+                  aria-label={t('Send')}
+                  className="inline-flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
+                >
+                  {sendingChat ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4" />
+                  )}
+                </button>
+              </form>
+            </div>
           )}
         </section>
       </div>
+
+      {pinModalOpen && (
+        <StartJobPinModal
+          bookingId={booking.id}
+          customerName={booking.customer.name}
+          serviceName={booking.service.name}
+          busy={busyAction}
+          error={pinError}
+          onClose={() => {
+            if (!busyAction) {
+              setPinModalOpen(false);
+              setPinError('');
+            }
+          }}
+          onSubmit={(otp) => handleProviderAction('start', otp)}
+        />
+      )}
     </div>
   );
 }

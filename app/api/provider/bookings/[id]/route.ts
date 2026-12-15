@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
 import { withTransaction } from '@/lib/db';
@@ -70,6 +71,7 @@ export async function PATCH(
     const body = (await req.json().catch(() => null)) as {
       action?: unknown;
       note?: unknown;
+      otp?: unknown;
     } | null;
 
     const action = typeof body?.action === 'string' ? (body.action as ProviderAction) : null;
@@ -81,6 +83,12 @@ export async function PATCH(
       typeof body?.note === 'string' && body.note.trim() !== ''
         ? body.note.trim().slice(0, 255)
         : null;
+    const submittedOtp =
+      typeof body?.otp === 'string'
+        ? body.otp.trim()
+        : typeof body?.otp === 'number'
+          ? String(body.otp).trim()
+          : '';
 
     const profile = await getOrCreateProviderProfile(user.id);
     const rule = ACTION_CONFIG[action];
@@ -91,8 +99,9 @@ export async function PATCH(
         status: BookingStatus;
         customer_id: number;
         service_name: string;
+        start_otp: string | null;
       }>(
-        `SELECT b.id, b.status, b.customer_id, s.name AS service_name
+        `SELECT b.id, b.status, b.customer_id, s.name AS service_name, b.start_otp
            FROM public.bookings b
            JOIN public.services s ON s.id = b.service_id
           WHERE b.id = $1 AND b.provider_id = $2
@@ -109,24 +118,35 @@ export async function PATCH(
         return { kind: 'invalid_transition' as const, currentStatus: booking.status };
       }
 
+      let notifyMessage = `${user.name} ${rule.notifyVerb} booking #${bookingId} (${booking.service_name}).`;
+
       if (rule.nextStatus === 'confirmed') {
+        const startOtp = crypto.randomInt(1000, 10000).toString();
         await client.query(
           `UPDATE public.bookings
               SET status = 'confirmed',
                   accepted_at = COALESCE(accepted_at, NOW()),
-                  provider_note = COALESCE($1, provider_note)
-            WHERE id = $2`,
-          [note, bookingId]
+                  start_otp = $1,
+                  provider_note = COALESCE($2, provider_note)
+            WHERE id = $3`,
+          [startOtp, note, bookingId]
         );
+        notifyMessage = `${user.name} accepted booking #${bookingId} (${booking.service_name}). Job Start PIN: ${startOtp}`;
       } else if (rule.nextStatus === 'in_progress') {
+        const expectedOtp = (booking.start_otp ?? '').trim();
+        if (expectedOtp !== '' && submittedOtp !== expectedOtp) {
+          return { kind: 'invalid_otp' as const };
+        }
         await client.query(
           `UPDATE public.bookings
               SET status = 'in_progress',
                   started_at = COALESCE(started_at, NOW()),
+                  otp_verified_at = COALESCE(otp_verified_at, NOW()),
                   provider_note = COALESCE($1, provider_note)
             WHERE id = $2`,
           [note, bookingId]
         );
+        notifyMessage = `${user.name} verified your Start PIN and started booking #${bookingId} (${booking.service_name}).`;
       } else if (rule.nextStatus === 'completed') {
         await client.query(
           `UPDATE public.bookings
@@ -150,12 +170,7 @@ export async function PATCH(
       await client.query(
         `INSERT INTO public.notifications (user_id, title, message, link, kind)
          VALUES ($1, $2, $3, $4, 'booking')`,
-        [
-          booking.customer_id,
-          rule.notifyTitle,
-          `${user.name} ${rule.notifyVerb} booking #${bookingId} (${booking.service_name}).`,
-          `/bookings/${bookingId}`,
-        ]
+        [booking.customer_id, rule.notifyTitle, notifyMessage, `/bookings/${bookingId}`]
       );
 
       return { kind: 'ok' as const, status: rule.nextStatus };
@@ -163,6 +178,12 @@ export async function PATCH(
 
     if (result.kind === 'not_found') {
       return NextResponse.json({ ok: false, error: 'Booking not found.' }, { status: 404 });
+    }
+    if (result.kind === 'invalid_otp') {
+      return NextResponse.json(
+        { ok: false, error: 'Invalid 4-digit Start PIN' },
+        { status: 400 }
+      );
     }
     if (result.kind === 'invalid_transition') {
       return NextResponse.json(

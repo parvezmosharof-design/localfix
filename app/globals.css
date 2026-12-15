@@ -31,3 +31,15 @@
   z-index: 1;
   isolation: isolate;
 }
+
+@media print {
+  header,
+  nav {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+}

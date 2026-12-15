@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, Calendar, MapPin, Plus, Star } from 'lucide-react';
+import { ArrowRight, Calendar, KeyRound, MapPin, Plus, Star } from 'lucide-react';
 import { useAppPreferences } from './AppProviders';
 import { BookingStepper } from './BookingStepper';
 import type { BookingStatus, SessionUser } from '@/lib/schema-types';
@@ -17,6 +17,8 @@ export interface ActiveBookingHighlight {
   estimatedPrice: number;
   status: BookingStatus;
   address: string;
+  startOtp?: string | null;
+  isUrgent?: boolean;
 }
 
 export interface SavedProSummary {
@@ -164,6 +166,27 @@ export function CustomerDashboardClient({
             </div>
 
             <BookingStepper status={activeBooking.status} />
+
+            {activeBooking.status === 'confirmed' && activeBooking.startOtp && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50/90 px-4 py-3 dark:border-blue-800/60 dark:bg-blue-950/40">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white">
+                    <KeyRound className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <div className="text-xs font-extrabold uppercase tracking-wide text-blue-900 dark:text-blue-200">
+                      {t('Job Start PIN')}
+                    </div>
+                    <p className="text-[11px] font-medium text-blue-700 dark:text-blue-300">
+                      {t('Share this PIN with the technician when they arrive.')}
+                    </p>
+                  </div>
+                </div>
+                <span className="rounded-2xl bg-white px-4 py-1.5 font-mono text-xl font-extrabold tracking-[0.3em] text-blue-700 shadow-sm dark:bg-slate-900 dark:text-blue-300">
+                  {activeBooking.startOtp}
+                </span>
+              </div>
+            )}
           </div>
         ) : (
           <div className="rounded-2xl border border-dashed border-slate-200 p-6 text-center dark:border-slate-700">

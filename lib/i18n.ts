@@ -356,6 +356,55 @@ export const DICTIONARY: Record<string, string> = {
   'Top Categories': 'শীর্ষ ক্যাটাগরি',
   'Hide breakdown': 'হিসাব লুকান',
   'Show breakdown': 'বিস্তারিত হিসাব দেখুন',
+
+  // Feature Update 3: OTP, Problem Photo, Urgent Online Only, Chat Quick Replies, Demo Pay & Digital Receipt
+  Urgent: 'জরুরি',
+  'Job Start PIN': 'কাজ শুরুর পিন',
+  'Share this PIN with the technician when they arrive.':
+    'টেকনিশিয়ান পৌঁছালে কাজ শুরু করার জন্য এই ৪-অঙ্কের পিনটি দিন।',
+  'Start Job': 'কাজ শুরু করুন',
+  'Enter 4-Digit Start PIN': 'কাজ শুরুর ৪-অঙ্কের পিন দিন',
+  'Ask the customer for their 4-digit Job Start PIN to begin work.':
+    'কাজ শুরু করতে গ্রাহকের কাছ থেকে ৪-অঙ্কের পিনটি জেনে নিয়ে লিখুন।',
+  '4-Digit Start PIN': '৪-অঙ্কের শুরুর পিন',
+  Cancel: 'বাতিল',
+  'Verify & Start Job': 'যাচাই ও কাজ শুরু করুন',
+  'Invalid 4-digit Start PIN': 'ভুল ৪-অঙ্কের শুরুর পিন',
+  'Urgent (Online Only)': 'এখনই দরকার (অনলাইন)',
+  'online pros ready now': 'জন প্রোভাইডার এখন অনলাইনে আছেন',
+  'Attach Problem Photo (Optional)': 'সমস্যার ছবি দিন (ঐচ্ছিক)',
+  'Urgent Request': 'জরুরি অনুরোধ',
+  'Attached Problem Photo': 'সংযুক্ত সমস্যার ছবি',
+  'Photo attached': 'ছবি যুক্ত হয়েছে',
+  'Problem Photo': 'সমস্যার ছবি',
+  'Tap to enlarge': 'বড় করে দেখুন',
+  'Please choose a JPG, PNG, or WebP photo.': 'অনুগ্রহ করে JPG, PNG বা WebP ছবি নির্বাচন করুন।',
+  'Could not process the selected photo.': 'নির্বাচিত ছবিটি প্রসেস করা যায়নি।',
+  'Complete Payment': 'পেমেন্ট সম্পন্ন করুন',
+  'Choose Cash, bKash, or Nagad to settle your completed service bill.':
+    'সম্পন্ন কাজের বিল পরিশোধ করতে ক্যাশ, বিকাশ বা নগদ বেছে নিন।',
+  Cash: 'ক্যাশ',
+  'bKash (Demo)': 'বিকাশ (ডেমো)',
+  'Nagad (Demo)': 'নগদ (ডেমো)',
+  'Mobile Wallet Number (Optional)': 'মোবাইল ওয়ালেট নম্বর (ঐচ্ছিক)',
+  'Demo Checkout': 'ডেমো চেকআউট',
+  'Confirm Payment': 'পেমেন্ট নিশ্চিত করুন',
+  'Enter a valid 11-digit mobile number (e.g. 017XXXXXXXX).':
+    'সঠিক ১১-অঙ্কের মোবাইল নম্বর দিন (যেমন 017XXXXXXXX)।',
+  'Please select Cash, bKash, or Nagad.': 'অনুগ্রহ করে ক্যাশ, বিকাশ বা নগদ নির্বাচন করুন।',
+  'This booking is already paid.': 'এই বুকিংয়ের বিল ইতোমধ্যে পরিশোধিত।',
+  'Payment is available after the job is marked completed.':
+    'কাজ সম্পন্ন হিসেবে চিহ্নিত হলে পেমেন্ট করা যাবে।',
+  'Digital Receipt': 'ডিজিটাল রসিদ',
+  'Receipt No': 'রসিদ নম্বর',
+  PAID: 'পরিশোধিত',
+  'Print / Save PDF': 'রসিদ প্রিন্ট / PDF',
+  'Transaction ID': 'ট্রানজেকশন আইডি',
+  'Payment Method': 'পেমেন্ট মাধ্যম',
+  'Service Amount': 'সার্ভিস চার্জ',
+  'Platform Fee': 'প্ল্যাটফর্ম ফি',
+  '10% included': '১০% অন্তর্ভুক্ত',
+  'Total Paid': 'মোট পরিশোধিত',
 };
 
 export function translate(key: string, lang: Lang): string {

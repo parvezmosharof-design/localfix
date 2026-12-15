@@ -122,20 +122,43 @@ export async function ensureCoreExtensions(): Promise<void> {
            ADD COLUMN IF NOT EXISTS verification_notes TEXT NULL,
            ADD COLUMN IF NOT EXISTS verified_at TIMESTAMPTZ NULL`
       ),
+      dbQuery(
+        `ALTER TABLE public.bookings
+           ADD COLUMN IF NOT EXISTS start_otp VARCHAR(6) NULL,
+           ADD COLUMN IF NOT EXISTS otp_verified_at TIMESTAMPTZ NULL,
+           ADD COLUMN IF NOT EXISTS problem_photo_url TEXT NULL,
+           ADD COLUMN IF NOT EXISTS is_urgent BOOLEAN NOT NULL DEFAULT FALSE`
+      ),
+      dbQuery(
+        `ALTER TABLE public.payments
+           ADD COLUMN IF NOT EXISTS invoice_no VARCHAR(30) NULL,
+           ADD COLUMN IF NOT EXISTS method VARCHAR(50) NULL,
+           ADD COLUMN IF NOT EXISTS status VARCHAR(30) NOT NULL DEFAULT 'paid',
+           ADD COLUMN IF NOT EXISTS transaction_ref VARCHAR(100) NULL,
+           ADD COLUMN IF NOT EXISTS refund_ref VARCHAR(100) NULL`
+      ),
     ])
       .then(() =>
-        dbQuery(
-          `UPDATE public.provider_profiles
-              SET nid_verified = TRUE,
-                  certificate_verified = TRUE,
-                  trade_test_passed = TRUE,
-                  experience_years = GREATEST(COALESCE(experience_years, 0), 3),
-                  certificate_title = COALESCE(NULLIF(certificate_title, ''), 'BTEB Trade Certified'),
-                  nid_number = COALESCE(NULLIF(nid_number, ''), NULLIF(id_number, '')),
-                  verified_at = COALESCE(verified_at, NOW())
-            WHERE verification_status = 'verified'
-              AND nid_verified IS NOT TRUE`
-        )
+        Promise.all([
+          dbQuery(
+            `UPDATE public.provider_profiles
+                SET nid_verified = TRUE,
+                    certificate_verified = TRUE,
+                    trade_test_passed = TRUE,
+                    experience_years = GREATEST(COALESCE(experience_years, 0), 3),
+                    certificate_title = COALESCE(NULLIF(certificate_title, ''), 'BTEB Trade Certified'),
+                    nid_number = COALESCE(NULLIF(nid_number, ''), NULLIF(id_number, '')),
+                    verified_at = COALESCE(verified_at, NOW())
+              WHERE verification_status = 'verified'
+                AND nid_verified IS NOT TRUE`
+          ),
+          dbQuery(
+            `UPDATE public.bookings
+                SET start_otp = LPAD((FLOOR(1000 + RANDOM() * 9000))::INT::TEXT, 4, '0')
+              WHERE status = 'confirmed'
+                AND (start_otp IS NULL OR start_otp = '')`
+          ),
+        ])
       )
       .then(() => undefined)
       .catch((err) => {

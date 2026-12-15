@@ -5,7 +5,7 @@ import {
   type CustomerBookingItem,
 } from '@/components/CustomerBookingsClient';
 import { dashboardPathForRole, getVerifiedActiveUser } from '@/lib/auth';
-import { dbQuery } from '@/lib/db';
+import { dbQuery, ensureCoreExtensions } from '@/lib/db';
 import type { BookingStatus, PaymentStatus } from '@/lib/schema-types';
 
 export const dynamic = 'force-dynamic';
@@ -28,6 +28,7 @@ export default async function CustomerBookingsPage({
 
   let bookings: CustomerBookingItem[] = [];
   try {
+    await ensureCoreExtensions();
     const res = await dbQuery<{
       id: number;
       provider_id: number;
@@ -39,6 +40,8 @@ export default async function CustomerBookingsPage({
       estimated_price: string;
       status: BookingStatus;
       payment_status: PaymentStatus;
+      start_otp: string | null;
+      is_urgent: boolean;
       service_name: string;
       category_name: string;
       service_icon: string;
@@ -55,6 +58,8 @@ export default async function CustomerBookingsPage({
               b.estimated_price,
               b.status,
               b.payment_status,
+              b.start_otp,
+              COALESCE(b.is_urgent, FALSE) AS is_urgent,
               s.name AS service_name,
               c.name AS category_name,
               COALESCE(c.icon, '🔧') AS service_icon,
@@ -88,6 +93,8 @@ export default async function CustomerBookingsPage({
       estimatedPrice: Number(r.estimated_price) || 0,
       status: r.status,
       paymentStatus: r.payment_status,
+      startOtp: r.status === 'confirmed' ? r.start_otp : null,
+      isUrgent: Boolean(r.is_urgent),
       serviceName: r.service_name,
       categoryName: r.category_name,
       serviceIcon: r.service_icon || '🔧',

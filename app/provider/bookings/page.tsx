@@ -54,6 +54,9 @@ export default async function ProviderBookingsPage({
       latitude: string | null;
       longitude: string | null;
       problem_description: string | null;
+      problem_photo_url: string | null;
+      is_urgent: boolean;
+      requires_otp: boolean;
       estimated_price: string;
       status: BookingStatus;
       payment_status: string;
@@ -72,6 +75,9 @@ export default async function ProviderBookingsPage({
               b.latitude,
               b.longitude,
               b.problem_description,
+              b.problem_photo_url,
+              COALESCE(b.is_urgent, FALSE) AS is_urgent,
+              COALESCE(b.start_otp, '') <> '' AS requires_otp,
               b.estimated_price,
               b.status,
               b.payment_status,
@@ -107,6 +113,9 @@ export default async function ProviderBookingsPage({
         bookingTime: r.booking_time.slice(0, 5),
         address: r.address,
         problemDescription: r.problem_description,
+        problemPhotoUrl: r.problem_photo_url ?? null,
+        isUrgent: Boolean(r.is_urgent),
+        requiresOtp: Boolean(r.requires_otp),
         estimatedPrice: Number(r.estimated_price) || 0,
         status: r.status,
         paymentStatus: r.payment_status,

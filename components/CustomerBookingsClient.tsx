@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Calendar, CheckCircle2, Loader2, MapPin, Phone, Plus, XCircle } from 'lucide-react';
+import { Calendar, CheckCircle2, KeyRound, Loader2, MapPin, Phone, Plus, XCircle } from 'lucide-react';
 import { useAppPreferences } from './AppProviders';
 import { BookingStepper } from './BookingStepper';
 import type { BookingStatus, PaymentStatus } from '@/lib/schema-types';
@@ -18,6 +18,8 @@ export interface CustomerBookingItem {
   estimatedPrice: number;
   status: BookingStatus;
   paymentStatus: PaymentStatus;
+  startOtp?: string | null;
+  isUrgent?: boolean;
   serviceName: string;
   categoryName: string;
   serviceIcon: string;
@@ -211,6 +213,18 @@ export function CustomerBookingsClient({
               </div>
 
               <BookingStepper status={b.status} />
+
+              {b.status === 'confirmed' && b.startOtp && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-blue-200 bg-blue-50/90 px-3.5 py-2.5 dark:border-blue-800/60 dark:bg-blue-950/40">
+                  <div className="flex items-center gap-2 text-xs font-bold text-blue-900 dark:text-blue-200">
+                    <KeyRound className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                    <span>{t('Job Start PIN')}:</span>
+                  </div>
+                  <span className="rounded-xl bg-white px-3 py-1 font-mono text-base font-extrabold tracking-[0.28em] text-blue-700 shadow-xs dark:bg-slate-900 dark:text-blue-300">
+                    {b.startOtp}
+                  </span>
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
                 <Link

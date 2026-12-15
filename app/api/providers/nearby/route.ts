@@ -54,6 +54,8 @@ export async function GET(req: NextRequest) {
     const categoryId = parsePositiveIntId(searchParams.get('category_id')) ?? 0;
     const area = (searchParams.get('area') ?? '').trim();
     const q = (searchParams.get('q') ?? '').trim();
+    const onlineOnlyRaw = (searchParams.get('online_only') ?? '').trim().toLowerCase();
+    const onlineOnly = onlineOnlyRaw === '1' || onlineOnlyRaw === 'true';
 
     const params: unknown[] = [lat, lng];
     const whereClauses = [
@@ -61,6 +63,10 @@ export async function GET(req: NextRequest) {
       "u.status = 'active'",
       "u.role = 'provider'",
     ];
+
+    if (onlineOnly) {
+      whereClauses.push('COALESCE(pp.is_online, FALSE) = TRUE');
+    }
 
     let serviceJoinSql = '';
     let serviceSelectSql =

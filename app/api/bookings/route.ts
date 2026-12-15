@@ -1,13 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
-import { withTransaction } from '@/lib/db';
+import { ensureCoreExtensions, withTransaction } from '@/lib/db';
 import { toFiniteCoord } from '@/lib/locations';
-import { isValidIsoCalendarDate, parsePositiveIntId } from '@/lib/validation';
+import {
+  isValidIsoCalendarDate,
+  parsePositiveIntId,
+  validateOptionalImageDataUrl,
+} from '@/lib/validation';
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 
 export async function POST(req: NextRequest) {
   try {
+    await ensureCoreExtensions();
     const user = await getVerifiedActiveUser();
     if (!user) {
       return NextResponse.json({ ok: false, error: 'Please sign in to book a service.' }, { status: 401 });
@@ -32,6 +37,13 @@ export async function POST(req: NextRequest) {
     const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
     const problemDescription =
       typeof body.problemDescription === 'string' ? body.problemDescription.trim() : '';
+    const isUrgent = Boolean(body.isUrgent);
+
+    const photoCheck = validateOptionalImageDataUrl(body.problemPhotoUrl, 160_000, 'Problem photo');
+    if (!photoCheck.ok) {
+      return NextResponse.json({ ok: false, error: photoCheck.error }, { status: 400 });
+    }
+    const problemPhotoUrl = photoCheck.value;
 
     const lat = toFiniteCoord(body.latitude, -90, 90);
     const lng = toFiniteCoord(body.longitude, -180, 180);
@@ -113,8 +125,9 @@ export async function POST(req: NextRequest) {
       const bookingInsert = await client.query<{ id: number; status: string; created_at: string }>(
         `INSERT INTO public.bookings
            (customer_id, provider_id, service_id, booking_date, booking_time,
-            address, latitude, longitude, problem_description, estimated_price, status, payment_status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending', 'unpaid')
+            address, latitude, longitude, problem_description, problem_photo_url, is_urgent,
+            estimated_price, status, payment_status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'pending', 'unpaid')
          RETURNING id, status, created_at`,
         [
           user.id,
@@ -126,6 +139,8 @@ export async function POST(req: NextRequest) {
           lat,
           lng,
           problemDescription !== '' ? problemDescription : null,
+          problemPhotoUrl,
+          isUrgent,
           offer.price,
         ]
       );
@@ -141,7 +156,7 @@ export async function POST(req: NextRequest) {
          VALUES ($1, $2, $3, $4, 'booking')`,
         [
           offer.provider_user_id,
-          'New booking request',
+          isUrgent ? 'Urgent booking request' : 'New booking request',
           `${user.name} requested ${offer.service_name} for ${bookingDate} at ${bookingTime.slice(0, 5)}.`,
           '/provider',
         ]

@@ -116,11 +116,15 @@ export interface BookingRow {
   latitude: string | null;
   longitude: string | null;
   problem_description: string | null;
+  problem_photo_url?: string | null;
+  is_urgent?: boolean;
   estimated_price: string;
   status: BookingStatus;
   payment_status: PaymentStatus;
   provider_note: string | null;
   cancel_reason: string | null;
+  start_otp?: string | null;
+  otp_verified_at?: string | null;
   accepted_at: string | null;
   started_at: string | null;
   completed_at: string | null;

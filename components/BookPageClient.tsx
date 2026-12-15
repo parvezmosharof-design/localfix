@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
   Calendar,
+  Camera,
   Clock,
   Heart,
   Loader2,
@@ -14,11 +15,14 @@ import {
   Phone,
   ShieldCheck,
   Star,
+  Trash2,
   X,
+  Zap,
 } from 'lucide-react';
 import { useAppPreferences } from './AppProviders';
 import { LiveProviderMapDynamic } from './LiveProviderMapDynamic';
 import { UserAvatar } from './UserAvatar';
+import { compressImageToJpeg } from '@/lib/image-client';
 import { DHAKA_AREAS, DHAKA_CENTER } from '@/lib/locations';
 import type { SessionUser } from '@/lib/schema-types';
 
@@ -106,6 +110,7 @@ export function BookPageClient({
   const [activeArea, setActiveArea] = useState<string>('');
   const [selectedCategoryId, setSelectedCategoryId] = useState<number>(initialCategoryId);
   const [selectedServiceId, setSelectedServiceId] = useState<number>(initialServiceId);
+  const [urgentOnly, setUrgentOnly] = useState<boolean>(false);
 
   const [providers, setProviders] = useState<NearbyProviderItem[]>([]);
   const [loadingProviders, setLoadingProviders] = useState<boolean>(true);
@@ -123,6 +128,9 @@ export function BookPageClient({
   const [address, setAddress] = useState<string>(savedAddress || 'Dhaka');
   const [phone, setPhone] = useState<string>(savedPhone || user?.phone || '');
   const [notes, setNotes] = useState<string>('');
+  const [problemPhotoUrl, setProblemPhotoUrl] = useState<string | null>(null);
+  const [compressingPhoto, setCompressingPhoto] = useState<boolean>(false);
+  const [isUrgentBooking, setIsUrgentBooking] = useState<boolean>(false);
   const [submitError, setSubmitError] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
 
@@ -194,10 +202,12 @@ export function BookPageClient({
       if (activeArea && (!address || address === 'Dhaka')) {
         setAddress(`${activeArea}, Dhaka`);
       }
+      setIsUrgentBooking(urgentOnly);
+      setProblemPhotoUrl(null);
       setSubmitError('');
       setDrawerOpen(true);
     },
-    [activeArea, address, selectedServiceId]
+    [activeArea, address, selectedServiceId, urgentOnly]
   );
 
   useEffect(() => {
@@ -209,6 +219,11 @@ export function BookPageClient({
       }
     }
   }, [initialProviderId, openBookingForProvider, preselectHandled, providers]);
+
+  const visibleProviders = useMemo(
+    () => (urgentOnly ? providers.filter((p) => p.isOnline) : providers),
+    [providers, urgentOnly]
+  );
 
   const activeProvider = useMemo(
     () => providers.find((p) => p.id === selectedProviderId) ?? null,
@@ -297,6 +312,30 @@ export function BookPageClient({
     }
   }
 
+  async function handleProblemPhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setSubmitError(t('Please choose a JPG, PNG, or WebP photo.'));
+      return;
+    }
+    setSubmitError('');
+    setCompressingPhoto(true);
+    try {
+      const dataUrl = await compressImageToJpeg(file, {
+        maxSide: 720,
+        quality: 0.75,
+        maxDataUrlLength: 140_000,
+      });
+      setProblemPhotoUrl(dataUrl);
+    } catch {
+      setSubmitError(t('Could not process the selected photo.'));
+    } finally {
+      setCompressingPhoto(false);
+    }
+  }
+
   async function handleConfirmBooking(e: React.FormEvent) {
     e.preventDefault();
     if (!activeProvider || !selectedModalService || submitting) return;
@@ -319,6 +358,8 @@ export function BookPageClient({
           longitude: origin.lng,
           phone,
           problemDescription: notes,
+          problemPhotoUrl,
+          isUrgent: isUrgentBooking,
         }),
       });
 
@@ -429,6 +470,29 @@ export function BookPageClient({
             ))}
           </select>
         </div>
+
+        {/* Express Urgent (Online Only) Toggle Chip */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <button
+            type="button"
+            onClick={() => setUrgentOnly((v) => !v)}
+            aria-pressed={urgentOnly}
+            className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 py-2 text-xs font-extrabold transition ${
+              urgentOnly
+                ? 'border-emerald-600 bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-sm'
+                : 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200'
+            }`}
+          >
+            <Zap className="h-4 w-4" />
+            <span>⚡ {t('Urgent (Online Only)')}</span>
+          </button>
+
+          {urgentOnly && (
+            <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+              {visibleProviders.length} {t('online pros ready now')}
+            </span>
+          )}
+        </div>
       </section>
 
       {/* Interactive Map + Nearby Provider Cards */}
@@ -436,7 +500,7 @@ export function BookPageClient({
         <div className="lg:col-span-7">
           <LiveProviderMapDynamic
             origin={origin}
-            providers={providers.map((p) => ({
+            providers={visibleProviders.map((p) => ({
               id: p.id,
               name: p.name,
               area: p.area,
@@ -449,7 +513,7 @@ export function BookPageClient({
             }))}
             selectedProviderId={selectedProviderId}
             onSelectProvider={(id) => {
-              const found = providers.find((p) => p.id === id);
+              const found = visibleProviders.find((p) => p.id === id);
               if (found) openBookingForProvider(found);
             }}
             onPickLocation={(lat, lng) => {
@@ -462,12 +526,12 @@ export function BookPageClient({
         <div className="space-y-3 lg:col-span-5">
           <div className="flex items-center justify-between px-1">
             <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
-              {t('Nearby Technicians')} ({providers.length})
+              {t('Nearby Technicians')} ({visibleProviders.length})
             </h2>
             {loadingProviders && <Loader2 className="h-4 w-4 animate-spin text-blue-600" />}
           </div>
 
-          {!loadingProviders && providers.length === 0 ? (
+          {!loadingProviders && visibleProviders.length === 0 ? (
             <div className="rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-soft dark:border-slate-800 dark:bg-navy-900">
               <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                 {t('No providers matched this filter. Try clearing the service or area filter.')}
@@ -477,6 +541,7 @@ export function BookPageClient({
                 onClick={() => {
                   setSelectedCategoryId(0);
                   setSelectedServiceId(0);
+                  setUrgentOnly(false);
                   setActiveArea('');
                   setOrigin(DHAKA_CENTER);
                 }}
@@ -487,7 +552,7 @@ export function BookPageClient({
             </div>
           ) : (
             <div className="grid max-h-[540px] gap-3 overflow-y-auto pr-0.5">
-              {providers.map((p) => {
+              {visibleProviders.map((p) => {
                 const isSelected = p.id === selectedProviderId;
                 return (
                   <div
@@ -733,6 +798,64 @@ export function BookPageClient({
                     className="min-h-[48px] w-full rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-base text-slate-900 outline-none focus:border-blue-600 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                   />
                 </div>
+              </div>
+
+              {/* Optional Problem Photo Uploader & Express Urgent Switch */}
+              <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-950/60">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-extrabold text-blue-800 transition hover:bg-blue-100 dark:border-blue-800/50 dark:bg-blue-950/40 dark:text-blue-200">
+                    {compressingPhoto ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Camera className="h-4 w-4" />
+                    )}
+                    <span>
+                      {compressingPhoto
+                        ? t('Uploading...')
+                        : t('Attach Problem Photo (Optional)')}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handleProblemPhotoChange}
+                      className="sr-only"
+                    />
+                  </label>
+
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-200">
+                    <input
+                      type="checkbox"
+                      checked={isUrgentBooking}
+                      onChange={(e) => setIsUrgentBooking(e.target.checked)}
+                      className="h-4 w-4 rounded border-amber-400 text-amber-600"
+                    />
+                    <span>⚡ {t('Urgent Request')}</span>
+                  </label>
+                </div>
+
+                {problemPhotoUrl && (
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-navy-900">
+                    <div className="flex items-center gap-2.5">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={problemPhotoUrl}
+                        alt={t('Attached Problem Photo')}
+                        className="h-12 w-12 rounded-lg object-cover"
+                      />
+                      <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                        ✓ {t('Photo attached')}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setProblemPhotoUrl(null)}
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>{t('Remove')}</span>
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Price Summary Bar */}

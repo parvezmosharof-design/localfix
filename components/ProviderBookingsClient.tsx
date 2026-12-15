@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { useAppPreferences } from './AppProviders';
 import { BookingStepper } from './BookingStepper';
+import { ProblemPhotoPreview } from './ProblemPhotoPreview';
+import { StartJobPinModal } from './StartJobPinModal';
 import type { BookingStatus } from '@/lib/schema-types';
 
 export interface ProviderBookingListItem {
@@ -20,6 +22,9 @@ export interface ProviderBookingListItem {
   bookingTime: string;
   address: string;
   problemDescription: string | null;
+  problemPhotoUrl?: string | null;
+  isUrgent?: boolean;
+  requiresOtp?: boolean;
   estimatedPrice: number;
   status: BookingStatus;
   paymentStatus: string;
@@ -45,6 +50,8 @@ export function ProviderBookingsClient({
   const [filter, setFilter] = useState<'pending' | 'active' | 'completed' | 'all'>(initialFilter);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [error, setError] = useState<string>('');
+  const [pinModalJob, setPinModalJob] = useState<ProviderBookingListItem | null>(null);
+  const [pinModalError, setPinModalError] = useState<string>('');
 
   const counts = useMemo(() => {
     let pending = 0;
@@ -79,29 +86,51 @@ export function ProviderBookingsClient({
 
   async function handleAction(
     id: number,
-    action: 'accept' | 'decline' | 'start' | 'complete'
+    action: 'accept' | 'decline' | 'start' | 'complete',
+    otp?: string
   ) {
     if (busyId !== null) return;
     setError('');
+    setPinModalError('');
     setBusyId(id);
     try {
       const res = await fetch(`/api/provider/bookings/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
-        body: JSON.stringify({ action }),
+        body: JSON.stringify(otp ? { action, otp } : { action }),
       });
       const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!res.ok || !json?.ok) {
-        setError(json?.error || 'Could not update booking.');
+        const msg = json?.error || 'Could not update booking.';
+        if (action === 'start' && pinModalJob?.id === id) {
+          setPinModalError(msg);
+        } else {
+          setError(msg);
+        }
       } else {
+        setPinModalJob(null);
         await refreshList();
       }
     } catch {
-      setError('Network error while updating booking.');
+      const netMsg = 'Network error while updating booking.';
+      if (action === 'start' && pinModalJob?.id === id) {
+        setPinModalError(netMsg);
+      } else {
+        setError(netMsg);
+      }
     } finally {
       setBusyId(null);
     }
+  }
+
+  function handleStartClick(job: ProviderBookingListItem) {
+    if (job.requiresOtp) {
+      setPinModalError('');
+      setPinModalJob(job);
+      return;
+    }
+    void handleAction(job.id, 'start');
   }
 
   return (
@@ -185,12 +214,19 @@ export function ProviderBookingsClient({
                       {job.serviceIcon}
                     </span>
                     <div className="min-w-0">
-                      <Link
-                        href={`/bookings/${job.id}`}
-                        className="text-base font-extrabold text-slate-900 hover:text-blue-600 dark:text-white dark:hover:text-blue-400"
-                      >
-                        {job.serviceName}
-                      </Link>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/bookings/${job.id}`}
+                          className="text-base font-extrabold text-slate-900 hover:text-blue-600 dark:text-white dark:hover:text-blue-400"
+                        >
+                          {job.serviceName}
+                        </Link>
+                        {job.isUrgent && (
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
+                            ⚡ {t('Urgent')}
+                          </span>
+                        )}
+                      </div>
                       <div className="mt-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
                         #{job.id} · {job.customerName} · {job.bookingDate} · {job.bookingTime}
                       </div>
@@ -243,13 +279,13 @@ export function ProviderBookingsClient({
                   <button
                     type="button"
                     disabled={busyId === job.id}
-                    onClick={() => handleAction(job.id, 'start')}
+                    onClick={() => handleStartClick(job)}
                     className="inline-flex min-h-[50px] w-full items-center justify-center rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2.5 text-sm font-extrabold text-white shadow-sm hover:brightness-110 disabled:opacity-60"
                   >
                     {busyId === job.id ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
-                      `🚀 ${t('On the Way')}`
+                      `🚀 ${t('On the Way')} / ${t('Start Job')}`
                     )}
                   </button>
                 )}
@@ -302,6 +338,11 @@ export function ProviderBookingsClient({
                         <strong>Note:</strong> {job.problemDescription}
                       </p>
                     )}
+                    {job.problemPhotoUrl && (
+                      <div className="pt-1">
+                        <ProblemPhotoPreview photoUrl={job.problemPhotoUrl} compact />
+                      </div>
+                    )}
                     <div className="flex items-center justify-between">
                       <span>~{job.durationMinutes} min</span>
                       <Link
@@ -317,6 +358,22 @@ export function ProviderBookingsClient({
             );
           })}
         </div>
+      )}
+      {pinModalJob && (
+        <StartJobPinModal
+          bookingId={pinModalJob.id}
+          customerName={pinModalJob.customerName}
+          serviceName={pinModalJob.serviceName}
+          busy={busyId === pinModalJob.id}
+          error={pinModalError}
+          onClose={() => {
+            if (busyId === null) {
+              setPinModalJob(null);
+              setPinModalError('');
+            }
+          }}
+          onSubmit={(otp) => handleAction(pinModalJob.id, 'start', otp)}
+        />
       )}
     </div>
   );

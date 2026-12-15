@@ -6,7 +6,7 @@ import {
   type SavedProSummary,
 } from '@/components/CustomerDashboardClient';
 import { dashboardPathForRole, getVerifiedActiveUser } from '@/lib/auth';
-import { dbQuery } from '@/lib/db';
+import { dbQuery, ensureCoreExtensions } from '@/lib/db';
 import type { BookingStatus } from '@/lib/schema-types';
 
 export const dynamic = 'force-dynamic';
@@ -25,6 +25,7 @@ export default async function CustomerDashboardPage() {
   let savedPros: SavedProSummary[] = [];
 
   try {
+    await ensureCoreExtensions();
     const favPromise = dbQuery<{
       provider_id: number;
       name: string;
@@ -71,6 +72,8 @@ export default async function CustomerDashboardPage() {
         estimated_price: string;
         status: BookingStatus;
         address: string;
+        start_otp: string | null;
+        is_urgent: boolean;
       }>(
         `SELECT b.id,
                 s.name AS service_name,
@@ -80,7 +83,9 @@ export default async function CustomerDashboardPage() {
                 b.booking_time::text AS booking_time,
                 b.estimated_price,
                 b.status,
-                b.address
+                b.address,
+                b.start_otp,
+                COALESCE(b.is_urgent, FALSE) AS is_urgent
            FROM public.bookings b
            JOIN public.services s ON s.id = b.service_id
            JOIN public.service_categories c ON c.id = s.category_id
@@ -120,6 +125,8 @@ export default async function CustomerDashboardPage() {
         estimatedPrice: Number(row.estimated_price) || 0,
         status: row.status,
         address: row.address,
+        startOtp: row.status === 'confirmed' ? row.start_otp : null,
+        isUrgent: Boolean(row.is_urgent),
       };
     }
 

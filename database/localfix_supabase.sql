@@ -170,11 +170,15 @@ CREATE TABLE public.bookings (
   latitude            DECIMAL(10,7)  NULL,
   longitude           DECIMAL(10,7)  NULL,
   problem_description TEXT           NULL,
+  problem_photo_url   TEXT           NULL,
+  is_urgent           BOOLEAN        NOT NULL DEFAULT FALSE,
   estimated_price     DECIMAL(10,2)  NOT NULL DEFAULT 0,
   status              VARCHAR(20)    NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','confirmed','rejected','in_progress','completed','cancelled')),
   payment_status      VARCHAR(20)    NOT NULL DEFAULT 'unpaid' CHECK (payment_status IN ('unpaid','paid','refunded')),
   provider_note       VARCHAR(255)   NULL,
   cancel_reason       VARCHAR(255)   NULL,
+  start_otp           VARCHAR(6)     NULL,
+  otp_verified_at     TIMESTAMPTZ    NULL,
   accepted_at         TIMESTAMPTZ    NULL,
   started_at          TIMESTAMPTZ    NULL,
   completed_at        TIMESTAMPTZ    NULL,
@@ -201,6 +205,7 @@ CREATE TABLE public.payments (
   refund_ref      VARCHAR(100)   NULL,
   created_at      TIMESTAMPTZ    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT uq_payment_invoice UNIQUE (invoice_no),
+  CONSTRAINT chk_payments_method CHECK (method IS NULL OR LOWER(method) IN ('cash','bkash','nagad','bank','card')),
   CONSTRAINT fk_payments_booking FOREIGN KEY (booking_id) REFERENCES public.bookings(id) ON DELETE CASCADE
 );
 CREATE INDEX idx_payments_booking ON public.payments (booking_id);
@@ -372,6 +377,8 @@ INSERT INTO public.bookings (id, customer_id, provider_id, service_id, booking_d
  (12, 3, 1, 1, CURRENT_DATE - 30, '09:00:00', 'House 42, Road 7, Dhanmondi',      'Trailing wires in the balcony needed tidying.',         500,  'cancelled',   'unpaid', NULL,                       NOW() - INTERVAL '33 days');
 
 UPDATE public.bookings SET cancel_reason = 'Duplicate of an earlier request' WHERE id = 12;
+UPDATE public.bookings SET start_otp = '4827' WHERE id = 7;
+UPDATE public.bookings SET start_otp = '6391' WHERE id = 8;
 
 INSERT INTO public.payments (id, booking_id, invoice_no, method, amount, status, transaction_ref, created_at) VALUES
  (1, 1, 'LF-25001', 'bKash', 500,  'paid', 'BKS8K2M4XPQ1', NOW() - INTERVAL '21 days'),

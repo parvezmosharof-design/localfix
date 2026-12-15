@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
-import { dbQuery } from '@/lib/db';
+import { dbQuery, ensureCoreExtensions } from '@/lib/db';
 import type { BookingStatus, PaymentStatus } from '@/lib/schema-types';
 
 interface CustomerBookingRow {
@@ -14,6 +14,8 @@ interface CustomerBookingRow {
   estimated_price: string;
   status: BookingStatus;
   payment_status: PaymentStatus;
+  start_otp: string | null;
+  is_urgent: boolean;
   provider_note: string | null;
   cancel_reason: string | null;
   created_at: string;
@@ -31,6 +33,7 @@ interface CustomerBookingRow {
 
 export async function GET(req: NextRequest) {
   try {
+    await ensureCoreExtensions();
     const user = await getVerifiedActiveUser();
     if (!user) {
       return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
@@ -79,6 +82,8 @@ export async function GET(req: NextRequest) {
                 b.estimated_price,
                 b.status,
                 b.payment_status,
+                b.start_otp,
+                COALESCE(b.is_urgent, FALSE) AS is_urgent,
                 b.provider_note,
                 b.cancel_reason,
                 b.created_at,
@@ -131,6 +136,8 @@ export async function GET(req: NextRequest) {
         estimatedPrice: Number(row.estimated_price) || 0,
         status: row.status,
         paymentStatus: row.payment_status,
+        startOtp: row.status === 'confirmed' ? row.start_otp : null,
+        isUrgent: Boolean(row.is_urgent),
         providerNote: row.provider_note,
         cancelReason: row.cancel_reason,
         createdAt: row.created_at,
