@@ -64,6 +64,12 @@ function getMobileNavItems(user: SessionUser | null): NavItem[] {
   ];
 }
 
+function navLinkClass(active: boolean): string {
+  return active
+    ? 'relative rounded-xl bg-[#ECFDF5] px-3 py-2 text-sm font-bold text-[#006A4E] shadow-xs dark:bg-emerald-500/15 dark:text-emerald-300 after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:rounded-full after:bg-gradient-to-r after:from-[#006A4E] after:to-[#F42A41] dark:after:from-emerald-400 dark:after:to-[#F42A41]'
+    : 'rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white';
+}
+
 export function AppShell({
   user,
   children,
@@ -210,137 +216,82 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen flex-col">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-navy-950/95">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4">
+      {/* Top Floating Liquid-Glass Navbar */}
+      <header className="sticky top-2 z-40 mx-auto mt-2 w-[calc(100%-1rem)] max-w-6xl rounded-2xl liquid-glass transition-shadow">
+        <div className="flex h-16 items-center justify-between gap-2 px-3 sm:px-4">
           <div className="flex items-center gap-6">
             <Link
               href="/"
               className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-slate-900 dark:text-white"
             >
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-base text-white shadow-sm">
+              <span className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#006A4E] to-[#10B981] text-base text-white shadow-sm">
                 🔧
+                <span
+                  aria-hidden="true"
+                  className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#F42A41] ring-2 ring-white dark:ring-navy-950"
+                />
               </span>
               <span>LocalFix</span>
             </Link>
 
             <nav className="hidden items-center gap-1 md:flex" aria-label="Primary navigation">
-              <Link
-                href="/"
-                className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                  pathname === '/'
-                    ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
-                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                }`}
-              >
+              <Link href="/" className={navLinkClass(pathname === '/')}>
                 {t('Home')}
               </Link>
               {user?.role === 'admin' ? (
                 <>
-                  <Link
-                    href="/admin"
-                    className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                      pathname === '/admin'
-                        ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
-                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                    }`}
-                  >
+                  <Link href="/admin" className={navLinkClass(pathname === '/admin')}>
                     {t('Overview')}
                   </Link>
                   <Link
                     href="/admin/providers"
-                    className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                      pathname.startsWith('/admin/providers')
-                        ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
-                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                    }`}
+                    className={navLinkClass(pathname.startsWith('/admin/providers'))}
                   >
                     {t('Providers')}
                   </Link>
                   <Link
                     href="/admin/bookings"
-                    className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                      pathname.startsWith('/admin/bookings')
-                        ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
-                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                    }`}
+                    className={navLinkClass(pathname.startsWith('/admin/bookings'))}
                   >
                     {t('Bookings')}
                   </Link>
                   <Link
                     href="/admin/complaints"
-                    className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                      pathname.startsWith('/admin/complaints')
-                        ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
-                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                    }`}
+                    className={navLinkClass(pathname.startsWith('/admin/complaints'))}
                   >
                     {t('Complaints')}
                   </Link>
                 </>
               ) : user?.role === 'provider' ? (
                 <>
-                  <Link
-                    href="/provider"
-                    className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                      pathname === '/provider'
-                        ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
-                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                    }`}
-                  >
+                  <Link href="/provider" className={navLinkClass(pathname === '/provider')}>
                     {t('Dashboard')}
                   </Link>
                   <Link
                     href="/provider/bookings"
-                    className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                      pathname.startsWith('/provider/bookings')
-                        ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
-                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                    }`}
+                    className={navLinkClass(pathname.startsWith('/provider/bookings'))}
                   >
                     {t('Jobs')}
                   </Link>
                   <Link
                     href="/provider/services"
-                    className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                      pathname.startsWith('/provider/services')
-                        ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
-                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                    }`}
+                    className={navLinkClass(pathname.startsWith('/provider/services'))}
                   >
                     {t('My Services')}
                   </Link>
                 </>
               ) : (
                 <>
-                  <Link
-                    href="/services"
-                    className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                      pathname.startsWith('/services')
-                        ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
-                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                    }`}
-                  >
+                  <Link href="/services" className={navLinkClass(pathname.startsWith('/services'))}>
                     {t('Services')}
                   </Link>
-                  <Link
-                    href="/book"
-                    className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                      pathname.startsWith('/book')
-                        ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
-                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                    }`}
-                  >
+                  <Link href="/book" className={navLinkClass(pathname.startsWith('/book'))}>
                     {t('Find Pro')}
                   </Link>
                   {user && (
                     <Link
                       href={dashboardHref}
-                      className={`rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                        pathname.startsWith(dashboardHref)
-                          ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
-                          : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-                      }`}
+                      className={navLinkClass(pathname.startsWith(dashboardHref))}
                     >
                       {t('Dashboard')}
                     </Link>
@@ -354,7 +305,7 @@ export function AppShell({
           <div className="flex items-center gap-2">
             {/* Bangla | EN pill toggle */}
             <div
-              className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800/80"
+              className="inline-flex items-center rounded-full border border-slate-200/90 bg-slate-100/90 p-0.5 dark:border-slate-700 dark:bg-slate-800/80"
               role="group"
               aria-label="Language switch"
             >
@@ -363,7 +314,7 @@ export function AppShell({
                 onClick={() => setLang('bn')}
                 className={`rounded-full px-2.5 py-1 text-xs font-bold transition ${
                   lang === 'bn'
-                    ? 'bg-blue-600 text-white shadow-sm'
+                    ? 'bg-[#006A4E] text-white shadow-sm dark:bg-emerald-500 dark:text-slate-950'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                 }`}
                 aria-pressed={lang === 'bn'}
@@ -375,7 +326,7 @@ export function AppShell({
                 onClick={() => setLang('en')}
                 className={`rounded-full px-2.5 py-1 text-xs font-bold transition ${
                   lang === 'en'
-                    ? 'bg-blue-600 text-white shadow-sm'
+                    ? 'bg-[#006A4E] text-white shadow-sm dark:bg-emerald-500 dark:text-slate-950'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                 }`}
                 aria-pressed={lang === 'en'}
@@ -413,14 +364,14 @@ export function AppShell({
                   >
                     <Bell className="h-4 w-4" />
                     {unreadCount > 0 && (
-                      <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-extrabold text-white">
+                      <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#F42A41] px-1 text-[10px] font-extrabold text-white shadow-sm">
                         {unreadCount > 9 ? '9+' : unreadCount}
                       </span>
                     )}
                   </button>
 
                   {bellOpen && (
-                    <div className="fixed left-4 right-4 top-16 z-50 rounded-3xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-700 dark:bg-navy-900 sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-80">
+                    <div className="liquid-glass fixed left-4 right-4 top-20 z-50 rounded-3xl p-3 sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-80">
                       <div className="flex items-center justify-between border-b border-slate-100 px-2 pb-2 dark:border-slate-800">
                         <span className="text-xs font-extrabold uppercase tracking-wide text-slate-700 dark:text-slate-200">
                           {t('Notifications')}
@@ -511,7 +462,7 @@ export function AppShell({
                   {userMenuOpen && (
                     <div
                       role="menu"
-                      className="fixed left-4 right-4 top-16 z-50 space-y-3 rounded-3xl border border-slate-200 bg-white p-3.5 shadow-2xl dark:border-slate-700 dark:bg-navy-900 sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-72"
+                      className="liquid-glass fixed left-4 right-4 top-20 z-50 space-y-3 rounded-3xl p-3.5 sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-72"
                     >
                       <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3 dark:border-slate-800">
                         <UserAvatar name={user.name} avatarUrl={user.avatarUrl} size="md" />
@@ -577,7 +528,7 @@ export function AppShell({
                 </Link>
                 <Link
                   href="/register"
-                  className="rounded-xl bg-blue-600 px-3.5 py-2 text-sm font-bold text-white shadow-sm hover:bg-blue-700"
+                  className="btn-specular rounded-xl bg-gradient-to-r from-[#006A4E] to-[#10B981] px-3.5 py-2 text-sm font-bold text-white shadow-sm"
                 >
                   {t('Create account')}
                 </Link>
@@ -600,7 +551,7 @@ export function AppShell({
 
       {/* Sticky Mobile Bottom Navigation Bar */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 grid auto-cols-fr grid-flow-col border-t border-slate-200 bg-white/95 px-1 py-1.5 backdrop-blur-md dark:border-slate-800 dark:bg-navy-950/95 md:hidden"
+        className="liquid-glass fixed inset-x-0 bottom-0 z-40 grid auto-cols-fr grid-flow-col rounded-none border-x-0 border-b-0 px-1 py-1.5 md:hidden"
         style={{ paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom))' }}
         aria-label="Mobile navigation"
       >
@@ -618,8 +569,8 @@ export function AppShell({
               href={item.href}
               className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-semibold transition ${
                 isActive
-                  ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400'
-                  : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/70'
+                  ? 'bg-[#ECFDF5] text-[#006A4E] dark:bg-emerald-500/15 dark:text-emerald-300'
+                  : 'text-slate-600 hover:bg-slate-100/70 dark:text-slate-300 dark:hover:bg-slate-800/70'
               }`}
             >
               <Icon className="h-5 w-5" />

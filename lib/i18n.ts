@@ -412,6 +412,63 @@ export const DICTIONARY: Record<string, string> = {
     'সাময়িক সংযোগ সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
   'Try again': 'আবার চেষ্টা করুন',
   'Back to Home': 'হোমে ফিরে যান',
+
+  // UI & Animation Upgrade (Hero, Map, Spotlight, Explorer, Manifesto, Reviews, Mascot)
+  'Dhaka Live · 24+ Verified Pros': 'ঢাকা লাইভ · ২৪+ যাচাইকৃত প্রো',
+  'Dhaka Service Spotlights': 'ঢাকার জনপ্রিয় সার্ভিস স্পটলাইট',
+  'Tap any card to explore': 'বিস্তারিত দেখতে কার্ডে ট্যাপ করুন',
+  Gulshan: 'গুলশান',
+  Dhanmondi: 'ধানমন্ডি',
+  Uttara: 'উত্তরা',
+  Mirpur: 'মিরপুর',
+  Banani: 'বনানী',
+  Mohammadpur: 'মোহাম্মদপুর',
+  'Split & Window AC': 'স্প্লিট ও উইন্ডো এসি',
+  'Pipe, Tap & Drain': 'পাইপ, কল ও ড্রেন',
+  'Wiring & Switchboard': 'ওয়্যারিং ও সুইচবোর্ড',
+  'Room & Wall Coat': 'রুম ও দেয়াল পেইন্ট',
+  'Furniture & Door Fix': 'ফার্নিচার ও দরজা মেরামত',
+  'Service Explorer': 'সার্ভিস এক্সপ্লোরার',
+  'Explore verified services by category': 'ক্যাটাগরি অনুযায়ী যাচাইকৃত সার্ভিস খুঁজুন',
+  'Dhaka Coverage': 'ঢাকা জুড়ে সেবা',
+  'Upfront BDT Pricing': 'আগেই নির্ধারিত টাকা রেট',
+  'Quick-Book Preview': 'দ্রুত বুকিং প্রিভিউ',
+  'Verified Pros': 'যাচাইকৃত প্রোভাইডার',
+  'Starting from': 'শুরু মাত্র',
+  Book: 'বুক করুন',
+  Pro: 'প্রোভাইডার',
+  'View services & rates': 'সব সার্ভিস ও রেট দেখুন',
+  'Taps, pipes, blocked drains, and water tank experts ready across Dhaka.':
+    'পানির কল, পাইপ লিক, ড্রেন পরিষ্কার ও ট্যাংক কাজের দক্ষ মিস্ত্রি ঢাকা জুড়ে প্রস্তুত।',
+  'Certified switchboard, fan, inverter, and full wiring troubleshooting.':
+    'সুইচবোর্ড, ফ্যান, ইনভার্টার ও সম্পূর্ণ ঘরের ওয়্যারিং কাজের দক্ষ ইলেকট্রিশিয়ান।',
+  'Split & window AC deep wash, cooling check, gas refill, and installation.':
+    'স্প্লিট ও উইন্ডো এসি ডিপ সার্ভিসিং, কুলিং চেক, গ্যাস রিফিল ও ইনস্টলেশন।',
+  'Sparkling home, kitchen, sofa, and post-move deep cleaning crews.':
+    'বাসাবাড়ি, রান্নাঘর, সোফা ও নতুন বাসায় ওঠার আগে ঝকঝকে ডিপ ক্লিনিং টিম।',
+  'Clean interior & exterior primer, damp treatment, and smooth wall coats.':
+    'ইন্টারিয়র ও এক্সটেরিয়র প্রাইমার, ড্যাম্প ট্রিটমেন্ট এবং মসৃণ দেয়াল পেইন্টিং।',
+  'Door locks, hinges, wardrobes, and custom woodwork repaired on site.':
+    'দরজার তালা, কব্জা, আলমারি ও কাঠের ফার্নিচার ঘরে বসেই মেরামত সেবা।',
+  'On-demand bike, car battery, brake, and generator diagnostics near you.':
+    'বাইক, গাড়ির ব্যাটারি, ব্রেক ও জেনারেটর জরুরি মেরামত সেবা আপনার এলাকায়।',
+  'Verified technicians across Dhaka with transparent upfront BDT pricing.':
+    'ঢাকা জুড়ে স্বচ্ছ মূল্যে যাচাইকৃত টেকনিশিয়ান ও বিশ্বস্ত হোম সার্ভিস।',
+  'Trust & Safety Standard': 'আস্থা ও নিরাপত্তার মানদণ্ড',
+  'NID & Certificate Checked': 'NID ও সনদ যাচাইকৃত',
+  '4-Digit Start PIN Security': '৪-অঙ্কের শুরুর পিন নিরাপত্তা',
+  'Trusted across Dhaka neighborhoods': 'ঢাকার প্রতিটি পাড়া-মহল্লায় বিশ্বস্ত',
+  'Real feedback from households in Dhanmondi, Gulshan, Uttara, Mirpur & Banani.':
+    'ধানমন্ডি, গুলশান, উত্তরা, মিরপুর ও বনানীর পরিবারের বাস্তব অভিজ্ঞতা।',
+  '3-Step Verified · Dhaka Live': '৩-ধাপে যাচাইকৃত · ঢাকা লাইভ',
+  "Don't worry, we're not looking!": 'চিন্তা নেই, আমরা তাকাচ্ছি না!',
+  'Checking your LocalFix account...': 'আপনার LocalFix অ্যাকাউন্ট দেখা হচ্ছে...',
+  'Setting up your LocalFix profile...': 'আপনার LocalFix প্রোফাইল তৈরি হচ্ছে...',
+  'Welcome back to LocalFix Dhaka!': 'LocalFix ঢাকায় আবার স্বাগতম!',
+  'Join verified Dhaka homes & pros!': 'যাচাইকৃত ঢাকা পরিবার ও প্রোভাইডারদের সাথে যুক্ত হোন!',
+  'Why households trust LocalFix': 'কেন পরিবারগুলো LocalFix-কে বিশ্বাস করে',
+  'Verified Dhaka technicians, upfront BDT pricing, and 4-digit Job Start PIN security.':
+    'ঢাকার যাচাইকৃত টেকনিশিয়ান, স্বচ্ছ টাকা রেট ও ৪-অঙ্কের শুরুর পিন নিরাপত্তা।',
 };
 
 export function translate(key: string, lang: Lang): string {

@@ -693,12 +693,12 @@ export function BookingDetailClient({
       {booking.paymentStatus === 'paid' && booking.payment && (
         <section
           id="digital-receipt"
-          className="rounded-3xl border border-emerald-200 bg-white p-5 shadow-soft dark:border-emerald-800/50 dark:bg-navy-900 sm:p-6"
+          className="rounded-3xl border border-emerald-200 bg-white p-5 shadow-soft dark:border-emerald-800/50 dark:bg-navy-900 print:rounded-none print:border-slate-300 print:bg-white print:text-slate-900 print:shadow-none sm:p-6"
         >
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800 print:border-slate-200">
             <div>
               <div className="flex items-center gap-2">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-blue-600 text-xs font-extrabold text-white">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#006A4E] to-[#10B981] text-xs font-extrabold text-white">
                   LF
                 </span>
                 <div>
@@ -793,8 +793,11 @@ export function BookingDetailClient({
             >
               <div className="flex items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-white">
-                  <MapPin className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                  <MapPin className="h-4 w-4 text-[#006A4E] dark:text-emerald-400" />
                   <span>{t('Live Map & Tracking')}</span>
+                  {booking.provider.isOnline && (
+                    <span className="live-radar-ping ml-1 inline-flex h-2 w-2 rounded-full bg-emerald-500 text-emerald-500" />
+                  )}
                 </h2>
                 <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-extrabold text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">
                   {booking.distanceKm.toFixed(1)} {t('km apart')}

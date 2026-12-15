@@ -194,7 +194,7 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminOvervi
             type="button"
             disabled={syncingDemo}
             onClick={handleSyncDemoProviders}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-3.5 text-xs font-extrabold text-white shadow-sm transition hover:brightness-110 disabled:opacity-60"
+            className="btn-specular inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#006A4E] to-[#10B981] px-3.5 text-xs font-extrabold text-white shadow-sm disabled:opacity-60"
           >
             {syncingDemo ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -230,7 +230,7 @@ export function AdminDashboardClient({ initialData }: { initialData: AdminOvervi
           <Link
             key={k.label}
             href={k.href}
-            className={`rounded-2xl border p-4 shadow-sm transition hover:-translate-y-0.5 ${k.cls}`}
+            className={`card-hover-lift rounded-2xl border p-4 shadow-sm ${k.cls}`}
           >
             <div className="text-2xl font-extrabold">{k.value}</div>
             <div className="mt-0.5 text-xs font-semibold opacity-85">{t(k.label)}</div>

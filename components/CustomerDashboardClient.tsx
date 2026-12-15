@@ -90,7 +90,7 @@ export function CustomerDashboardClient({
         </div>
         <Link
           href="/book"
-          className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-3 text-sm font-extrabold text-white shadow-md transition hover:brightness-110"
+          className="btn-specular inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#006A4E] to-[#10B981] px-5 py-3 text-sm font-extrabold text-white shadow-md"
         >
           <Plus className="h-4 w-4" />
           <span>{t('+ Book New Service')}</span>
@@ -100,7 +100,7 @@ export function CustomerDashboardClient({
       {/* Compact Colorful Stat Pills */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {statTiles.map((s) => (
-          <div key={s.label} className={`rounded-2xl border p-4 shadow-sm ${s.style}`}>
+          <div key={s.label} className={`card-hover-lift rounded-2xl border p-4 shadow-sm ${s.style}`}>
             <div className="text-2xl font-extrabold">{s.value}</div>
             <div className="mt-0.5 text-xs font-semibold opacity-85">{t(s.label)}</div>
           </div>
@@ -216,7 +216,7 @@ export function CustomerDashboardClient({
             {savedPros.map((pro) => (
               <div
                 key={pro.providerId}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-navy-900"
+                className="card-hover-lift flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-navy-900"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">

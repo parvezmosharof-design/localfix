@@ -397,7 +397,7 @@ export function BookPageClient({
             type="button"
             onClick={handleLocateMe}
             disabled={locating}
-            className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-md transition hover:brightness-110 disabled:opacity-70"
+            className="btn-specular inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#006A4E] to-[#10B981] px-5 py-2.5 text-sm font-bold text-white shadow-md disabled:opacity-70"
           >
             {locating ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -557,9 +557,9 @@ export function BookPageClient({
                 return (
                   <div
                     key={p.id}
-                    className={`rounded-2xl border bg-white p-4 shadow-sm transition dark:bg-navy-900 ${
+                    className={`card-hover-lift rounded-2xl border bg-white p-4 shadow-sm dark:bg-navy-900 ${
                       isSelected
-                        ? 'border-blue-600 ring-2 ring-blue-500/20 dark:border-blue-500'
+                        ? 'border-[#006A4E] ring-2 ring-emerald-500/25 dark:border-emerald-400'
                         : 'border-slate-200 dark:border-slate-800'
                     }`}
                   >
@@ -572,8 +572,8 @@ export function BookPageClient({
                               {p.name}
                             </h3>
                             {p.isOnline ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
-                                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-[#006A4E] dark:bg-emerald-500/20 dark:text-emerald-300">
+                                <span className="live-radar-ping h-1.5 w-1.5 rounded-full bg-emerald-500 text-emerald-500" />
                                 {t('Online')}
                               </span>
                             ) : (
@@ -642,7 +642,7 @@ export function BookPageClient({
                       <button
                         type="button"
                         onClick={() => openBookingForProvider(p)}
-                        className="inline-flex min-h-[48px] items-center justify-center rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:brightness-110"
+                        className="btn-specular inline-flex min-h-[48px] items-center justify-center rounded-2xl bg-gradient-to-r from-[#006A4E] to-[#10B981] px-4 py-2 text-sm font-bold text-white shadow-sm"
                       >
                         {t('Select & Book')}
                       </button>

@@ -84,7 +84,7 @@ export function ServicesCatalogueClient({
           </div>
           <Link
             href="/book"
-            className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:brightness-110"
+            className="btn-specular inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#006A4E] to-[#10B981] px-5 py-2.5 text-sm font-bold text-white shadow-sm"
           >
             <span>📍 {t('Find Nearby Pro')}</span>
           </Link>
@@ -158,7 +158,7 @@ export function ServicesCatalogueClient({
           {filtered.map((s) => (
             <div
               key={s.id}
-              className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-5 shadow-soft transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-navy-900"
+              className="card-hover-lift flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-5 shadow-soft dark:border-slate-800 dark:bg-navy-900"
             >
               <div className="flex items-start gap-3.5">
                 <span
@@ -197,7 +197,7 @@ export function ServicesCatalogueClient({
 
                 <Link
                   href={`/book?service=${s.id}`}
-                  className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:brightness-110"
+                  className="btn-specular inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-[#006A4E] to-[#10B981] px-5 py-2.5 text-sm font-bold text-white shadow-sm"
                 >
                   <span>{t('Book Now')}</span>
                   <ArrowRight className="h-4 w-4" />

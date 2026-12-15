@@ -3,8 +3,9 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, CheckCircle2, Loader2, User as UserIcon, Wrench } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2, User as UserIcon, Wrench } from 'lucide-react';
 import { useAppPreferences } from './AppProviders';
+import { AuthMascotPanel, type MascotFocusMode } from './AuthMascotPanel';
 
 export function RegisterForm({ initialRole }: { initialRole: 'customer' | 'provider' }) {
   const router = useRouter();
@@ -19,6 +20,8 @@ export function RegisterForm({ initialRole }: { initialRole: 'customer' | 'provi
   const [serviceArea, setServiceArea] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [focusMode, setFocusMode] = useState<MascotFocusMode>('idle');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -75,8 +78,16 @@ export function RegisterForm({ initialRole }: { initialRole: 'customer' | 'provi
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl py-4 sm:py-6">
-      <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-soft dark:border-slate-800 dark:bg-navy-900 sm:p-8">
+    <div className="mx-auto grid w-full max-w-5xl items-start gap-6 py-4 sm:py-6 lg:grid-cols-12">
+      <div className="lg:sticky lg:top-24 lg:col-span-5">
+        <AuthMascotPanel
+          focusMode={focusMode}
+          passwordVisible={showPassword}
+          mode="register"
+        />
+      </div>
+
+      <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-soft dark:border-slate-800 dark:bg-navy-900 sm:p-8 lg:col-span-7">
         <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
           {t('Create account')}
         </h1>
@@ -156,6 +167,8 @@ export function RegisterForm({ initialRole }: { initialRole: 'customer' | 'provi
                 minLength={3}
                 maxLength={120}
                 value={name}
+                onFocus={() => setFocusMode('email')}
+                onBlur={() => setFocusMode('idle')}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Rahim Uddin"
                 className="min-h-[48px] w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
@@ -193,9 +206,11 @@ export function RegisterForm({ initialRole }: { initialRole: 'customer' | 'provi
               autoComplete="email"
               required
               value={email}
+              onFocus={() => setFocusMode('email')}
+              onBlur={() => setFocusMode('idle')}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="min-h-[48px] w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="min-h-[48px] w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 outline-none transition focus:border-[#006A4E] focus:ring-2 focus:ring-[#006A4E]/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
           </div>
 
@@ -267,16 +282,28 @@ export function RegisterForm({ initialRole }: { initialRole: 'customer' | 'provi
               >
                 {t('Password')}
               </label>
-              <input
-                id="reg-password"
-                type="password"
-                required
-                minLength={8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Min 8 characters"
-                className="min-h-[48px] w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-              />
+              <div className="relative">
+                <input
+                  id="reg-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={8}
+                  value={password}
+                  onFocus={() => setFocusMode('password')}
+                  onBlur={() => setFocusMode('idle')}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Min 8 characters"
+                  className="min-h-[48px] w-full rounded-2xl border border-slate-300 bg-white py-3 pl-4 pr-12 text-base text-slate-900 outline-none transition focus:border-[#006A4E] focus:ring-2 focus:ring-[#006A4E]/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
 
             <div>
@@ -288,13 +315,15 @@ export function RegisterForm({ initialRole }: { initialRole: 'customer' | 'provi
               </label>
               <input
                 id="reg-password-confirm"
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 required
                 minLength={8}
                 value={passwordConfirm}
+                onFocus={() => setFocusMode('password')}
+                onBlur={() => setFocusMode('idle')}
                 onChange={(e) => setPasswordConfirm(e.target.value)}
                 placeholder="Repeat password"
-                className="min-h-[48px] w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="min-h-[48px] w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 outline-none transition focus:border-[#006A4E] focus:ring-2 focus:ring-[#006A4E]/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
             </div>
           </div>
@@ -302,7 +331,7 @@ export function RegisterForm({ initialRole }: { initialRole: 'customer' | 'provi
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-3 text-base font-bold text-white shadow-md transition hover:brightness-110 disabled:opacity-60"
+            className="btn-specular inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#006A4E] to-[#10B981] px-5 py-3 text-base font-bold text-white shadow-md disabled:opacity-60"
           >
             {submitting ? (
               <>
@@ -317,7 +346,7 @@ export function RegisterForm({ initialRole }: { initialRole: 'customer' | 'provi
 
         <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-300">
           {t('Already registered?')}{' '}
-          <Link href="/login" className="font-bold text-blue-600 hover:underline dark:text-blue-400">
+          <Link href="/login" className="font-bold text-[#006A4E] hover:underline dark:text-emerald-400">
             {t('Sign in')}
           </Link>
         </p>

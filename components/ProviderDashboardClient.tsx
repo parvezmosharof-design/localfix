@@ -243,7 +243,7 @@ export function ProviderDashboardClient({
                 }`}
               >
                 <span
-                  className={`h-2 w-2 rounded-full bg-white ${profile.isOnline ? 'animate-pulse' : ''}`}
+                  className={`h-2 w-2 rounded-full bg-white ${profile.isOnline ? 'live-radar-ping text-emerald-300' : ''}`}
                 />
                 {t(profile.isOnline ? 'Online' : 'Offline')}
               </span>
@@ -308,7 +308,7 @@ export function ProviderDashboardClient({
           <Link
             key={s.label}
             href={s.href}
-            className={`rounded-2xl border p-3.5 shadow-sm transition hover:-translate-y-0.5 ${s.cls}`}
+            className={`card-hover-lift rounded-2xl border p-3.5 shadow-sm ${s.cls}`}
           >
             <div className="text-xl font-extrabold sm:text-2xl">{s.value}</div>
             <div className="mt-0.5 text-xs font-semibold opacity-85">{t(s.label)}</div>
@@ -474,7 +474,7 @@ export function ProviderDashboardClient({
             {incoming.map((job) => (
               <div
                 key={job.id}
-                className="rounded-3xl border border-amber-200 border-l-4 border-l-amber-500 bg-white p-4 shadow-soft dark:border-amber-800/50 dark:border-l-amber-500 dark:bg-navy-900 sm:p-5"
+                className="card-hover-lift rounded-3xl border border-amber-200 border-l-4 border-l-amber-500 bg-white p-4 shadow-soft dark:border-amber-800/50 dark:border-l-amber-500 dark:bg-navy-900 sm:p-5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3">
@@ -574,7 +574,7 @@ export function ProviderDashboardClient({
             {activeJobs.map((job) => (
               <div
                 key={job.id}
-                className="space-y-4 rounded-3xl border border-slate-200 border-l-4 border-l-emerald-500 bg-white p-4 shadow-soft dark:border-slate-800 dark:border-l-emerald-500 dark:bg-navy-900 sm:p-5"
+                className="card-hover-lift space-y-4 rounded-3xl border border-slate-200 border-l-4 border-l-emerald-500 bg-white p-4 shadow-soft dark:border-slate-800 dark:border-l-emerald-500 dark:bg-navy-900 sm:p-5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3">
