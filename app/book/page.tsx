@@ -13,12 +13,13 @@ export const dynamic = 'force-dynamic';
 export default async function BookPage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string; service?: string; provider?: string }>;
+  searchParams: Promise<{ category?: string; service?: string; provider?: string; mode?: string }>;
 }) {
   const sp = await searchParams;
   const initialCategoryId = parsePositiveIntId(sp.category) ?? 0;
   const initialServiceId = parsePositiveIntId(sp.service) ?? 0;
   const initialProviderId = parsePositiveIntId(sp.provider) ?? 0;
+  const initialMode = sp.mode === 'open' ? 'open' : 'direct';
 
   const user = await getVerifiedActiveUser().catch(() => null);
   const savedPhone = user?.phone ?? '';
@@ -94,6 +95,7 @@ export default async function BookPage({
       initialCategoryId={initialCategoryId}
       initialServiceId={initialServiceId}
       initialProviderId={initialProviderId}
+      initialMode={initialMode}
       savedAddress={savedAddress}
       savedPhone={savedPhone}
     />

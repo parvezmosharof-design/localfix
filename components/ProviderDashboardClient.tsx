@@ -21,6 +21,7 @@ import {
 import { useAppPreferences } from './AppProviders';
 import { BookingStepper } from './BookingStepper';
 import { ProblemPhotoPreview } from './ProblemPhotoPreview';
+import { ProviderOpenJobsRadar } from './ProviderOpenJobsRadar';
 import { StartJobPinModal } from './StartJobPinModal';
 import type {
   ProviderDashboardData,
@@ -46,6 +47,9 @@ export function ProviderDashboardClient({
   const [earningsOpen, setEarningsOpen] = useState<boolean>(false);
   const [pinModalJob, setPinModalJob] = useState<ProviderJobCardItem | null>(null);
   const [pinModalError, setPinModalError] = useState<string>('');
+  const [gpsSignal, setGpsSignal] = useState<{ lat?: number; lng?: number; tick: number }>({
+    tick: 0,
+  });
 
   const { profile, stats, earnings, incoming, activeJobs } = data;
   const firstName = user.name.split(' ')[0];
@@ -91,6 +95,11 @@ export function ProviderDashboardClient({
         setData((prev) => ({
           ...prev,
           profile: { ...prev.profile, isOnline: Boolean(json.isOnline) },
+        }));
+        setGpsSignal((prev) => ({
+          lat: lat ?? prev.lat,
+          lng: lng ?? prev.lng,
+          tick: prev.tick + 1,
         }));
         setStatusFeedback(
           lat !== undefined
@@ -450,6 +459,13 @@ export function ProviderDashboardClient({
           <span>{actionError}</span>
         </div>
       )}
+
+      {/* Live Nearby Open Job Radar */}
+      <ProviderOpenJobsRadar
+        isOnline={profile.isOnline}
+        verificationStatus={profile.verificationStatus}
+        gpsSignal={gpsSignal}
+      />
 
       {/* Card-Based Incoming Job Requests */}
       <section className="space-y-3">

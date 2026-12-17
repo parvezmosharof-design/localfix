@@ -500,6 +500,92 @@ export const DICTIONARY: Record<string, string> = {
   'SPOTLESS HOME': 'ঝকঝকে ঘরবাড়ি',
   'Background-checked crews for kitchen degreasing, bathroom sanitizing, and move-in deep clean.':
     'মোহাম্মদপুরে রান্নাঘর, বাথরুম স্যানিটাইজিং ও সম্পূর্ণ বাসার ডিপ ক্লিনিং টিম।',
+
+  // Dual-Mode Open Job Radar
+  'Direct Hire': 'ডাইরেক্ট হায়ার',
+  'Pick a verified technician & fixed rate': 'নির্দিষ্ট রেটে যাচাইকৃত টেকনিশিয়ান বেছে নিন',
+  'Post Open Job (Name Your Budget)': 'ওপেন জব পোস্ট করুন (বাজেট দিন)',
+  'Get instant accepts or counter-offers from nearby pros':
+    'কাছের প্রোদের কাছ থেকে তাৎক্ষণিক সম্মতি বা অফার পান',
+  'Live Radar': 'লাইভ রাডার',
+  'Customer account required to post open jobs.':
+    'ওপেন জব পোস্ট করতে গ্রাহক অ্যাকাউন্ট প্রয়োজন।',
+  'Open job broadcast live! Nearby technicians can see your budget now.':
+    'ওপেন জব লাইভ হয়েছে! কাছের টেকনিশিয়ানরা এখন আপনার বাজেট দেখতে পাচ্ছেন।',
+  'Nearby technicians can accept your budget instantly or send a counter-offer.':
+    'কাছের টেকনিশিয়ানরা আপনার বাজেটে সরাসরি কাজ নিতে পারবেন অথবা পাল্টা অফার দেবেন।',
+  Category: 'ক্যাটাগরি',
+  'Your Offer Budget (৳ BDT)': 'আপনার প্রস্তাবিত বাজেট (৳ টাকা)',
+  'Typical base rate': 'সাধারণ বেস রেট',
+  Base: 'বেস রেট',
+  'Describe your issue': 'সমস্যার বিবরণ লিখুন',
+  'Explain what needs fixing, appliance model, or urgency...':
+    'কী ঠিক করতে হবে, যন্ত্রের মডেল বা জরুরি তথ্য লিখুন...',
+  'Service Address': 'সার্ভিসের ঠিকানা',
+  'House, Road, Flat number...': 'বাড়ি, রোড, ফ্ল্যাট নম্বর...',
+  'Phone Number': 'ফোন নম্বর',
+  'Allow Instant Accept': 'তাৎক্ষণিক গ্রহণ চালু রাখুন',
+  'Verified pros nearby can accept your budget immediately without waiting.':
+    'অপেক্ষা ছাড়াই কাছের যাচাইকৃত প্রোরা আপনার বাজেটে সরাসরি কাজ নিতে পারবেন।',
+  'Collect counter-offers first before selecting a technician.':
+    'টেকনিশিয়ান বেছে নেওয়ার আগে বিভিন্ন অফার সংগ্রহ করুন।',
+  'Sign in as Customer to Post': 'পোস্ট করতে গ্রাহক হিসেবে সাইন ইন করুন',
+  'Broadcasting Open Job...': 'ওপেন জব পাঠানো হচ্ছে...',
+  'Broadcast Open Job Request': 'ওপেন জব রিকোয়েস্ট পাঠান',
+  'Pin Service Location': 'সার্ভিস লোকেশন পিন করুন',
+  'Pick an area chip or tap the map to place your job pin.':
+    'এলাকা বেছে নিন বা ম্যাপে ট্যাপ করে সঠিক লোকেশন পিন করুন।',
+  'Pinned Location': 'পিন করা লোকেশন',
+  'My Open Job Requests': 'আমার ওপেন জব রিকোয়েস্ট',
+  Live: 'লাইভ',
+  'Track instant technician matches and incoming counter-offers in real time.':
+    'তাৎক্ষণিক ম্যাচ ও পাল্টা অফার লাইভ দেখুন।',
+  Refresh: 'রিফ্রেশ',
+  'Loading open job radar...': 'ওপেন জব রাডার লোড হচ্ছে...',
+  'No open job requests yet.': 'এখনো কোনো ওপেন জব রিকোয়েস্ট নেই।',
+  'Name your budget and get instant accepts or counter-offers from verified Dhaka technicians.':
+    'আপনার বাজেট দিন এবং ঢাকার যাচাইকৃত টেকনিশিয়ানদের অফার পান।',
+  'Post Open Job': 'ওপেন জব পোস্ট করুন',
+  'Searching Nearby Pros': 'কাছের প্রো খোঁজা হচ্ছে',
+  Matched: 'ম্যাচ হয়েছে',
+  'Instant Accept ON': 'তাৎক্ষণিক গ্রহণ চালু',
+  'Your Budget': 'আপনার বাজেট',
+  'Cancel Request': 'রিকোয়েস্ট বাতিল',
+  'Technician matched!': 'টেকনিশিয়ান পাওয়া গেছে!',
+  'Your booking is confirmed. View your 4-digit Job Start PIN and live map.':
+    'আপনার বুকিং নিশ্চিত হয়েছে। ৪-অঙ্কের কাজ শুরুর পিন ও লাইভ ম্যাপ দেখুন।',
+  'Open Booking & Start PIN': 'বুকিং ও শুরুর পিন দেখুন',
+  'Incoming Offers': 'আসা অফারসমূহ',
+  'Broadcasting to nearby verified pros... Offers or instant match will appear here.':
+    'কাছের যাচাইকৃত প্রোদের কাছে পাঠানো হচ্ছে... অফার বা ম্যাচ হলেই এখানে দেখা যাবে।',
+  'min ETA': 'মিনিটে পৌঁছাবেন',
+  'Matches your budget': 'আপনার বাজেটের সাথে মিলে',
+  'above budget': 'বাজেটের বেশি',
+  'below budget': 'বাজেটের কম',
+  'Accept Offer': 'অফার গ্রহণ করুন',
+  'Open job accepted! Opening booking...': 'ওপেন জব নেওয়া হয়েছে! বুকিং খোলা হচ্ছে...',
+  'Counter-offer sent! The customer can accept it in real time.':
+    'পাল্টা অফার পাঠানো হয়েছে! গ্রাহক সরাসরি গ্রহণ করতে পারবেন।',
+  'Live Nearby Job Radar': 'লাইভ কাছের জব রাডার',
+  'Claim jobs at customer budgets or send quick counter-offers.':
+    'গ্রাহকের বাজেটে সরাসরি কাজ নিন অথবা দ্রুত পাল্টা অফার পাঠান।',
+  'Go Online above for live alerts': 'লাইভ অ্যালার্ট পেতে উপরে অনলাইন হন',
+  'Admin skill verification is required before claiming open jobs or sending offers.':
+    'ওপেন জব নিতে বা অফার পাঠাতে অ্যাডমিন দক্ষতা যাচাই প্রয়োজন।',
+  'Scanning nearby open jobs...': 'কাছের ওপেন জব খোঁজা হচ্ছে...',
+  'No open job requests nearby right now.': 'এই মুহূর্তে আশেপাশে কোনো ওপেন জব নেই।',
+  'New customer budget posts automatically appear here every 12 seconds.':
+    'নতুন গ্রাহকের বাজেট পোস্ট প্রতি ১২ সেকেন্ডে এখানে যুক্ত হবে।',
+  'Offer Sent': 'অফার পাঠানো হয়েছে',
+  'Accept at': 'কাজ নিন',
+  'Offers Only': 'শুধু অফার',
+  'Update Offer': 'অফার আপডেট',
+  'Send Offer / Knock': 'অফার পাঠান / নক',
+  'Your Offer (৳)': 'আপনার অফার (৳)',
+  'ETA (minutes)': 'পৌঁছাতে সময় (মিনিট)',
+  'Short note (e.g., I am nearby and carry genuine spare parts)...':
+    'সংক্ষিপ্ত বার্তা (যেমন: আমি কাছেই আছি, আসল পার্টস নিয়ে আসবো)...',
+  'Submit Offer': 'অফার পাঠান',
 };
 
 export function translate(key: string, lang: Lang): string {

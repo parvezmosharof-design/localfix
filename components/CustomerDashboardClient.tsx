@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowRight, Calendar, KeyRound, MapPin, Plus, Star } from 'lucide-react';
 import { useAppPreferences } from './AppProviders';
 import { BookingStepper } from './BookingStepper';
+import { CustomerOpenJobsTracker } from './CustomerOpenJobsTracker';
 import type { BookingStatus, SessionUser } from '@/lib/schema-types';
 
 export interface ActiveBookingHighlight {
@@ -205,6 +206,9 @@ export function CustomerDashboardClient({
           </div>
         )}
       </section>
+
+      {/* Live Open Job Radar Requests */}
+      <CustomerOpenJobsTracker user={user} compactEmpty />
 
       {/* Saved Pros Quick Re-Book Row */}
       {savedPros.length > 0 && (

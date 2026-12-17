@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
+import { seedDemoOpenJobs } from '@/lib/open-jobs-seed';
 import { seedDemoProviders } from '@/lib/seed-demo-providers';
 
 export async function POST() {
@@ -10,7 +11,8 @@ export async function POST() {
     }
 
     const summary = await seedDemoProviders();
-    return NextResponse.json({ ok: true, summary });
+    const openJobsSummary = await seedDemoOpenJobs();
+    return NextResponse.json({ ok: true, summary, openJobsSummary });
   } catch (err) {
     console.error('[LocalFix v2] POST /api/admin/seed-demo error:', err);
     return NextResponse.json(
