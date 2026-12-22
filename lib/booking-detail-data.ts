@@ -74,6 +74,7 @@ export interface BookingDetailModel {
     isSkillVerified?: boolean;
     lat: number;
     lng: number;
+    locationUpdatedAt?: string | null;
   };
   distanceKm: number;
   payment: {
@@ -145,6 +146,7 @@ interface BookingDetailDbRow {
   provider_is_online: boolean;
   provider_current_lat: number | null;
   provider_current_lng: number | null;
+  provider_location_updated_at: string | null;
   provider_experience_years: number;
   provider_certificate_title: string | null;
   provider_nid_verified: boolean;
@@ -221,6 +223,7 @@ export async function fetchBookingDetail(
             COALESCE(pp.is_online, FALSE) AS provider_is_online,
             pp.current_lat AS provider_current_lat,
             pp.current_lng AS provider_current_lng,
+            pp.location_updated_at AS provider_location_updated_at,
             COALESCE(pp.experience_years, 0) AS provider_experience_years,
             pp.certificate_title AS provider_certificate_title,
             COALESCE(pp.nid_verified, FALSE) AS provider_nid_verified,
@@ -405,6 +408,7 @@ export async function fetchBookingDetail(
           ),
         lat: proCoords.lat,
         lng: proCoords.lng,
+        locationUpdatedAt: toNullableIsoString(row.provider_location_updated_at),
       },
       distanceKm: haversineKm(cLat, cLng, proCoords.lat, proCoords.lng),
       payment: row.invoice_no

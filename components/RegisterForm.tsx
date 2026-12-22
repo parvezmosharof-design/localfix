@@ -163,6 +163,7 @@ export function RegisterForm({ initialRole }: { initialRole: 'customer' | 'provi
               <input
                 id="reg-name"
                 type="text"
+                autoComplete="name"
                 required
                 minLength={3}
                 maxLength={120}
@@ -185,6 +186,7 @@ export function RegisterForm({ initialRole }: { initialRole: 'customer' | 'provi
               <input
                 id="reg-phone"
                 type="tel"
+                autoComplete="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="017XXXXXXXX"
@@ -286,6 +288,7 @@ export function RegisterForm({ initialRole }: { initialRole: 'customer' | 'provi
                 <input
                   id="reg-password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
                   required
                   minLength={8}
                   value={password}
@@ -316,6 +319,7 @@ export function RegisterForm({ initialRole }: { initialRole: 'customer' | 'provi
               <input
                 id="reg-password-confirm"
                 type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
                 required
                 minLength={8}
                 value={passwordConfirm}

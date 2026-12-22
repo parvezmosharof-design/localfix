@@ -791,25 +791,25 @@ export function ExpandingHeroShowcase({
               <span className="h-1 w-8 rounded-full bg-amber-400" />
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/30 bg-white/10 px-3 py-1 text-[11px] font-bold text-emerald-100 backdrop-blur-xs">
                 <span className="live-radar-ping inline-flex h-2 w-2 rounded-full bg-[#F42A41] text-[#F42A41]" />
-                <span>{t('Dhaka Live · 24+ Verified Pros')}</span>
+                <span className="py-0.5 leading-[1.45]">{t('Dhaka Live · 24+ Verified Pros')}</span>
               </span>
             </div>
 
-            <div className="overflow-hidden">
+            <div className="overflow-hidden py-1 -my-1">
               <div
                 key={`eyebrow-${cycleKey}`}
                 style={{ animationDelay: '60ms' }}
-                className="hero-text-rise inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.18em] text-emerald-200 sm:text-sm"
+                className="hero-text-rise inline-flex items-center gap-1.5 py-0.5 text-xs font-extrabold uppercase leading-[1.45] tracking-[0.18em] text-emerald-200 sm:text-sm"
               >
-                <MapPin className="h-3.5 w-3.5 text-[#F42A41]" />
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-[#F42A41]" />
                 <span>{lang === 'bn' ? activeEditorial.eyebrowBn : activeEditorial.eyebrowEn}</span>
               </div>
             </div>
           </div>
 
-          {/* Bold 2-Line Display Headline with Overflow-Hidden Reveal Masks */}
-          <h1 className="space-y-0.5 text-3xl font-extrabold uppercase leading-[1.04] tracking-tight text-white sm:text-5xl lg:text-[54px]">
-            <span className="block overflow-hidden">
+          {/* Bold 2-Line Display Headline with Overflow-Hidden Reveal Masks (Bangla diacritic safe) */}
+          <h1 className="space-y-1 text-3xl font-extrabold uppercase leading-[1.32] tracking-tight text-white sm:text-5xl sm:leading-[1.26] lg:text-[54px] lg:leading-[1.26]">
+            <span className="block overflow-hidden py-1.5 -my-1.5">
               <span
                 key={`h1a-${cycleKey}`}
                 style={{ animationDelay: '130ms' }}
@@ -818,7 +818,7 @@ export function ExpandingHeroShowcase({
                 {t(activeEditorial.headlineLine1Key)}
               </span>
             </span>
-            <span className="block overflow-hidden text-emerald-300">
+            <span className="block overflow-hidden py-1.5 -my-1.5 text-emerald-300">
               <span
                 key={`h1b-${cycleKey}`}
                 style={{ animationDelay: '210ms' }}
@@ -830,7 +830,7 @@ export function ExpandingHeroShowcase({
           </h1>
 
           {/* Concise Description + Verified Pro Pill */}
-          <div className="overflow-hidden">
+          <div className="overflow-hidden py-1 -my-1">
             <div
               key={`desc-${cycleKey}`}
               style={{ animationDelay: '290ms' }}
@@ -921,7 +921,7 @@ export function ExpandingHeroShowcase({
                     aria-hidden={isOffscreenTail || undefined}
                     tabIndex={isOffscreenTail ? -1 : 0}
                     onClick={() => advanceToDeckSlot(slot)}
-                    className={`group relative h-[178px] w-[122px] shrink-0 overflow-hidden rounded-2xl border border-white/20 text-left shadow-2xl transition duration-300 hover:-translate-y-1.5 hover:border-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-300 sm:h-[200px] sm:w-[138px] lg:h-[172px] lg:w-[116px] xl:h-[225px] xl:w-[155px] ${
+                    className={`group relative min-h-[190px] w-[124px] shrink-0 overflow-hidden rounded-2xl border border-white/20 text-left shadow-2xl transition duration-300 hover:-translate-y-1.5 hover:border-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-300 sm:min-h-[214px] sm:w-[140px] lg:min-h-[194px] lg:w-[118px] xl:min-h-[238px] xl:w-[155px] ${
                       cycleKey === 0 ? 'hero-deck-enter' : ''
                     } ${isHidden ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
                   >
@@ -932,21 +932,21 @@ export function ExpandingHeroShowcase({
                       <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-sm sm:h-8 sm:w-8">
                         <ServiceBadgeIcon kind={slide.sceneKind} />
                       </span>
-                      <span className="rounded-full border border-white/15 bg-black/35 px-2 py-0.5 text-[10px] font-semibold text-white/95 backdrop-blur-sm">
+                      <span className="rounded-full border border-white/15 bg-black/45 px-2 py-0.5 text-[10px] font-semibold leading-[1.45] text-white/95 backdrop-blur-sm">
                         ৳{Math.round(cardMeta.minPrice)}+
                       </span>
                     </div>
 
                     {/* Bottom Caption Overlay */}
-                    <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/65 to-transparent p-3 pt-12 text-left sm:p-3.5">
+                    <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/68 to-transparent p-3 pt-12 text-left sm:p-3.5">
                       <div className="mb-1.5 h-0.5 w-5 rounded-full bg-amber-400" />
-                      <div className="truncate text-[10px] font-semibold tracking-wide text-emerald-300">
+                      <div className="truncate py-0.5 text-[10px] font-semibold leading-[1.45] tracking-wide text-emerald-300">
                         {lang === 'bn' ? slide.eyebrowBn : slide.eyebrowEn}
                       </div>
-                      <div className="mt-0.5 line-clamp-2 text-xs font-extrabold leading-tight text-white drop-shadow-sm sm:text-sm">
+                      <div className="mt-0.5 line-clamp-2 py-0.5 text-xs font-extrabold leading-[1.45] text-white drop-shadow-sm sm:text-sm">
                         {t(slide.headlineLine1Key)}
                       </div>
-                      <div className="mt-0.5 truncate text-[10px] font-medium text-white/80 sm:text-[11px]">
+                      <div className="truncate py-0.5 text-[10px] font-medium leading-[1.45] text-white/85 sm:text-[11px]">
                         {t(slide.headlineLine2Key)}
                       </div>
                     </div>

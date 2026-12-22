@@ -371,7 +371,7 @@ export function AppShell({
                   </button>
 
                   {bellOpen && (
-                    <div className="liquid-glass fixed left-4 right-4 top-20 z-50 rounded-3xl p-3 sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-80">
+                    <div className="fixed left-4 right-4 top-20 z-50 rounded-3xl border border-slate-200/95 bg-white/95 p-3 shadow-2xl ring-1 ring-black/5 backdrop-blur-xl dark:border-slate-700/90 dark:bg-slate-900/95 dark:ring-white/10 sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-80">
                       <div className="flex items-center justify-between border-b border-slate-100 px-2 pb-2 dark:border-slate-800">
                         <span className="text-xs font-extrabold uppercase tracking-wide text-slate-700 dark:text-slate-200">
                           {t('Notifications')}
@@ -409,8 +409,8 @@ export function AppShell({
                               }}
                               className={`w-full rounded-2xl p-2.5 text-left transition ${
                                 n.isRead
-                                  ? 'hover:bg-slate-50 dark:hover:bg-slate-800/60'
-                                  : 'bg-blue-50/80 hover:bg-blue-100/70 dark:bg-blue-500/15 dark:hover:bg-blue-500/20'
+                                  ? 'bg-slate-50/80 hover:bg-slate-100 dark:bg-slate-800/70 dark:hover:bg-slate-800'
+                                  : 'bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/75 dark:hover:bg-blue-900/80'
                               }`}
                             >
                               <div className="flex items-center justify-between gap-2">
@@ -462,7 +462,7 @@ export function AppShell({
                   {userMenuOpen && (
                     <div
                       role="menu"
-                      className="liquid-glass fixed left-4 right-4 top-20 z-50 space-y-3 rounded-3xl p-3.5 sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-72"
+                      className="fixed left-4 right-4 top-20 z-50 space-y-3 rounded-3xl border border-slate-200/95 bg-white/95 p-3.5 shadow-2xl ring-1 ring-black/5 backdrop-blur-xl dark:border-slate-700/90 dark:bg-slate-900/95 dark:ring-white/10 sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-72"
                     >
                       <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3 dark:border-slate-800">
                         <UserAvatar name={user.name} avatarUrl={user.avatarUrl} size="md" />
@@ -496,7 +496,7 @@ export function AppShell({
                         <Link
                           href="/profile"
                           onClick={() => setUserMenuOpen(false)}
-                          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3 text-xs font-bold text-slate-800 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
                         >
                           <UserIcon className="h-3.5 w-3.5" />
                           <span>{t('Profile')}</span>
@@ -508,7 +508,7 @@ export function AppShell({
                             void handleSignOut();
                           }}
                           disabled={signingOut}
-                          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-60 dark:border-rose-800/50 dark:bg-rose-950/40 dark:text-rose-300"
+                          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-60 dark:border-rose-800/70 dark:bg-rose-950/80 dark:text-rose-200 dark:hover:bg-rose-900/80"
                         >
                           <LogOut className="h-3.5 w-3.5" />
                           <span>{t('Sign out')}</span>

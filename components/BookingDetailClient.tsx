@@ -8,16 +8,21 @@ import {
   Banknote,
   Calendar,
   CheckCircle2,
+  Clock,
   KeyRound,
   Loader2,
   MapPin,
   MessageCircle,
+  Navigation,
   Phone,
   Printer,
+  Radio,
   Receipt,
+  RefreshCw,
   Send,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Star,
 } from 'lucide-react';
 import { useAppPreferences } from './AppProviders';
@@ -27,8 +32,20 @@ import { ProblemPhotoPreview } from './ProblemPhotoPreview';
 import { StartJobPinModal } from './StartJobPinModal';
 import { UserAvatar } from './UserAvatar';
 import type { BookingDetailModel, BookingMessageItem } from '@/lib/booking-detail-data';
+import { haversineKm } from '@/lib/locations';
 import { toDatePart, toTimePart } from '@/lib/validation';
 import type { UserRole } from '@/lib/schema-types';
+
+interface LiveTrackingState {
+  providerLat: number;
+  providerLng: number;
+  bookingLat: number;
+  bookingLng: number;
+  distanceKm: number;
+  etaMinutes: number;
+  providerIsOnline: boolean;
+  providerUpdatedAt: string | null;
+}
 
 export type { BookingDetailModel, BookingMessageItem };
 
@@ -112,6 +129,25 @@ export function BookingDetailClient({
   const [savingComp, setSavingComp] = useState(false);
   const [compSavedMsg, setCompSavedMsg] = useState('');
 
+  // Post-acceptance live provider tracking state
+  const [tracking, setTracking] = useState<LiveTrackingState>(() => ({
+    providerLat: initialBooking.provider.lat,
+    providerLng: initialBooking.provider.lng,
+    bookingLat: initialBooking.customer.lat,
+    bookingLng: initialBooking.customer.lng,
+    distanceKm: initialBooking.distanceKm,
+    etaMinutes: Math.max(2, Math.round(initialBooking.distanceKm * 4)),
+    providerIsOnline: initialBooking.provider.isOnline,
+    providerUpdatedAt: initialBooking.provider.locationUpdatedAt ?? null,
+  }));
+  const [refreshingTracking, setRefreshingTracking] = useState(false);
+  const [sharingLiveGps, setSharingLiveGps] = useState(false);
+  const [updatingGps, setUpdatingGps] = useState(false);
+  const [simulatingApproach, setSimulatingApproach] = useState(false);
+  const [trackingFeedback, setTrackingFeedback] = useState('');
+  const [updatedClockLabel, setUpdatedClockLabel] = useState('');
+  const lastSentGpsRef = useRef<{ lat: number; lng: number; at: number } | null>(null);
+
   const lastMessageIdRef = useRef<number>(
     initialMessages.length > 0 ? initialMessages[initialMessages.length - 1].id : 0
   );
@@ -142,8 +178,256 @@ export function BookingDetailClient({
     } | null;
     if (res.ok && data?.ok && data.booking) {
       setBooking(data.booking);
+      setTracking({
+        providerLat: data.booking.provider.lat,
+        providerLng: data.booking.provider.lng,
+        bookingLat: data.booking.customer.lat,
+        bookingLng: data.booking.customer.lng,
+        distanceKm: data.booking.distanceKm,
+        etaMinutes: Math.max(2, Math.round(data.booking.distanceKm * 4)),
+        providerIsOnline: data.booking.provider.isOnline,
+        providerUpdatedAt: data.booking.provider.locationUpdatedAt ?? null,
+      });
     }
   }, [booking.id]);
+
+  const fetchTracking = useCallback(
+    async (silent = false, signal?: AbortSignal) => {
+      if (!silent) {
+        setRefreshingTracking(true);
+      }
+      try {
+        const res = await fetch(`/api/bookings/${booking.id}/tracking`, {
+          credentials: 'same-origin',
+          signal,
+        });
+        const data = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          status?: BookingDetailModel['status'];
+          providerLat?: number;
+          providerLng?: number;
+          bookingLat?: number;
+          bookingLng?: number;
+          distanceKm?: number;
+          etaMinutes?: number;
+          providerIsOnline?: boolean;
+          providerUpdatedAt?: string | null;
+        } | null;
+        if (signal?.aborted) return;
+        if (res.ok && data?.ok && typeof data.providerLat === 'number' && typeof data.providerLng === 'number') {
+          setTracking({
+            providerLat: data.providerLat,
+            providerLng: data.providerLng,
+            bookingLat: data.bookingLat ?? booking.customer.lat,
+            bookingLng: data.bookingLng ?? booking.customer.lng,
+            distanceKm: typeof data.distanceKm === 'number' ? data.distanceKm : booking.distanceKm,
+            etaMinutes:
+              typeof data.etaMinutes === 'number'
+                ? data.etaMinutes
+                : Math.max(2, Math.round((data.distanceKm ?? booking.distanceKm) * 4)),
+            providerIsOnline: Boolean(data.providerIsOnline),
+            providerUpdatedAt: data.providerUpdatedAt ?? null,
+          });
+          if (data.status && data.status !== booking.status) {
+            void refreshBooking();
+          }
+        }
+      } catch {
+        // Ignore abort / transient background fetch failures.
+      } finally {
+        if (!signal?.aborted) {
+          setRefreshingTracking(false);
+        }
+      }
+    },
+    [booking.id, booking.status, booking.customer.lat, booking.customer.lng, booking.distanceKm, refreshBooking]
+  );
+
+  // Format updated timestamp client-side to guarantee zero SSR hydration mismatch.
+  useEffect(() => {
+    if (!tracking.providerUpdatedAt) {
+      setUpdatedClockLabel('');
+      return;
+    }
+    const dt = new Date(tracking.providerUpdatedAt);
+    if (Number.isNaN(dt.getTime())) {
+      setUpdatedClockLabel('');
+      return;
+    }
+    setUpdatedClockLabel(
+      dt.toLocaleTimeString(lang === 'bn' ? 'bn-BD' : 'en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    );
+  }, [tracking.providerUpdatedAt, lang]);
+
+  // Customer side: gentle 10-second live tracking poll (pauses when tab is hidden).
+  useEffect(() => {
+    if (viewerRole !== 'customer' || !isTrackingActive) return;
+
+    let disposed = false;
+    let activeController: AbortController | null = null;
+
+    const pollTracking = () => {
+      if (disposed || document.hidden) return;
+      activeController?.abort();
+      const controller = new AbortController();
+      activeController = controller;
+      void fetchTracking(true, controller.signal);
+    };
+
+    const handleVisibility = () => {
+      if (!document.hidden) {
+        pollTracking();
+      }
+    };
+
+    const timer = window.setInterval(pollTracking, 10_000);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      disposed = true;
+      activeController?.abort();
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [viewerRole, isTrackingActive, fetchTracking]);
+
+  const sendProviderCoords = useCallback(
+    async (
+      payload: { lat: number; lng: number } | { mode: 'simulate_approach' },
+      source: 'watch' | 'gps' | 'simulate'
+    ) => {
+      try {
+        const res = await fetch(`/api/bookings/${booking.id}/tracking`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(payload),
+        });
+        const data = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          error?: string;
+          providerLat?: number;
+          providerLng?: number;
+          bookingLat?: number;
+          bookingLng?: number;
+          distanceKm?: number;
+          etaMinutes?: number;
+          providerIsOnline?: boolean;
+          providerUpdatedAt?: string | null;
+        } | null;
+
+        if (!res.ok || !data?.ok || typeof data.providerLat !== 'number' || typeof data.providerLng !== 'number') {
+          if (source !== 'watch') {
+            setTrackingFeedback(data?.error || 'Could not update live GPS location.');
+          }
+          return;
+        }
+
+        lastSentGpsRef.current = {
+          lat: data.providerLat,
+          lng: data.providerLng,
+          at: Date.now(),
+        };
+
+        setTracking({
+          providerLat: data.providerLat,
+          providerLng: data.providerLng,
+          bookingLat: data.bookingLat ?? tracking.bookingLat,
+          bookingLng: data.bookingLng ?? tracking.bookingLng,
+          distanceKm: typeof data.distanceKm === 'number' ? data.distanceKm : tracking.distanceKm,
+          etaMinutes:
+            typeof data.etaMinutes === 'number'
+              ? data.etaMinutes
+              : Math.max(2, Math.round((data.distanceKm ?? tracking.distanceKm) * 4)),
+          providerIsOnline: true,
+          providerUpdatedAt: data.providerUpdatedAt ?? new Date().toISOString(),
+        });
+
+        if (source === 'simulate') {
+          setTrackingFeedback(t('Simulated technician move 30% closer to customer pin.'));
+        } else if (source === 'gps') {
+          setTrackingFeedback(t('Live GPS position updated!'));
+        }
+      } catch {
+        if (source !== 'watch') {
+          setTrackingFeedback('Network error updating live tracking.');
+        }
+      }
+    },
+    [booking.id, tracking.bookingLat, tracking.bookingLng, tracking.distanceKm, t]
+  );
+
+  // Provider side: Share Live GPS watchPosition throttled to >=10s or >=30m movement.
+  useEffect(() => {
+    if (viewerRole !== 'provider' || !isTrackingActive || !sharingLiveGps) return;
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setSharingLiveGps(false);
+      setTrackingFeedback(t('Geolocation is not supported on this browser.'));
+      return;
+    }
+
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const nextLat = pos.coords.latitude;
+        const nextLng = pos.coords.longitude;
+        const now = Date.now();
+        const prev = lastSentGpsRef.current;
+        const elapsedOk = !prev || now - prev.at >= 10_000;
+        const movedMeters = prev ? haversineKm(prev.lat, prev.lng, nextLat, nextLng) * 1000 : Infinity;
+
+        if (elapsedOk || movedMeters >= 30) {
+          void sendProviderCoords({ lat: nextLat, lng: nextLng }, 'watch');
+        }
+      },
+      () => {
+        setSharingLiveGps(false);
+        setTrackingFeedback(t('Location permission denied. Use Update GPS Now or Simulate Approach.'));
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 5000 }
+    );
+
+    return () => {
+      navigator.geolocation.clearWatch(watchId);
+    };
+  }, [viewerRole, isTrackingActive, sharingLiveGps, sendProviderCoords, t]);
+
+  function handleUpdateGpsNow() {
+    if (updatingGps || simulatingApproach) return;
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setTrackingFeedback(t('Geolocation is not supported on this browser.'));
+      return;
+    }
+    setTrackingFeedback('');
+    setUpdatingGps(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        await sendProviderCoords(
+          { lat: pos.coords.latitude, lng: pos.coords.longitude },
+          'gps'
+        );
+        setUpdatingGps(false);
+      },
+      () => {
+        setUpdatingGps(false);
+        setTrackingFeedback(t('Location permission denied. Use Simulate Approach for demo.'));
+      },
+      { enableHighAccuracy: true, timeout: 7000, maximumAge: 0 }
+    );
+  }
+
+  async function handleSimulateApproach() {
+    if (simulatingApproach || updatingGps) return;
+    setTrackingFeedback('');
+    setSimulatingApproach(true);
+    try {
+      await sendProviderCoords({ mode: 'simulate_approach' }, 'simulate');
+    } finally {
+      setSimulatingApproach(false);
+    }
+  }
 
   // Lightweight 6-second incremental polling only while tab is visible.
   useEffect(() => {
@@ -791,27 +1075,121 @@ export function BookingDetailClient({
               id="live-map"
               className="space-y-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-soft dark:border-slate-800 dark:bg-navy-900 sm:p-5"
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-white">
                   <MapPin className="h-4 w-4 text-[#006A4E] dark:text-emerald-400" />
                   <span>{t('Live Map & Tracking')}</span>
-                  {booking.provider.isOnline && (
+                  {tracking.providerIsOnline && (
                     <span className="live-radar-ping ml-1 inline-flex h-2 w-2 rounded-full bg-emerald-500 text-emerald-500" />
                   )}
                 </h2>
-                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-extrabold text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">
-                  {booking.distanceKm.toFixed(1)} {t('km apart')}
+
+                <button
+                  type="button"
+                  onClick={() => void fetchTracking(false)}
+                  disabled={refreshingTracking}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${refreshingTracking ? 'animate-spin' : ''}`} />
+                  <span>{t('Refresh')}</span>
+                </button>
+              </div>
+
+              {/* Prominent Live Distance & ETA Strip */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/75 px-3.5 py-2.5 dark:border-emerald-800/60 dark:bg-emerald-950/35">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#006A4E] px-2.5 py-1 text-xs font-extrabold text-white shadow-xs">
+                    <span className="live-radar-ping inline-flex h-2 w-2 rounded-full bg-emerald-300 text-emerald-300" />
+                    <span>
+                      {tracking.distanceKm < 1
+                        ? `${Math.max(10, Math.round(tracking.distanceKm * 1000))} ${t('m away')}`
+                        : `${tracking.distanceKm.toFixed(1)} ${t('km away')}`}
+                    </span>
+                  </span>
+
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-extrabold text-slate-800 shadow-xs dark:bg-slate-900 dark:text-slate-100">
+                    <Clock className="h-3.5 w-3.5 text-[#006A4E] dark:text-emerald-400" />
+                    <span>
+                      ~{tracking.etaMinutes} {t('min ETA')}
+                    </span>
+                  </span>
+                </div>
+
+                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                  {updatedClockLabel
+                    ? `${t('Updated')} ${updatedClockLabel}`
+                    : viewerRole === 'customer'
+                      ? t('Auto-syncs every 10s')
+                      : t('Live tracking ready')}
                 </span>
               </div>
 
+              {/* Provider Live GPS & Single-Laptop Demo Controls */}
+              {viewerRole === 'provider' && (
+                <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-slate-950/50">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTrackingFeedback('');
+                        setSharingLiveGps((v) => !v);
+                      }}
+                      aria-pressed={sharingLiveGps}
+                      className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition ${
+                        sharingLiveGps
+                          ? 'border-[#006A4E] bg-[#006A4E] text-white shadow-sm'
+                          : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'
+                      }`}
+                    >
+                      <Radio className={`h-3.5 w-3.5 ${sharingLiveGps ? 'animate-pulse' : 'text-[#006A4E] dark:text-emerald-400'}`} />
+                      <span>{sharingLiveGps ? t('Sharing Live GPS') : t('Share Live GPS')}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleUpdateGpsNow}
+                      disabled={updatingGps || simulatingApproach}
+                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 text-xs font-extrabold text-blue-800 transition hover:bg-blue-100 disabled:opacity-60 dark:border-blue-800/60 dark:bg-blue-950/50 dark:text-blue-200"
+                    >
+                      {updatingGps ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Navigation className="h-3.5 w-3.5" />
+                      )}
+                      <span>{t('Update GPS Now')}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleSimulateApproach}
+                      disabled={simulatingApproach || updatingGps}
+                      className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 text-xs font-bold text-amber-900 transition hover:bg-amber-100 disabled:opacity-60 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200"
+                    >
+                      {simulatingApproach ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-3.5 w-3.5" />
+                      )}
+                      <span>{t('Simulate Approach (Demo)')}</span>
+                    </button>
+                  </div>
+
+                  {trackingFeedback && (
+                    <p className="text-[11px] font-bold text-[#006A4E] dark:text-emerald-300">
+                      {trackingFeedback}
+                    </p>
+                  )}
+                </div>
+              )}
+
               <BookingTrackingMapDynamic
-                customerLat={booking.customer.lat}
-                customerLng={booking.customer.lng}
+                customerLat={tracking.bookingLat}
+                customerLng={tracking.bookingLng}
                 customerLabel={booking.customer.name.split(' ')[0]}
-                providerLat={booking.provider.lat}
-                providerLng={booking.provider.lng}
+                providerLat={tracking.providerLat}
+                providerLng={tracking.providerLng}
                 providerLabel={booking.provider.name.split(' ')[0]}
-                providerOnline={booking.provider.isOnline}
+                providerOnline={tracking.providerIsOnline}
               />
             </section>
           )}

@@ -586,6 +586,26 @@ export const DICTIONARY: Record<string, string> = {
   'Short note (e.g., I am nearby and carry genuine spare parts)...':
     'সংক্ষিপ্ত বার্তা (যেমন: আমি কাছেই আছি, আসল পার্টস নিয়ে আসবো)...',
   'Submit Offer': 'অফার পাঠান',
+
+  // Post-Acceptance Live Provider Tracking
+  Recenter: 'পুনরায় কেন্দ্রে আনুন',
+  'm away': 'মিটার দূরে',
+  Updated: 'আপডেট',
+  'Auto-syncs every 10s': 'প্রতি ১০ সেকেন্ডে স্বয়ংক্রিয় আপডেট',
+  'Live tracking ready': 'লাইভ ট্র্যাকিং প্রস্তুত',
+  'Share Live GPS': 'লাইভ GPS শেয়ার করুন',
+  'Sharing Live GPS': 'লাইভ GPS চালু আছে',
+  'Update GPS Now': 'এখনই GPS আপডেট করুন',
+  'Simulate Approach (Demo)': 'কাছে আসার ডেমো দেখুন',
+  'Simulated technician move 30% closer to customer pin.':
+    'ডেমো: টেকনিশিয়ান গ্রাহকের লোকেশনের ৩০% কাছে এসেছেন।',
+  'Live GPS position updated!': 'লাইভ GPS লোকেশন আপডেট হয়েছে!',
+  'Geolocation is not supported on this browser.':
+    'এই ব্রাউজারে লোকেশন সেবা সাপোর্টেড নয়।',
+  'Location permission denied. Use Update GPS Now or Simulate Approach.':
+    'লোকেশন অনুমতি পাওয়া যায়নি। এখনই GPS আপডেট বা ডেমো বাটন ব্যবহার করুন।',
+  'Location permission denied. Use Simulate Approach for demo.':
+    'লোকেশন অনুমতি পাওয়া যায়নি। প্রেজেন্টেশন ডেমোর জন্য কাছে আসার ডেমো ব্যবহার করুন।',
 };
 
 export function translate(key: string, lang: Lang): string {
