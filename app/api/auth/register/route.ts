@@ -123,13 +123,17 @@ export async function POST(req: NextRequest) {
     });
 
     if (role === 'provider') {
-      dbQuery(
-        `INSERT INTO public.notifications (user_id, title, message, link, kind)
-         SELECT id, $1, $2, $3, 'admin'
-           FROM public.users
-          WHERE role = 'admin' AND status = 'active'`,
-        ['New provider application', `${name} applied to join as a service provider.`, '/admin']
-      ).catch((notifyErr) => console.warn('[LocalFix v2] admin notify skipped:', notifyErr));
+      try {
+        await dbQuery(
+          `INSERT INTO public.notifications (user_id, title, message, link, kind)
+           SELECT id, $1, $2, $3, 'admin'
+             FROM public.users
+            WHERE role = 'admin' AND status = 'active'`,
+          ['New provider application', `${name} applied to join as a service provider.`, '/admin']
+        );
+      } catch (notifyErr) {
+        console.error('[LocalFix v2] admin notify skipped:', notifyErr);
+      }
     }
 
     const res = NextResponse.json(

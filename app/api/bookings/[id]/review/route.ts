@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
 import { withTransaction } from '@/lib/db';
-import { parsePositiveIntId } from '@/lib/validation';
+import { parsePositiveIntId, toIsoStringSafe } from '@/lib/validation';
 
 export async function POST(
   req: NextRequest,
@@ -101,7 +101,13 @@ export async function POST(
       );
     }
 
-    return NextResponse.json({ ok: true, review: outcome.review });
+    return NextResponse.json({
+      ok: true,
+      review: {
+        ...outcome.review,
+        created_at: toIsoStringSafe(outcome.review.created_at),
+      },
+    });
   } catch (err) {
     console.error('[LocalFix v2] POST /api/bookings/[id]/review error:', err);
     return NextResponse.json({ ok: false, error: 'Failed to save review.' }, { status: 500 });

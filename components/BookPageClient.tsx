@@ -155,10 +155,14 @@ export function BookPageClient({
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [preselectHandled, setPreselectHandled] = useState<boolean>(false);
 
-  // Booking form state (zero timing barriers)
+  // Booking form state (zero timing barriers; avoid SSR UTC vs Dhaka date mismatch)
   const [modalServiceId, setModalServiceId] = useState<number>(0);
-  const [bookingDate, setBookingDate] = useState<string>(getTodayDateString);
+  const [bookingDate, setBookingDate] = useState<string>('');
   const [bookingTime, setBookingTime] = useState<string>('11:00');
+
+  useEffect(() => {
+    setBookingDate((prev) => prev || getTodayDateString());
+  }, []);
   const [address, setAddress] = useState<string>(savedAddress || 'Dhaka');
   const [phone, setPhone] = useState<string>(savedPhone || user?.phone || '');
   const [notes, setNotes] = useState<string>('');
@@ -299,6 +303,10 @@ export function BookPageClient({
       setOpenSubmitError(t('Customer account required to post open jobs.'));
       return;
     }
+    if (!bookingDate || !bookingTime) {
+      setOpenSubmitError('Please select a valid date and time.');
+      return;
+    }
 
     setOpenSubmitError('');
     setOpenSubmitSuccess('');
@@ -434,6 +442,10 @@ export function BookPageClient({
   async function handleConfirmBooking(e: React.FormEvent) {
     e.preventDefault();
     if (!activeProvider || !selectedModalService || submitting) return;
+    if (!bookingDate || !bookingTime) {
+      setSubmitError('Please select a valid booking date.');
+      return;
+    }
 
     setSubmitError('');
     setSubmitting(true);

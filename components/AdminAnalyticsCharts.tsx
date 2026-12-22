@@ -139,7 +139,7 @@ export function AdminAnalyticsCharts({ analytics }: { analytics: AdminAnalyticsD
         </div>
 
         {/* Compact Status Breakdown Strip */}
-        <div className="mt-3 grid grid-cols-5 gap-1.5 border-t border-slate-100 pt-3 dark:border-slate-800">
+        <div className="mt-3 grid grid-cols-2 gap-1.5 border-t border-slate-100 pt-3 dark:border-slate-800 sm:grid-cols-5">
           {statusItems.map((st) => (
             <div
               key={st.key}

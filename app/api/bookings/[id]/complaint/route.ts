@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVerifiedActiveUser } from '@/lib/auth';
 import { withTransaction } from '@/lib/db';
-import { parsePositiveIntId } from '@/lib/validation';
+import { parsePositiveIntId, toIsoStringSafe } from '@/lib/validation';
 
 export async function POST(
   req: NextRequest,
@@ -95,7 +95,16 @@ export async function POST(
       return NextResponse.json({ ok: false, error: 'Forbidden' }, { status: 403 });
     }
 
-    return NextResponse.json({ ok: true, complaint: result.complaint }, { status: 201 });
+    return NextResponse.json(
+      {
+        ok: true,
+        complaint: {
+          ...result.complaint,
+          created_at: toIsoStringSafe(result.complaint.created_at),
+        },
+      },
+      { status: 201 }
+    );
   } catch (err) {
     console.error('[LocalFix v2] POST /api/bookings/[id]/complaint error:', err);
     return NextResponse.json({ ok: false, error: 'Failed to submit complaint.' }, { status: 500 });

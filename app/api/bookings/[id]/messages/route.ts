@@ -156,16 +156,20 @@ export async function POST(
         ? auth.booking.provider_user_id
         : auth.booking.customer_id;
 
-    dbQuery(
-      `INSERT INTO public.notifications (user_id, title, message, link, kind)
-       VALUES ($1, $2, $3, $4, 'booking')`,
-      [
-        recipientUserId,
-        `New message on booking #${bookingId}`,
-        `${user.name}: ${message.slice(0, 120)}`,
-        `/bookings/${bookingId}#inbox`,
-      ]
-    ).catch((notifyErr) => console.warn('[LocalFix v2] chat notify skipped:', notifyErr));
+    try {
+      await dbQuery(
+        `INSERT INTO public.notifications (user_id, title, message, link, kind)
+         VALUES ($1, $2, $3, $4, 'booking')`,
+        [
+          recipientUserId,
+          `New message on booking #${bookingId}`,
+          `${user.name}: ${message.slice(0, 120)}`,
+          `/bookings/${bookingId}#inbox`,
+        ]
+      );
+    } catch (notifyErr) {
+      console.error('[LocalFix v2] chat notify skipped:', notifyErr);
+    }
 
     return NextResponse.json(
       {
